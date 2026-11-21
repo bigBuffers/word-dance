@@ -540,8 +540,9 @@ def enqueue_content_if_needed(conn: sqlite3.Connection, word: Mapping[str, Any],
     AFTER the content job and one priority notch below it (11 / 21 / 31), so a learner waiting for content never waits behind a
     dance call; it is gated, deduped and budget-checked by ``wd.dance.enqueue_if_needed`` itself. Returns the content job id.
 
-    ``user_id`` names the learner whose own mark triggers the call (only :func:`_apply_unfamiliar` passes it — batches,
-    prefetch, suggestions, ``lookup_word`` and consolidation are bounded by their own limits and stay uncounted): the enqueue
+    ``user_id`` names the learner whose own action triggers the call — :func:`_apply_unfamiliar` (a mark) and, since the rounds
+    of 再来一组 have no limit (2026-11-21), ``batches.add_more`` pass it; batch building, 今天就学, assignments, prefetch,
+    suggestions, ``lookup_word`` and consolidation are bounded by their own limits and stay uncounted: the enqueue
     then counts against ``WD_AI_USER_DAILY_WORDS`` (CLAUDE_INTEGRATION §7; ``0`` = unlimited) under :func:`ai_user_quota_key`.
     At the cap the word still enters the bank but nothing is queued — no content job, no ride-along dance, ``content_state``
     untouched (the card keeps offering 「生成例句」, which answers 429 the same day) — and ``system_events('ai_quota_user')`` is

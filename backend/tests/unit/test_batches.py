@@ -318,7 +318,8 @@ def test_append_to_today_rules(settings, seeded, user):
         batches.append_to_today(conn, user, wid(conn, "dog"), "bogus", NOW)
 
 
-def test_add_more_rounds_sources_and_rate_limit(settings, seeded, user):
+def test_add_more_rounds_sources_and_rate_limit(settings, seeded, user, monkeypatch):
+    monkeypatch.setattr(batches, "MAX_EXTRA_ROUNDS", 3)  # the daily cap as it was until 2026-11-21: the switch still works
     conn = seeded
     conn.execute("UPDATE user_settings SET daily_screen_count = 1, daily_new_count = 1 WHERE user_id = ?", (user,))
     for lemma in ("apple", "bank", "cat", "dog"):
@@ -340,6 +341,7 @@ def test_add_more_rounds_sources_and_rate_limit(settings, seeded, user):
         batches.add_more(conn, user, b.id, "new", 1, NOW)
     assert e.value.code == "rate_limited" and e.value.details["retry_after_s"] > 0
     assert conn.execute("SELECT extra_count, screen_count, extra_rounds FROM push_batches WHERE id = ?", (b.id,)).fetchone()[:] == (3, 3, 3)
+    assert batches.today_response(conn, user, NOW, cfg=settings)["batch"]["can_request_more"] is False
     # a round that adds nothing is not consumed
     make_user(conn, "bob")
     conn.execute("UPDATE user_settings SET daily_screen_count = 0, daily_new_count = 10 WHERE user_id = 2")
@@ -349,6 +351,64 @@ def test_add_more_rounds_sources_and_rate_limit(settings, seeded, user):
     with pytest.raises(ApiError) as e:
         batches.add_more(conn, 2, b.id, "new", 1, NOW)  # someone else's batch
     assert e.value.code == "batch_not_found"
+
+
+def test_add_more_has_no_round_limit_by_default(settings, seeded, user):
+    """再来一组 as often as the learner asks (the owner's choice of 2026-11-21): the rounds are counted, never refused."""
+    conn = seeded
+    assert batches.MAX_EXTRA_ROUNDS is None
+    conn.execute("UPDATE user_settings SET daily_screen_count = 1, daily_new_count = 1 WHERE user_id = ?", (user,))
+    for lemma in ("apple", "bank", "cat", "dog"):
+        mark(conn, user, lemma)
+    b = batches.build_batch(conn, user, TODAY, "manual", NOW)
+    for round_no, source in enumerate(("new", "screen", "new", "screen", "new", "screen"), start=1):
+        r = batches.add_more(conn, user, b.id, source, 1, NOW)
+        assert (r.added, r.extra_rounds) == (1, round_no)  # the fourth, fifth and sixth round are rounds like the first three
+    assert batches.add_more(conn, user, b.id, "new", 5, NOW).added == 0  # the bank has no unstarted word left: that is what ends 再来一组新词
+    today = batches.today_response(conn, user, NOW, cfg=settings)
+    assert today["batch"]["extra_rounds"] == 6 and today["batch"]["can_request_more"] is True
+    words = [(r["lemma"], r["kind"]) for r in items_of(conn, b.id)]
+    assert len(words) == len(set(words)) == 8 and sorted(lemma for lemma, kind in words if kind in ("new", "extra")) == ["apple", "bank", "cat", "dog"]
+
+
+def test_add_more_counts_its_content_jobs_against_the_learners_ai_quota(settings, seeded, user, monkeypatch):
+    """With no limit on rounds nothing else bounds, per learner, the content jobs of the words 再来一组 appends (the three rounds
+    did, until 2026-11-21): they count against WD_AI_USER_DAILY_WORDS like the learner's own marks. At the cap a word is appended
+    all the same and gets no job. Building the day's batch stays uncounted."""
+    from dataclasses import replace
+
+    conn = seeded
+    conn.execute("UPDATE user_settings SET daily_screen_count = 0, daily_new_count = 1 WHERE user_id = ?", (user,))
+    for lemma in ("apple", "bank", "cat", "dog"):
+        mark(conn, user, lemma)
+    # start from a clean slate: no job, no content, nothing counted (the marks above went through the default quota)
+    conn.execute("DELETE FROM jobs")
+    conn.execute("UPDATE words SET content_state = 'none'")
+    conn.execute("DELETE FROM auth_throttle WHERE key LIKE 'ai:user:%'")
+    tight = replace(settings, ai_user_daily_words=2)
+    monkeypatch.setattr(bank, "get_settings", lambda refresh=False: tight)
+
+    def content_jobs() -> list[int]:
+        return sorted(json.loads(r[0])["word_id"] for r in conn.execute("SELECT payload_json FROM jobs WHERE type = 'generate_content'"))
+
+    def counted() -> int:
+        return bank.quota_used(conn, bank.ai_user_quota_key(user), bank.coerce_now(NOW)[1])
+
+    b = batches.build_batch(conn, user, TODAY, "manual", NOW)
+    assert content_jobs() == [wid(conn, "apple")] and counted() == 0  # the day's own batch: its job is queued, nobody's counter moves
+    r1 = batches.add_more(conn, user, b.id, "new", 1, NOW)
+    assert r1.added == 1 and content_jobs() == sorted(wid(conn, w) for w in ("apple", "bank")) and counted() == 1
+    r2 = batches.add_more(conn, user, b.id, "screen", 1, NOW)
+    screen_word = next(r["word_id"] for r in items_of(conn, b.id) if r["kind"] == "screen")
+    assert r2.added == 1 and screen_word in content_jobs() and counted() == 2  # a 推荐词 without content counts as well
+    # at the cap: the rounds go on, the words are appended, nothing more is queued
+    r3 = batches.add_more(conn, user, b.id, "new", 2, NOW)
+    r4 = batches.add_more(conn, user, b.id, "screen", 3, NOW)
+    assert (r3.added, r4.added, r4.extra_rounds) == (2, 3, 4) and counted() == 2
+    assert content_jobs() == sorted([wid(conn, "apple"), wid(conn, "bank"), screen_word])
+    states = dict(conn.execute("SELECT lemma, content_state FROM words WHERE lemma IN ('bank', 'cat', 'dog')").fetchall())
+    assert states == {"bank": "queued", "cat": "none", "dog": "none"}
+    assert conn.execute("SELECT COUNT(*) FROM system_events WHERE kind = 'ai_quota_user'").fetchone()[0] == 1  # the admin hears of it once a day
 
 
 # ---------------------------------------------------------------------------------------- stale rule

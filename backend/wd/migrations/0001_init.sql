@@ -383,7 +383,7 @@ CREATE TABLE push_batches (
   screen_count     INTEGER NOT NULL DEFAULT 0,
   extra_count      INTEGER NOT NULL DEFAULT 0,
   deferred_reviews INTEGER NOT NULL DEFAULT 0,          -- due reviews beyond max_reviews (shown as 顺延)
-  extra_rounds     INTEGER NOT NULL DEFAULT 0,          -- 再来一组 presses (max 3)
+  extra_rounds     INTEGER NOT NULL DEFAULT 0,          -- 再来一组 rounds that added something (no cap since 2026-11-21: batches.MAX_EXTRA_ROUNDS)
   settings_json    TEXT NOT NULL DEFAULT '{}',          -- snapshot of the settings used
   built_at         TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
   ready_at         TEXT,                                -- all content present (or 2 h timeout)

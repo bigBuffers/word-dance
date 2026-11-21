@@ -381,7 +381,7 @@ def test_stale_items_are_hidden_and_refuse_grades_until_restored(client: TestCli
     assert apple_item["item_id"] in [i["item_id"] for i in listed["batch"]["items"]]
 
 
-def test_more_rounds_building_batch_and_no_duplicates(client: TestClient, settings, frozen_clock, alice):
+def test_more_rounds_building_batch_and_no_duplicates(client: TestClient, settings, frozen_clock, alice, monkeypatch):
     run(settings, "UPDATE user_settings SET daily_new_count = 1, daily_screen_count = 1 WHERE user_id = ?", (alice,))
     for lemma in ("apple", "bank", "cat", "dog", "glass"):
         mark(client, word_id(settings, lemma))
@@ -394,9 +394,14 @@ def test_more_rounds_building_batch_and_no_duplicates(client: TestClient, settin
     r2 = client.post("/api/today/more", json={"source": "screen"}).json()
     assert r2["added"] == 10 and r2["batch"]["counts"]["screen"] == 11 and r2["batch"]["extra_rounds"] == 2
     r3 = client.post("/api/today/more", json={"source": "new", "count": 20}).json()
-    assert r3["added"] == 2 and r3["batch"]["extra_rounds"] == 3 and r3["batch"]["can_request_more"] is False
-    r4 = client.post("/api/today/more", json={"source": "new"})
-    assert r4.status_code == 429 and r4.json()["error"]["code"] == "rate_limited" and r4.headers.get("Retry-After")
+    assert r3["added"] == 2 and r3["batch"]["extra_rounds"] == 3 and r3["batch"]["can_request_more"] is True  # no limit on rounds (2026-11-21)
+    r4 = client.post("/api/today/more", json={"source": "screen", "count": 1}).json()
+    assert r4["added"] == 1 and r4["batch"]["extra_rounds"] == 4 and r4["batch"]["can_request_more"] is True  # a fourth round is a round like the others
+    monkeypatch.setattr("wd.services.batches.MAX_EXTRA_ROUNDS", 4)  # with a cap in force the answer is 429 and the flag goes off
+    r5 = client.post("/api/today/more", json={"source": "screen"})
+    assert r5.status_code == 429 and r5.json()["error"]["code"] == "rate_limited" and r5.headers.get("Retry-After")
+    assert client.get("/api/today").json()["batch"]["can_request_more"] is False
+    monkeypatch.setattr("wd.services.batches.MAX_EXTRA_ROUNDS", None)
     study_words = [i["word"]["id"] for i in r3["batch"]["items"] if i["kind"] in ("review", "new", "extra")]
     assert len(study_words) == len(set(study_words)) == 5  # every bank word exactly once as new/extra
     all_words = [(i["word"]["id"], i["kind"]) for i in r3["batch"]["items"]]

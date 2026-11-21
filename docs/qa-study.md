@@ -24,7 +24,7 @@ shows a requeued card 30 s after its intermediate grade instead of waiting for t
       that count is > 0 and the tab is visible.
 - [ ] 整理建议 badge (`today.suggestions(n)`) appears when `suggestions_open > 0` and links to `/bank/suggestions`.
 - [ ] After every card has a final result: 「今日完成 🎉」 + `today.seeYou(push_time)` + 再来一组 + 去筛词 + 去词库;
-      a 4th 再来一组 round → 429 toast (`errors.rateLimited`); `added: 0` → `today.nothingMore`.
+      再来一组 works as often as it is tapped (no round limit since 2026-11-21; both buttons stay enabled); `added: 0` → `today.nothingMore`.
 - [ ] After midnight with yesterday's batch unfinished: `previous_open_batch` renders the
       「继续昨天的学习（还剩 N 个）」 card above today's CTA (also in the `none` state); it opens
       `/study?batch=<id>` **with the grade bar** (`batch.gradable:true`) and grading its items returns 200.

@@ -40,7 +40,13 @@ GRADES_FOR_KIND: dict[str, tuple[str, ...]] = {
     "extra": ("again", "hard", "good", "master", "skip"),
     "screen": ("known", "unfamiliar", "skip"),
 }
-MAX_EXTRA_ROUNDS = 3
+# rounds of 再来一组 (API.md 46) one day's batch takes. None = no limit — the owner's choice of 2026-11-21 (「次数改成不限次数」), 3 until
+# then; a number brings the daily cap back (429 `rate_limited` from add_more, `can_request_more: false`). What ends a day's rounds
+# is what there is to add: 再来一组新词 ends with the bank's unstarted words, 再筛一组推荐词 only with the unmarked library words of the
+# learner's stages. A round adds at most 20 words; the per-user mutation throttle (API.md, Throttling) limits the rate (300
+# requests a minute), not the day. The three rounds were also what kept the content jobs of these appends small, so add_more now
+# counts them against the learner's own AI quota (`_append_item(quota_user_id=…)`)
+MAX_EXTRA_ROUNDS: int | None = None
 BUILDING_TIMEOUT = timedelta(hours=2)
 CONTENT_PRIORITY_BATCH = 20
 DELIVERY_PRIORITY = 20
@@ -616,7 +622,7 @@ def today_response(
                 "items": dtos,
                 "assigned_item_ids": [int(it["id"]) for it in sorted(items, key=_order_key) if it.get("assigned") and it["kind"] in STUDY_KINDS],
                 "extra_rounds": int(batch.get("extra_rounds") or 0),
-                "can_request_more": batch["local_date"] == today and int(batch.get("extra_rounds") or 0) < MAX_EXTRA_ROUNDS,
+                "can_request_more": batch["local_date"] == today and _rounds_left(batch),
                 "built_at": str(batch["built_at"]),
                 "published_at": batch.get("published_at"),
                 "completed_at": batch.get("completed_at"),
@@ -627,7 +633,7 @@ def today_response(
 
 
 # ----------------------------------------------------------------------------------- appending
-def _append_item(conn: sqlite3.Connection, batch: Mapping[str, Any], user_id: int, word_id: int, kind: str, now_s: str) -> int | None:
+def _append_item(conn: sqlite3.Connection, batch: Mapping[str, Any], user_id: int, word_id: int, kind: str, now_s: str, *, quota_user_id: int | None = None) -> int | None:
     """One ``push_items`` row at the end of ``batch`` (DESIGN §6.3 uniqueness rules); None when nothing was added."""
     if kind not in ALL_KINDS:
         raise ValueError(f"unknown item kind {kind!r}")
@@ -656,7 +662,10 @@ def _append_item(conn: sqlite3.Connection, batch: Mapping[str, Any], user_id: in
     conn.execute(f"UPDATE push_batches SET {column} = {column} + 1 WHERE id = ?", (bid,))
     if kind in STUDY_KINDS and uw is not None:
         conn.execute("UPDATE user_words SET times_pushed = times_pushed + 1, updated_at = ? WHERE id = ?", (now_s, uw["id"]))
-    bank.enqueue_content_if_needed(conn, word, priority=CONTENT_PRIORITY_BATCH, now=now_s)
+    # `quota_user_id` (add_more only): the content job of this append counts against that learner's WD_AI_USER_DAILY_WORDS — at the
+    # cap the row is appended all the same and nothing is queued, like a mark at the cap. Batch building, 今天就学 and assignments
+    # pass nothing: they are bounded by their own limits
+    bank.enqueue_content_if_needed(conn, word, priority=CONTENT_PRIORITY_BATCH, now=now_s, user_id=quota_user_id)
     return item_id
 
 
@@ -681,12 +690,21 @@ def append_to_today(conn: sqlite3.Connection, user_id: int, word_id: int, kind: 
         return _append_item(conn, batch, uid, word_id, kind, now_s)
 
 
+def _rounds_left(batch: Mapping[str, Any]) -> bool:
+    """Whether ``batch`` takes another 再来一组 round — always while :data:`MAX_EXTRA_ROUNDS` is None."""
+    return MAX_EXTRA_ROUNDS is None or int(batch.get("extra_rounds") or 0) < MAX_EXTRA_ROUNDS
+
+
 def add_more(conn: sqlite3.Connection, user_id: int, batch_id: int, source: str, count: int, now: datetime | str | None) -> Batch:
     """API.md 46 再来一组: append up to ``count`` ``extra`` (source ``new``) or ``screen`` items to the batch.
 
-    Works on any existing batch of the day (``building`` included); 429 ``rate_limited`` after
-    :data:`MAX_EXTRA_ROUNDS` rounds (a round counts only when something was added). The caller answers 409
-    ``batch_not_ready`` when no batch exists yet.
+    Works on any existing batch of the day (``building`` included), as often as the learner asks: :data:`MAX_EXTRA_ROUNDS` is
+    None. With a number there it is 429 ``rate_limited`` after that many rounds. ``extra_rounds`` counts the rounds either way (a
+    round counts only when something was added). The caller answers 409 ``batch_not_ready`` when no batch exists yet.
+
+    A word appended here that still lacks content gets its ``generate_content`` job against the learner's own daily AI quota
+    (``WD_AI_USER_DAILY_WORDS``, CLAUDE_INTEGRATION §7): with no limit on rounds nothing else bounds these jobs per learner. At
+    the cap the word is appended all the same and nothing is queued.
     """
     if source not in ("new", "screen"):
         raise ApiError("validation_error", details={"fields": {"source": "new or screen"}})
@@ -696,7 +714,7 @@ def add_more(conn: sqlite3.Connection, user_id: int, batch_id: int, source: str,
     with db.maybe_tx(conn):
         batch = user_batch(conn, uid, batch_id)
         bid = int(batch["id"])
-        if int(batch.get("extra_rounds") or 0) >= MAX_EXTRA_ROUNDS:
+        if not _rounds_left(batch):
             retry = max(1, int((parse_iso(day_end_iso(str(batch["local_date"]), str(batch["timezone"]))) - now_dt).total_seconds()))
             raise ApiError("rate_limited", details={"retry_after_s": retry, "limit": MAX_EXTRA_ROUNDS})
         s = bank.user_settings_row(conn, uid)
@@ -723,7 +741,7 @@ def add_more(conn: sqlite3.Connection, user_id: int, batch_id: int, source: str,
             kind = "screen"
         added = 0
         for c in candidates:
-            if _append_item(conn, batch, uid, int(c["word_id"]), kind, now_s) is not None:
+            if _append_item(conn, batch, uid, int(c["word_id"]), kind, now_s, quota_user_id=uid) is not None:
                 added += 1
         if added:
             conn.execute("UPDATE push_batches SET extra_rounds = extra_rounds + 1 WHERE id = ?", (bid,))
@@ -1016,7 +1034,7 @@ def complete_session(conn: sqlite3.Connection, user_id: int, now: datetime | str
             "streak_days": streak_days,
             "goal_met": met,
             "next_push_at": s.get("next_push_at"),
-            "can_request_more": int(batch.get("extra_rounds") or 0) < MAX_EXTRA_ROUNDS,
+            "can_request_more": _rounds_left(batch),
         }
 
 

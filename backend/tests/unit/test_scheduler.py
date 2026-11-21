@@ -348,7 +348,7 @@ def test_prefetch_caps_at_50_per_user(settings, seeded, monkeypatch):
 
 
 def test_prefetch_and_batch_build_ignore_the_per_user_ai_quota(settings, seeded, monkeypatch):
-    """WD_AI_USER_DAILY_WORDS counts a learner's own marks only (CLAUDE_INTEGRATION §7): the 03:30 prefetch and build_batch step 9
+    """WD_AI_USER_DAILY_WORDS counts a learner's own marks and 再来一组 appends (CLAUDE_INTEGRATION §7): the 03:30 prefetch and build_batch step 9
     pass no ``user_id`` to ``bank.enqueue_content_if_needed``, so a quota of 1 changes nothing there — they stay bounded by
     ``PREFETCH_LIMIT`` and the user's daily counts — and nobody's counter moves."""
     conn = seeded
