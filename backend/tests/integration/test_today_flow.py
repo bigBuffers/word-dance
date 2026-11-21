@@ -517,7 +517,7 @@ def test_playlist_is_todays_study_words_as_a_voice_reads_them(client: TestClient
         "sentence_en": "She eats an apple every day.", "sentence_zh": "她每天吃一个苹果。",  # one sentence: the first
     }
     bank_item = by_word[ids["bank"]]  # no content yet: the dictionary's main sense, nothing to read as a sentence
-    assert (bank_item["meaning_zh"], bank_item["gloss_zh"], bank_item["sentence_en"], bank_item["sentence_zh"]) == ("n. 银行, 堤, 岸", "银行，堤", None, None)
+    assert (bank_item["meaning_zh"], bank_item["gloss_zh"], bank_item["sentence_en"], bank_item["sentence_zh"]) == ("n. 银行, 堤, 岸", "银行，堤，岸", None, None)
     assert row_counts(settings) == before  # a GET: no rows written, no job enqueued
     # listening follows the study session: 已掌握 leaves the list, every other word stays whatever its grade
     grade(client, by_word[ids["bank"]]["item_id"], "master")

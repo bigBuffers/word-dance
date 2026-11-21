@@ -1,4 +1,5 @@
-"""services/listen.py (磨耳朵, API.md 123) on the mini seed: the speakable gloss (labels, brackets, senses, the length rule), the
+"""services/listen.py (磨耳朵, API.md 123) on the mini seed: the speakable gloss (labels, brackets, every sense in its part-of-speech
+group, the length rule), the
 spoken headword (dictionary shorthand spelled out), the one example sentence, and the playlist — today's review / new / extra
 words in batch order, one row per word, without 推荐词, without the words that have left the bank (已掌握 / 已认识 / removed — by
 the word's state now, not by the grade of its item), stale items hidden, nothing built and nothing written."""
@@ -76,25 +77,26 @@ def user(seeded) -> int:
     "meaning, gloss",
     [
         # the four of docs/LISTEN_MODE_DESIGN.md §4.3
-        ("v. 分享；共用 n. 一份；股份", "分享，共用"),
+        ("v. 分享；共用 n. 一份；股份", "分享，共用；一份，股份"),  # every sense; 「；」 between the parts of speech
         ("adv./prep. 在船(飞机、车)上;上船(车、飞机)", "在船上，上船"),
         ("国内生产总值（gross domestic product 的缩写）", "国内生产总值"),
         ("n. 能力, 才干", "能力，才干"),
         # the content prompt's shapes (content_system.txt rule 1; fixtures/claude_content_ok.json)
-        ("v. 放弃；抛弃；离弃 n. 放纵", "放弃，抛弃"),
-        ("v. 去；走；离开；运转  n. 尝试", "去，走"),  # a double space before the next group
-        ("v. 放弃；抛弃；n. 放纵", "放弃，抛弃"),  # a label right after the separator
-        ("adj. 反常的;不正常的;变态的", "反常的，不正常的"),  # ASCII semicolons
-        ("n. 月亮 v. 闲逛", "月亮，闲逛"),  # one sense per group: the group boundary is the only separator
+        ("v. 放弃；抛弃；离弃 n. 放纵", "放弃，抛弃，离弃；放纵"),
+        ("v. 去；走；离开；运转  n. 尝试", "去，走，离开，运转；尝试"),  # a double space before the next group
+        ("v. 放弃；抛弃；n. 放纵", "放弃，抛弃；放纵"),  # a label right after the separator opens a group too
+        ("adj. 反常的;不正常的;变态的", "反常的，不正常的，变态的"),  # ASCII semicolons
+        ("n. 月亮 v. 闲逛", "月亮；闲逛"),  # one sense per group: the group boundary is the only separator
         ("斧头（复数）", "斧头"),
         ("v. （使）结束", "结束"),
-        ("n. 苹果\nv. 摘苹果", "苹果，摘苹果"),  # clean_text keeps line breaks
+        ("n. 苹果\nv. 摘苹果", "苹果；摘苹果"),  # clean_text keeps line breaks: a line is a group
+        ("苹果\n摘苹果", "苹果；摘苹果"),  # … with or without a label
         # the dictionary lines of the fallback (ECDICT: `a.` / `ad.` / `vt.`, `, ` between synonyms, [tag] lines, <tags>)
-        ("a. 快乐的, 幸福的, 愉快的, 恰当的", "快乐的，幸福的"),
+        ("a. 快乐的, 幸福的, 愉快的, 恰当的", "快乐的，幸福的，愉快的，恰当的"),
         ("vt.& vi. 放弃, 遗弃", "放弃，遗弃"),
         ("vt.vi. (使)自动化", "自动化"),  # ECDICT's run of labels without a separator
-        ("un. 旁路；支路；小路", "旁路，支路"),  # … and its rarer labels (na. / un. / pref.)
-        ("n. +体育馆, 体育训练, 体育课", "体育馆，体育训练"),  # a stray symbol at the edge of a sense
+        ("un. 旁路；支路；小路", "旁路，支路，小路"),  # … and its rarer labels (na. / un. / pref.)
+        ("n. +体育馆, 体育训练, 体育课", "体育馆，体育训练，体育课"),  # a stray symbol at the edge of a sense
         ("n. A+级；优等；上等", "优等，上等"),  # a sense endpoint 76 would refuse is dropped, the others are read
         ("a.m. 上午", "a.m. 上午"),  # an abbreviation is no label
         ("vt. 使…成为, 使(某人)高兴", "使…成为，使高兴"),
@@ -110,14 +112,14 @@ def user(seeded) -> int:
         ("n. GDP；国内生产总值", "国内生产总值"),  # a sense without a Han character is dropped
         # labels the design's list does not name (a model writes them in the same style): any short lower-case abbreviation with its dot
         ("phr. 照顾；照料", "照顾，照料"),
-        ("excl. 哎呀；天哪 quant. 许多", "哎呀，天哪"),
-        ("v. 照顾 phr. 照料", "照顾，照料"),  # … which opens the next group like the known ones
-        ("modal v. 能；会 n. 罐头", "能，会"),  # `modal` without a dot is cut off before `v.` and, without a Han character, dropped
+        ("excl. 哎呀；天哪 quant. 许多", "哎呀，天哪；许多"),
+        ("v. 照顾 phr. 照料", "照顾；照料"),  # … which opens the next group like the known ones
+        ("modal v. 能；会 n. 罐头", "能，会；罐头"),  # `modal` without a dot is cut off before `v.` and, without a Han character, dropped
         ("使 sb. 高兴", "使 sb. 高兴"),  # a headword's shorthand is no label …
         ("Mr. 先生", "Mr. 先生"),  # … nor is a capitalised abbreviation
         # a slash separates senses: the Chinese voice of `say` reads it out as 「斜杠」
-        ("pron. 他/她/它的", "他，她"),
-        ("vt. 使减到最少/最小, 使降到最低限度", "使减到最少，最小"),
+        ("pron. 他/她/它的", "他，她，它的"),
+        ("vt. 使减到最少/最小, 使降到最低限度", "使减到最少，最小，使降到最低限度"),
         ("与...相连/联系", "与...相连，联系"),
         ("n. 千米／小时", "千米，小时"),  # the full-width one too (inside a sense endpoint 76 would refuse it)
         # a pair of mixed width — opened full-width and closed ASCII, or the reverse: a common slip in model-written Chinese — is one
@@ -126,9 +128,17 @@ def user(seeded) -> int:
         ("在船(飞机、车）上;上船(车、飞机)", "在船上，上船"),
         ("v. （使)结束；完成", "结束，完成"),
         ("adj. （人)高的", "高的"),
+        # the cards the owner heard cut short on 2026-11-21 (the live library): the second part of speech is read as well, a sense
+        # two groups share is read once, an aside in brackets still is not read
+        ("v. 落下；跌倒；下降 n. 秋天；瀑布", "落下，跌倒，下降；秋天，瀑布"),
+        ("n. 调查；测量；概述 v. 调查；审视", "调查，测量，概述；审视"),
+        ("v. 齐步走；游行 n. 行军；三月(March)", "齐步走，游行；行军，三月"),
+        ("v. 有；拥有；吃，喝；经历；使（做某事） aux. 已经（完成时）", "有，拥有，吃，喝，经历，使；已经"),
+        ("adv. 也不 pron./det. 两者都不 conj. 既不", "也不；两者都不；既不"),
+        ("n. 母狗；〈粗〉讨厌的女人；棘手的事 v. 〈俚〉抱怨", "母狗，棘手的事"),  # a sense the text rule refuses takes nothing else with it
     ],
 )
-def test_speakable_gloss_reads_two_senses_without_labels_or_asides(meaning: str, gloss: str):
+def test_speakable_gloss_reads_every_sense_without_labels_or_asides(meaning: str, gloss: str):
     assert listen.speakable_gloss(meaning) == gloss
     assert audio.normalize_text(gloss, audio.ZH) == gloss  # whatever is handed out, endpoint 76 accepts
     assert "/" not in gloss and "／" not in gloss
@@ -143,6 +153,11 @@ def test_speakable_gloss_keeps_to_forty_characters():
     long_first = "一种" + "非常" * 17 + "长的东西"  # 40 characters
     assert len(long_first) == listen.GLOSS_MAX_CHARS
     assert listen.speakable_gloss(f"n. {long_first}；另一个") == long_first  # two senses would exceed the limit: the first alone
+    three = [c * 15 for c in "甲乙丙"]
+    assert listen.speakable_gloss("n. " + "；".join(three)) == "，".join(three[:2])  # whole senses while they fit (31 of 47 characters) …
+    assert listen.speakable_gloss("n. " + "；".join([*three, "丁"])) == "，".join(three[:2])  # … and the first that does not fit ends the gloss: nothing after it is pulled forward
+    assert listen.speakable_gloss(f"n. {three[0]}；{three[1]} v. {three[2]}") == "，".join(three[:2])  # a group that does not fit is not begun
+    assert listen.speakable_gloss(f"n. {three[0]} v. {three[1]}；{three[2]}") == "；".join(three[:2])
     assert listen.speakable_gloss("n. " + "长" * 45) == "长" * 40  # the first alone is still too long: cut
     assert listen.speakable_gloss("n. " + "长" * 39 + "…的东西") == "长" * 39  # … and a cut never ends on punctuation
     fits = "n. " + "短" * 19 + "；" + "句" * 20
@@ -224,7 +239,7 @@ def test_playlist_lists_todays_study_words_in_batch_order_with_what_a_voice_says
         "sentence_en": "She eats an apple every day.", "sentence_zh": "她每天吃一个苹果。",  # the first example the text rule accepts
     }
     # without content: the dictionary's main sense (the line of the dominant part of speech — `good` is an adjective 94 % of the time), no sentence
-    assert by_lemma["good"]["meaning_zh"] == "a. 好的, 优良的, 上等的, 愉快的, 有益的, 好心的, 慈善的, 虔诚的" and by_lemma["good"]["gloss_zh"] == "好的，优良的"
+    assert by_lemma["good"]["meaning_zh"] == "a. 好的, 优良的, 上等的, 愉快的, 有益的, 好心的, 慈善的, 虔诚的" and by_lemma["good"]["gloss_zh"] == "好的，优良的，上等的，愉快的，有益的，好心的，慈善的，虔诚的"
     assert (by_lemma["good"]["sentence_en"], by_lemma["good"]["sentence_zh"]) == (None, None)
     assert (by_lemma["ability"]["kind"], by_lemma["ability"]["meaning_zh"], by_lemma["ability"]["gloss_zh"]) == ("review", "n. 能力, 才干", "能力，才干")
     for it in result["items"]:  # every string handed out is one endpoint 76 accepts

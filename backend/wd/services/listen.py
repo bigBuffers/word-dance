@@ -4,8 +4,8 @@ DESIGN §6.6).
 The study DTO is written for a card, not for a voice: ``meaning_zh`` carries part-of-speech labels, brackets and several senses
 (``v. 分享；共用 n. 一份；股份``, ``adv./prep. 在船(飞机、车)上``), a headword may carry dictionary shorthand (``give sb. a hand``)
 and a word has two to four example sentences. Read out as they are, a learner would hear 「v 点 分享 …」. This module derives,
-per word, exactly what a voice should say — the headword spelled out (:func:`spoken_headword`), a short gloss
-(:func:`speakable_gloss`) and ONE example sentence with its translation (:func:`pick_sentence`) — and every string it hands out
+per word, exactly what a voice should say — the headword spelled out (:func:`spoken_headword`), the meaning as a gloss
+(:func:`speakable_gloss`: every sense the card shows) and ONE example sentence with its translation (:func:`pick_sentence`) — and every string it hands out
 has passed the text rule of ``GET /media/audio`` (``wd.audio.normalize_text``), so the player never asks endpoint 76 for a clip it
 would refuse; what cannot be spoken is ``null`` and the player skips that segment.
 
@@ -25,8 +25,10 @@ from .. import audio
 from ..clock import local_date as clock_local_date
 from . import bank, batches, words
 
-GLOSS_SENSES = 2  # senses read out per word: the main one and one more — a third is a list, not a gloss
-GLOSS_MAX_CHARS = 40  # of the spoken gloss (≈ 6 s of Chinese at most)
+# of the spoken gloss (≈ 10 s of Chinese): whole senses are read while they fit. No count of senses any more — until 2026-11-21 only
+# the first two were read, and a learner who sees 「v. 落下；跌倒；下降 n. 秋天；瀑布」 on the stage heard 「落下，跌倒」 and never 「秋天」;
+# the longest gloss of the live library (9618 words that day) is 37 characters, so today the limit cuts nothing
+GLOSS_MAX_CHARS = 40
 
 # dictionary shorthand in a headword, spelled out for the voice (the seed has `give sb. a hand`, `talk to sb.`; custom words add
 # `sth.` and the possessive): `sb's` / `sb.'s` → somebody's, `sb.` → somebody, `sth.` → something
@@ -43,10 +45,13 @@ _SHORTHAND: tuple[tuple[re.Pattern[str], str], ...] = (
 # no label
 _POS_RUN = r"(?:(?:[nva]|(?!sb\.|sth\.)[a-z]{2,7})\.\s*(?:[/&]\s*)?)+(?![A-Za-z])"
 _POS_LABELS = re.compile("^" + _POS_RUN)
-# a sense ends at `;` / `；` / a line break, at a comma (`，` `,` `、` — ECDICT separates synonyms with `, `), at a slash (`他/她`,
-# `相连/联系`: the Chinese voice of `say` reads a slash out as 「斜杠」) or before the next part-of-speech group (`v. 放弃 n. 放纵`):
-# ai/dance._SENSE_SPLIT widened by the commas, the slashes and the label runs
-_SENSE_SPLIT = re.compile(rf"[；;\n，,、/／]|\s+(?={_POS_RUN})")
+# the senses of one part of speech form a group: it ends at a line break (ECDICT writes one line per part of speech) or before
+# the next run of labels (`v. 放弃 n. 放纵`) — and at a label right after a separator (`抛弃；n. 放纵`), which speakable_gloss sees
+# sense by sense
+_GROUP_SPLIT = re.compile(rf"\n|\s+(?={_POS_RUN})")
+# inside a group a sense ends at `;` / `；`, at a comma (`，` `,` `、` — ECDICT separates synonyms with `, `) or at a slash (`他/她`,
+# `相连/联系`: the Chinese voice of `say` reads a slash out as 「斜杠」)
+_SENSE_SPLIT = re.compile(r"[；;，,、/／]")
 # bracketed asides are for the eye — `在船(飞机、车)上`, `（gross domestic product 的缩写）`, ECDICT's `[计]` / `<口>` — innermost first.
 # A round pair may mix widths (`使（某人)高兴`, `(使）高兴` — a common slip in model-written Chinese): either closer ends either
 # opener, or the pair would count as cut off below and take the rest of its sense with it
@@ -73,24 +78,42 @@ def _without_brackets(text: str) -> str:
 
 
 def speakable_gloss(meaning: str) -> str | None:
-    """The Chinese a voice says for a word, from the card's ``meaning_zh`` (or a dictionary line): bracketed asides dropped, the
-    text cut into senses (:data:`_SENSE_SPLIT`), each sense freed of its part-of-speech labels and of punctuation at its edges,
-    senses the Chinese rule of endpoint 76 refuses (no Han character, a stray symbol) and repeats dropped, the first
-    :data:`GLOSS_SENSES` joined by 「，」. Longer than :data:`GLOSS_MAX_CHARS` → the first sense alone, cut to that length if need
-    be. None when nothing is left — the player then skips the gloss, it never reads a label or an aside.
+    """The Chinese a voice says for a word, from the card's ``meaning_zh`` (or a dictionary line) — **every** sense it shows:
+    bracketed asides dropped, the text cut into part-of-speech groups (:data:`_GROUP_SPLIT`) and each group into senses
+    (:data:`_SENSE_SPLIT`), each sense freed of its part-of-speech labels and of punctuation at its edges, senses the Chinese
+    rule of endpoint 76 refuses (no Han character, a stray symbol) and repeats dropped; the senses of a group are joined by 「，」
+    and the groups by 「；」 — the voices make the longer pause there (measured: the Premium voices pause as after 「。」, Tingting as
+    after a comma; none reads the mark out). Whole senses are kept while the gloss stays within :data:`GLOSS_MAX_CHARS` — the
+    first one that does not fit ends it —, a first sense longer than that alone is cut to the length. None when nothing is left —
+    the player then skips the gloss, it never reads a label or an aside.
 
-    ``v. 分享；共用 n. 一份；股份`` → ``分享，共用`` · ``adv./prep. 在船(飞机、车)上;上船(车、飞机)`` → ``在船上，上船`` ·
+    ``v. 分享；共用 n. 一份；股份`` → ``分享，共用；一份，股份`` · ``adv./prep. 在船(飞机、车)上;上船(车、飞机)`` → ``在船上，上船`` ·
     ``国内生产总值（gross domestic product 的缩写）`` → ``国内生产总值`` · ``n. 能力, 才干`` → ``能力，才干``."""
-    senses: list[str] = []
-    for raw in _SENSE_SPLIT.split(_without_brackets(str(meaning or ""))):
-        sense = _EDGES.sub("", " ".join(_POS_LABELS.sub("", raw.strip()).split()))
-        if sense not in senses and audio.normalize_text(sense, audio.ZH) is not None:  # a Han character, and nothing endpoint 76 refuses
-            senses.append(sense)
-    if not senses:
+    groups: list[list[str]] = []
+    seen: set[str] = set()
+    for chunk in _GROUP_SPLIT.split(_without_brackets(str(meaning or ""))):
+        group: list[str] = []
+        for raw in _SENSE_SPLIT.split(chunk):
+            raw = raw.strip()
+            if group and _POS_LABELS.match(raw):  # a label right after a separator opens the next group
+                groups.append(group)
+                group = []
+            sense = _EDGES.sub("", " ".join(_POS_LABELS.sub("", raw).split()))
+            if sense not in seen and audio.normalize_text(sense, audio.ZH) is not None:  # a Han character, and nothing endpoint 76 refuses
+                seen.add(sense)
+                group.append(sense)
+        if group:
+            groups.append(group)
+    if not groups:
         return None
-    gloss = "，".join(senses[:GLOSS_SENSES])
-    if len(gloss) > GLOSS_MAX_CHARS:
-        gloss = _EDGES.sub("", senses[0][:GLOSS_MAX_CHARS])
+    gloss = ""
+    for sense, joiner in ((sense, "，" if i else "；") for group in groups for i, sense in enumerate(group)):
+        if not gloss:
+            gloss = sense if len(sense) <= GLOSS_MAX_CHARS else _EDGES.sub("", sense[:GLOSS_MAX_CHARS])
+        elif len(gloss) + len(joiner) + len(sense) > GLOSS_MAX_CHARS:
+            break
+        else:
+            gloss += joiner + sense
     return audio.normalize_text(gloss, audio.ZH)
 
 
@@ -168,4 +191,4 @@ def playlist(conn: sqlite3.Connection, user_id: int, now: datetime | str | None,
     return {"batch_id": int(batch["id"]), "local_date": str(batch["local_date"]), "items": items}
 
 
-__all__ = ["GLOSS_MAX_CHARS", "GLOSS_SENSES", "listen_item", "pick_sentence", "playlist", "speakable_gloss", "spoken_headword"]
+__all__ = ["GLOSS_MAX_CHARS", "listen_item", "pick_sentence", "playlist", "speakable_gloss", "spoken_headword"]

@@ -49,7 +49,7 @@
 ### 3.2 播放列表
 - 今天的批次（`building` / `ready` / `published`），沿用今日页的过期条目规则（`hide_stale`）。
 - 只取 `review` / `new` / `extra`；词现在已不在生词库里的不取（`user_words.state` 不是 `new` / `learning`：已掌握、已认识、已移出。修订：原先写的是「`result == 'master'` 的不取」，现在看词当前的状态、不看条目的评分——评完分之后又在单词页标「已掌握」或移出的词也不播；重新加回生词库的词回到列表，`done` 照它的条目）；按 `position, id` 排序；同一个 `word_id` 只保留第一条。
-- 每个词给出：要读的英文（`spoken_en`）、屏幕上的释义（`meaning_zh`）、能读出来的中文短释义（`gloss_zh`）、一个例句和它的中文。
+- 每个词给出：要读的英文（`spoken_en`）、屏幕上的释义（`meaning_zh`）、能读出来的中文释义（`gloss_zh`；修订 2026-11-21：屏幕上有的义项全部读出，原先只读前两个）、一个例句和它的中文。
 
 ### 3.3 跟着听
 - 每个词依次：**单词**（英文）→ **中文意思**（开了「中文」且有 `gloss_zh`）→ **例句**（开了「例句」且有例句）→ **例句中文**（两个开关都开且有译文）。
@@ -100,7 +100,7 @@ export interface ListenItem {
   display: string; phonetic: string | null;
   spoken_en: string | null;             // what to speak for the headword (`sb.` / `sth.` spelled out); null when endpoint 76 would refuse the text
   meaning_zh: string;                   // shown on the player and on the 听写 answer sheet: content.meaning_zh, else the dictionary's main sense ('' when neither exists)
-  gloss_zh: string | null;              // speakable Chinese gloss: at most two senses, no part-of-speech labels, no brackets; null when none can be derived
+  gloss_zh: string | null;              // speakable Chinese gloss: every sense of meaning_zh, no part-of-speech labels, no brackets; null when none can be derived
   sentence_en: string | null; sentence_zh: string | null;   // one example sentence endpoint 76 accepts, and its translation (null when it cannot be spoken); both null without content
 }
 export interface ListenPlaylist { batch_id: number | null; local_date: string; items: ListenItem[] }   // endpoint 123: today's review / new / extra words in batch order, one row per word, without the words that have left the bank since (已掌握 / 已认识 / removed — the word's state now, not the item's grade); batch_id null = no batch today
@@ -110,8 +110,8 @@ export interface ListenPlaylist { batch_id: number | null; local_date: string; i
 **派生规则**（服务端，`backend/wd/services/listen.py`）：
 - `spoken_en`：`display` 里的 `sb.` → `somebody`、`sth.` → `something`、`sb's` / `sb.'s` → `somebody's`；经 `audio.normalize_text(…, "en-US")` 通过才给出，否则 `null`。
 - `meaning_zh`：`content.meaning_zh`，否则 `dance.dictionary_sense(word)`（按主词性挑词典行），都没有则 `''`。
-- `gloss_zh`（修订：顺序与细节以实现为准，`docs/API.md` §9.1 同文）：先去掉各种括号及其内容（`（…）` `(...)` `[…]` `【…】` `<…>`，由内向外；圆括号全角半角混配的一对也算一对（`（…)`、`(…）`。修订：否则会被当成没闭合的括号，把本义项剩下的内容一起删掉）；被 `meaning_zh` 长度上限截断、没有闭合的括号连同它后面的内容一起去掉，到本义项结束）——本节第二个例子要求先去括号再切；再按 `；;`、换行、`，,、`、斜杠 `/` `／`（已实测：Tingting 会把斜杠读成「斜杠」）和词性组边界切成义项；每个义项去掉开头的词性标签：`n.` `v.` `a.`，以及任何 2–7 个小写字母加点的缩写——`vt.` `vi.` `adj.` `adv.` `ad.` `prep.` `conj.` `pron.` `num.` `int.` `interj.` `art.` `aux.` `det.` `abbr.` `pl.`、词典行里的 `na.` `un.` `pref.` `suf.`，以及模型按同样写法写出的其他标签（`phr.` `excl.` 等：全库内容已经生成，标签无法穷举，漏掉一个就会被读成「p h r 照顾」）；含 `adv./prep.`、`vt.vi.` 这种并列；`sb.` / `sth.`、首字母大写的缩写（`Mr.`）和 `a.m.` 不算标签；去掉首尾的标点和符号；中文文本规则不接受的义项（不含汉字，或夹着 `+` `=` 之类的符号）单独丢弃；去重；取前 2 个用「，」连接；总长不超过 40 个字符（超了只留第一个义项，再超则截到 40）；最后必须通过中文文本规则，否则 `null`。
-  例：`v. 分享；共用 n. 一份；股份` → `分享，共用`；`adv./prep. 在船(飞机、车)上;上船(车、飞机)` → `在船上，上船`；`国内生产总值（gross domestic product 的缩写）` → `国内生产总值`；`n. 能力, 才干` → `能力，才干`；`pron. 他/她/它的` → `他，她`；`phr. 照顾；照料` → `照顾，照料`；`vt. 使（某人)高兴, 取悦` → `使高兴，取悦`（修订：混配的括号）。
+- `gloss_zh`（修订：顺序与细节以实现为准，`docs/API.md` §9.1 同文）：先去掉各种括号及其内容（`（…）` `(...)` `[…]` `【…】` `<…>`，由内向外；圆括号全角半角混配的一对也算一对（`（…)`、`(…）`。修订：否则会被当成没闭合的括号，把本义项剩下的内容一起删掉）；被 `meaning_zh` 长度上限截断、没有闭合的括号连同它后面的内容一起去掉，到本义项结束）——本节第二个例子要求先去括号再切；再按换行和词性组边界切成词性组（修订 2026-11-21；紧跟在分隔符后面的词性标签也另起一组），每组按 `；;`、`，,、`、斜杠 `/` `／`（已实测：Tingting 会把斜杠读成「斜杠」）切成义项；每个义项去掉开头的词性标签：`n.` `v.` `a.`，以及任何 2–7 个小写字母加点的缩写——`vt.` `vi.` `adj.` `adv.` `ad.` `prep.` `conj.` `pron.` `num.` `int.` `interj.` `art.` `aux.` `det.` `abbr.` `pl.`、词典行里的 `na.` `un.` `pref.` `suf.`，以及模型按同样写法写出的其他标签（`phr.` `excl.` 等：全库内容已经生成，标签无法穷举，漏掉一个就会被读成「p h r 照顾」）；含 `adv./prep.`、`vt.vi.` 这种并列；`sb.` / `sth.`、首字母大写的缩写（`Mr.`）和 `a.m.` 不算标签；去掉首尾的标点和符号；中文文本规则不接受的义项（不含汉字，或夹着 `+` `=` 之类的符号）单独丢弃；去重；**修订 2026-11-21（主人反馈「有的单词只读了部分中文翻译」）：不再只取前 2 个，剩下的义项全部读出**——同一词性组内用「，」连接，组与组之间用「；」（已实测：高级声音在这里停顿与句号相同，Tingting 与逗号相同，都不会把符号读出来）；总长不超过 40 个字符（按整个义项保留，放不下的那一个及其后面的都不读；第一个义项自己就超长则截到 40；当天线上词库最长的释义是 37 个字符，目前没有词被截）；最后必须通过中文文本规则，否则 `null`。
+  例：`v. 分享；共用 n. 一份；股份` → `分享，共用；一份，股份`（修订 2026-11-21；原为 `分享，共用`）；`adv./prep. 在船(飞机、车)上;上船(车、飞机)` → `在船上，上船`；`国内生产总值（gross domestic product 的缩写）` → `国内生产总值`；`n. 能力, 才干` → `能力，才干`；`pron. 他/她/它的` → `他，她，它的`；`phr. 照顾；照料` → `照顾，照料`；`vt. 使（某人)高兴, 取悦` → `使高兴，取悦`（修订：混配的括号）。
 - 例句：`content.examples` 里第一个 `en` 能通过英文规则的；它的 `zh` 能通过中文规则才给 `sentence_zh`。
 
 ## 5. 后端实现要点

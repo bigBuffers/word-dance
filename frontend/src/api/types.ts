@@ -250,7 +250,7 @@ export interface ListenItem {
   display: string; phonetic: string | null;
   spoken_en: string | null;             // what to speak for the headword (`sb.` / `sth.` spelled out); null when endpoint 76 would refuse the text
   meaning_zh: string;                   // shown on the player and on the 听写 answer sheet: content.meaning_zh, else the dictionary's main sense ('' when neither exists)
-  gloss_zh: string | null;              // speakable Chinese gloss: at most two senses, no part-of-speech labels, no brackets; null when none can be derived
+  gloss_zh: string | null;              // speakable Chinese gloss: every sense of meaning_zh, no part-of-speech labels, no brackets; null when none can be derived
   sentence_en: string | null; sentence_zh: string | null;   // one example sentence endpoint 76 accepts, and its translation (null when it cannot be spoken); both null without content
 }
 export interface ListenPlaylist { batch_id: number | null; local_date: string; items: ListenItem[] }   // endpoint 123: today's review / new / extra words in batch order, one row per word, without the words that have left the bank since (已掌握 / 已认识 / removed — the word's state now, not the item's grade); batch_id null = no batch today

@@ -1704,7 +1704,7 @@ class ListenItem(Model):
     phonetic: str | None
     spoken_en: str | None  # the headword as a voice reads it (`sb.` / `sth.` spelled out); null when the English text rule refuses it
     meaning_zh: str  # shown, never spoken: content.meaning_zh, else the dictionary's main sense, else ''
-    gloss_zh: str | None  # the speakable Chinese gloss: at most two senses, no part-of-speech labels, no brackets; null when none can be derived
+    gloss_zh: str | None  # the speakable Chinese gloss: every sense of meaning_zh, no part-of-speech labels, no brackets; null when none can be derived
     sentence_en: str | None  # the first example sentence the English text rule accepts; null without content
     sentence_zh: str | None  # its translation when the Chinese text rule accepts it
 
