@@ -348,3 +348,34 @@ def test_playlist_is_the_users_own_local_day(seeded, settings):
     assert listen.playlist(conn, islander, NOW, cfg=settings) == {"batch_id": None, "local_date": "2026-10-14", "items": []}  # 15:00 on the 14th there: that day has no batch
     bob = make_user(conn, "bob", daily_new_count=5)
     assert listen.playlist(conn, bob, late, cfg=settings) == {"batch_id": None, "local_date": "2026-10-14", "items": []}  # never another user's batch
+
+
+# ----------------------------------------------------------------------- the whole library's Chinese
+def test_chinese_texts_are_every_gloss_and_translation_a_playlist_can_hand_out(seeded, user, settings):
+    """What `wd audio-prewarm --accent zh-CN` makes ahead of time: the words with content or in a bank, in learning order."""
+    conn = seeded
+    assert listen.chinese_texts(conn) == []  # no content and nobody's word: no playlist can come to hold anything
+    make_learning(conn, user, "ability")  # in a bank without content: the dictionary's gloss, no sentence
+    mark(conn, user, "apple")
+    give_content(conn, "apple", "n. 苹果；苹果树", [{"en": "bad text ✓", "zh": "坏的。"}, {"en": "She eats an apple  every day.", "zh": "她每天吃一个苹果。"}])
+    give_content(conn, "good", "adj. 好的", [{"en": "A good idea.", "zh": "她每天吃一个苹果。"}])  # content, in nobody's bank yet; the translation repeats apple's
+    give_content(conn, "cat", "n. CAT (animal)", [{"en": "✓ only", "zh": "只有这个"}, {"en": "The cat sleeps.", "zh": "猫在睡觉。"}])  # no gloss a voice can say, but a sentence
+    mark(conn, user, "bank")
+    conn.execute("UPDATE words SET translation = NULL WHERE lemma = 'bank'")  # in a bank with neither content nor a dictionary line
+    for rank, lemma in enumerate(("good", "cat", "apple", "bank")):
+        conn.execute("UPDATE words SET learn_rank = ? WHERE lemma = ?", (rank, lemma))
+    conn.execute("UPDATE words SET learn_rank = NULL WHERE lemma = 'ability'")
+    before = conn.total_changes
+    texts = listen.chinese_texts(conn)
+    assert conn.total_changes == before  # read-only
+    assert texts == ["好的", "她每天吃一个苹果。", "猫在睡觉。", "苹果，苹果树", "能力，才干"]  # learning order (no rank last), each text once, every one speakable
+    # exactly what the playlist of a learner who has all of these words asks endpoint 76 for
+    for lemma in ("good", "cat"):
+        mark(conn, user, lemma)
+    batches.build_batch(conn, user, TODAY, "manual", NOW)
+    items = listen.playlist(conn, user, NOW, cfg=settings)["items"]
+    assert sorted(lemmas(conn, {"items": items})) == ["ability", "apple", "bank", "cat", "good"]
+    assert {it[key] for it in items for key in ("gloss_zh", "sentence_zh")} - {None} == set(texts) == set(listen.chinese_texts(conn))
+    # a word merged into another is no word of the study path any more
+    conn.execute("UPDATE words SET merged_into_word_id = ? WHERE lemma = 'ability'", (wid(conn, "apple"),))
+    assert "能力，才干" not in listen.chinese_texts(conn)

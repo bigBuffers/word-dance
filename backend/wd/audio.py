@@ -47,7 +47,8 @@ is ``AudioError('busy')``, a provider error ``AudioError('failed')``.
 
 Two things keep the first tap fast: :func:`warm_up_async` (startup) resolves the voices — the listing and the probes, 1–3 s —
 before anyone asks, and ``wd audio-prewarm`` (:func:`register_cli`) synthesises the clips of the study path (headwords with
-content or in a bank and their example sentences, in learning order) ahead of time — anything else is made at the tap; ``wd audio-voices`` shows what ``say`` lists, what resolves
+content or in a bank and their example sentences, in learning order) ahead of time — and, with ``--accent zh-CN``, the glosses and
+translations 磨耳朵 reads out; anything else is made at the tap; ``wd audio-voices`` shows what ``say`` lists, what resolves
 and what each accent — and Chinese — gets; ``wd audio-probe`` synthesises one clip through the provider in force (the day-0 check of a 百炼 key).
 Another process adding or removing clips (that CLI next to the live service) is harmless: a clip
 appears atomically under its content-addressed name, and the running total behind the cap is re-counted from disk every
@@ -84,8 +85,9 @@ log = logging.getLogger("wd.audio")
 
 ACCENTS: tuple[str, ...] = ("en-US", "en-GB")
 ZH = "zh-CN"  # the one language next to the English accents: the Chinese gloss and the translated sentence 磨耳朵 reads out (API.md 123)
-# every value `accent` takes on endpoint 76. ACCENTS stays "the English accents": user_settings.accent, the prewarm commands,
-# WD_AUDIO_CACHE_VOICES and WD_BAILIAN_TTS_VOICES know those two only — Chinese is spoken by `say` alone so far
+# every value `accent` takes on endpoint 76. ACCENTS stays "the English accents": user_settings.accent, `wd audio-texts`,
+# WD_AUDIO_CACHE_VOICES and WD_BAILIAN_TTS_VOICES know those two only — Chinese is spoken by `say` alone so far, and
+# `wd audio-prewarm` makes its clips only when asked (`--accent zh-CN`)
 LANGS: tuple[str, ...] = (*ACCENTS, ZH)
 MAX_TEXT_CHARS = 300  # above the 240 chars an example sentence may have (ai/content.py EXAMPLE_EN_MAX)
 # one word, a phrase or an example sentence: Latin letters (the accented ones of café / naïve included), digits, spaces and the
@@ -1071,7 +1073,12 @@ def prewarm(cfg: Settings, texts: list[str], accents: tuple[str, ...], *, limit:
     Stops after :data:`PREWARM_ABORT_AFTER` failures in a row (the provider went down) and on Ctrl-C, both reported, never raised;
     only a provider that cannot even locate the clips (no voice resolves, `off`) raises ``AudioError`` up front. ``progress`` runs
     every :data:`PREWARM_PROGRESS_EVERY` clips and at the end."""
-    pairs = [(accent, text) for accent in accents for text in texts]
+    return prewarm_pairs(cfg, [(accent, text) for accent in accents for text in texts], limit=limit, progress=progress)
+
+
+def prewarm_pairs(cfg: Settings, pairs: list[tuple[str, str]], *, limit: int = 0, progress: Callable[[PrewarmReport], None] | None = None) -> PrewarmReport:
+    """:func:`prewarm` for ``(accent, text)`` pairs in their order — the form ``wd audio-prewarm`` needs once a language has
+    texts of its own (:data:`ZH`: the glosses and translations of 磨耳朵, not the headwords and sentences of the accents)."""
     missing = [pair for pair in pairs if not locate(cfg, *pair)[0].path.is_file()]
     jobs = missing[:limit] if limit > 0 else missing
     report = PrewarmReport(clips=len(pairs), cached=len(pairs) - len(missing), todo=len(jobs), skipped=len(missing) - len(jobs))
@@ -1253,12 +1260,48 @@ def _clip_estimate(cfg: Settings) -> int:
     return sum(sizes) // len(sizes) if sizes else PREWARM_CLIP_ESTIMATE
 
 
+def _zh_voice_checked(cfg: Settings) -> tuple[str, str, bool]:
+    """``(voice, detail, unsure)`` — the Chinese voice for a prewarm run and for the keep-set of a purge. It must be the voice the
+    service speaks (the key carries the voice), so only the first choice counts: the name `say` resolves here when it is
+    ``WD_AUDIO_SAY_VOICE_ZH``, else the best listed Chinese voice (:func:`choose_zh_voice` without the probe). Otherwise ``voice``
+    is empty and ``detail`` says why; ``unsure`` is False only for the settled "none" — the listing was read and holds no Chinese
+    voice, so no Chinese clip of this host is current — and True when this process cannot tell what the service speaks: the
+    listing could not be read, the override is no listed Chinese voice, or a probe failed and `say` settled on none or on the
+    next voice. One failed probe must neither purge the clips of the voice the service runs nor spend two hours on another's."""
+    try:
+        voice, detail = say_voice_for(cfg, ZH), ""
+    except AudioError as e:
+        voice, detail = "", e.detail
+    listed = say_voices()
+    first = cfg.audio_say_voice_zh or choose_zh_voice(listed)
+    if voice and voice == first:
+        return voice, "", False
+    if voice:
+        return "", f"`say` resolved {voice} here although {first} is the first choice — the probe of {first} failed in this run; run again, or name the voice the service runs in WD_AUDIO_SAY_VOICE_ZH", True
+    if listed and first is None:
+        return "", detail, False
+    listed_first = first and (not cfg.audio_say_voice_zh or _zh_override(cfg, listed) is not None)  # a voice that could have spoken
+    return "", (f"{first} is listed as a Chinese voice, but did not pass the probe in this run — run again" if listed_first else detail), True
+
+
+def _failed_probes() -> list[str]:
+    """The voices whose probe failed outright in this process (`say` exited non-zero or timed out — the reason is in the log):
+    what was resolved after that may not be what the service speaks."""
+    with _probe_lock:
+        return sorted({name for (name, _text), data in _probes.items() if data is None})
+
+
 def cmd_audio_prewarm(args: argparse.Namespace) -> int:
     """``wd audio-prewarm [--accent A …] [--stage S …] [--limit N] [--dry-run] [--purge-others] [--texts FILE] [--db PATH]`` — synthesise
     the clips of the study path (:func:`prewarm_texts`, plus the headwords of ``--stage``) for the accents in use, so those taps never wait for
-    `say`; ``--purge-others`` first deletes the clips outside the set; safe next to the live service (DEPLOY §9). Exit 0 when every
+    `say`; ``--accent zh-CN`` — never part of the default, `say` only — makes the Chinese 磨耳朵 reads out instead
+    (``services.listen.chinese_texts``: each word's gloss and the translation of the example sentence 磨耳朵 reads), alone or next to the
+    accents named with it; ``--purge-others`` first deletes the clips outside the set — the accents in use and the Chinese clips
+    of the voice in force are kept, asked for or not, and it refuses (exit 1, nothing purged) when the Chinese voice does not
+    resolve as the service's would (:func:`_zh_voice_checked`) or a voice probe failed in this run (:func:`_failed_probes`); safe
+    next to the live service (DEPLOY §9). Exit 0 when every
     clip is there, 1 when a clip failed / the voice does not resolve / the schema is too old / the cap is too small, 2 without a
-    provider or a database, 130 on Ctrl-C."""
+    provider (for Chinese: any provider but `say`) or a database, 130 on Ctrl-C."""
     _cli_logging()
     try:
         cfg = Settings.from_env()
@@ -1275,6 +1318,14 @@ def cmd_audio_prewarm(args: argparse.Namespace) -> int:
     if args.texts and (args.purge_others or args.stage or args.db):
         print("wd audio-prewarm: --texts takes the texts from a file; --purge-others, --stage and --db need this host's database", file=sys.stderr)
         return 2
+    want_zh = ZH in (args.accent or ())
+    if want_zh and provider != "say":
+        print(f"wd audio-prewarm: only `say` speaks {ZH} so far — {provider} has no Chinese voice, so the Chinese of 磨耳朵 cannot be made here (docs/LISTEN_MODE_DESIGN.md §8)", file=sys.stderr)
+        return 2
+    if want_zh and args.texts:
+        print(f"wd audio-prewarm: --texts carries the English texts of `wd audio-texts`; the Chinese of 磨耳朵 comes from this host's database — `--accent {ZH}` without --texts", file=sys.stderr)
+        return 2
+    zh_texts: list[str] = []  # the Chinese set: synthesised with --accent zh-CN, kept by --purge-others either way
     if args.texts:
         texts_path = Path(args.texts).expanduser()
         try:
@@ -1301,6 +1352,10 @@ def cmd_audio_prewarm(args: argparse.Namespace) -> int:
             in_use = accents_in_use(conn)
             accents = tuple(dict.fromkeys(args.accent)) if args.accent else in_use
             keep_accents = tuple(a for a in ACCENTS if a in in_use or a in accents)  # --purge-others keeps every accent in use, --accent or not
+            if provider == "say" and (want_zh or args.purge_others or args.dry_run):
+                from .services import listen  # local: the services import this module
+
+                zh_texts = listen.chinese_texts(conn)
         finally:
             conn.close()
     ensure_dirs(cfg)
@@ -1309,18 +1364,50 @@ def cmd_audio_prewarm(args: argparse.Namespace) -> int:
     except AudioError as e:
         print(f"wd audio-prewarm: no voice — {e.detail}", file=sys.stderr)
         return 1
+    zh_note = ""  # what a purge (or its preview) says about the Chinese clips when zh-CN was not asked for
+    if want_zh or zh_texts:  # Chinese clips are made, or kept by a purge: in the voice the service speaks, or not at all
+        zh_voice, zh_detail, zh_unsure = _zh_voice_checked(cfg)
+        if want_zh and not zh_voice:
+            print(f"wd audio-prewarm: no voice — {zh_detail}", file=sys.stderr)
+            return 1
+        if zh_voice:
+            voices[ZH] = zh_voice
+            if not want_zh:
+                zh_note = f"{len(zh_texts)} Chinese text(s) of 磨耳朵 are kept as well; {ZH} → {zh_voice} (the service's log: event audio_voice_zh)"
+        else:  # only to be kept, and no voice to keep them in
+            if zh_unsure and args.purge_others and not args.dry_run:
+                print(f"wd audio-prewarm: nothing was purged — the Chinese voice does not resolve here as the service's would ({zh_detail}), so --purge-others would delete the Chinese clips of 磨耳朵", file=sys.stderr)
+                return 1
+            if zh_unsure:
+                zh_note = f"the Chinese clips of 磨耳朵 count as other clips in this preview: {zh_detail} — --purge-others itself refuses in this state"
+            zh_texts = []  # the settled "none": no Chinese clip of this host is current
+    en_accents = tuple(a for a in accents if a != ZH)
     if args.texts:
         scope = f"from {args.texts}"
     else:
         scope = "headwords with content or in a bank and their example sentences" + (f", the headwords of {', '.join(args.stage)}" if args.stage else "") + "; learning order"
-    print(f"{len(chosen.texts)} text(s) a learner can tap ({scope}); " + ", ".join(f"{a} → {voices[a]}" for a in accents))
-    if chosen.refused:
-        print(f"{len(chosen.refused)} text(s) the text rule refuses (no server clip for those): " + "; ".join(repr(t[:60]) for t in chosen.refused[:5]))
-    paths = expected_paths(cfg, chosen.texts, accents)
-    keep = expected_paths(cfg, chosen.texts, keep_accents)
+    if en_accents:
+        print(f"{len(chosen.texts)} text(s) a learner can tap ({scope}); " + ", ".join(f"{a} → {voices[a]}" for a in en_accents))
+        if chosen.refused:
+            print(f"{len(chosen.refused)} text(s) the text rule refuses (no server clip for those): " + "; ".join(repr(t[:60]) for t in chosen.refused[:5]))
+    if want_zh:
+        print(f"{len(zh_texts)} Chinese text(s) 磨耳朵 reads out (the gloss of each word with content or in a bank and the translation of the example sentence it reads; learning order); {ZH} → {voices[ZH]}")
+    pairs = [(accent, text) for accent in accents for text in (zh_texts if accent == ZH else chosen.texts)]  # accent by accent, as named
+    paths = {locate(cfg, accent, text)[0].path for accent, text in pairs}
+    keep = expected_paths(cfg, chosen.texts, keep_accents) | expected_paths(cfg, zh_texts, (ZH,))
     missing = sum(1 for p in paths if not p.is_file())
     todo = min(missing, args.limit) if args.limit else missing
     if (args.purge_others or args.dry_run) and not args.texts:  # --texts never purges (refused above): another host's set says nothing about this cache
+        failed = _failed_probes()
+        if failed and not args.dry_run:  # a voice may have been resolved past the one the service speaks: its clips would go
+            print(f"wd audio-prewarm: nothing was purged — the voice probe of {', '.join(failed)} failed in this run (the reason is in the log lines above), so the voices resolved here may not be the service's; run it again", file=sys.stderr)
+            return 1
+        if failed:
+            print(f"the voice probe of {', '.join(failed)} failed in this run — --purge-others itself refuses in this state")
+        if not en_accents:  # a Chinese run names no English voice in its plan: the purge keeps the accents in use in these
+            print("the accents in use are kept as well; " + ", ".join(f"{a} → {voices[a]}" for a in keep_accents) + " (the service's log: event audio_voice)")
+        if zh_note:
+            print(zh_note)
         others, other_bytes = _others(cfg, keep)
         print(f"{others} other clip(s) ({other_bytes / MB:.1f} MB) outside this set" + (" would be purged first" if args.dry_run else " are purged first") + " — another voice's, or texts outside the set; the service must already run the voice above (its log: event audio_voice)")
     if args.purge_others and not args.dry_run:
@@ -1330,7 +1417,7 @@ def cmd_audio_prewarm(args: argparse.Namespace) -> int:
     after = cache_bytes(cfg) + todo * _clip_estimate(cfg)
     print(f"{len(paths)} clip(s) planned: {len(paths) - missing} cached, {missing} to synthesise" + (f", {todo} in this run (--limit {args.limit})" if args.limit else "") + f"; ≈ {after / MB:.0f} MB in the cache afterwards, cap WD_AUDIO_CACHE_MB={cfg.audio_cache_mb}")
     if provider == "bailian":  # every clip of this run is one paid request: the characters it will bill, at the model's list price
-        jobs = [(accent, text) for accent in accents for text in chosen.texts if not locate(cfg, accent, text)[0].path.is_file()]
+        jobs = [pair for pair in pairs if not locate(cfg, *pair)[0].path.is_file()]
         if args.limit:
             jobs = jobs[: args.limit]
         print(bailian_price_line(cfg, sum(len(text) for _accent, text in jobs)))
@@ -1340,10 +1427,10 @@ def cmd_audio_prewarm(args: argparse.Namespace) -> int:
         return 1
     if args.dry_run:
         return 0
-    report = prewarm(
+    clips_before = len(_scan(cfg.audio_dir))
+    report = prewarm_pairs(
         cfg,
-        chosen.texts,
-        accents,
+        pairs,
         limit=args.limit,
         progress=lambda r: print(f"  {r.done}/{r.todo}: {r.made} made ({r.bytes_made / MB:.1f} MB), {r.failed} failed, {r.seconds:.0f} s", flush=True),
     )
@@ -1360,8 +1447,13 @@ def cmd_audio_prewarm(args: argparse.Namespace) -> int:
     rc = 0 if report.failed == 0 else 1
     if not report.aborted:
         gone = sum(1 for p in paths if not p.is_file()) - report.failed - report.skipped
-        if gone > 0:
-            print(f"wd audio-prewarm: {gone} clip(s) of the set were pruned by WD_AUDIO_CACHE_MB={cfg.audio_cache_mb} during the run — raise the cap and run again", file=sys.stderr)
+        # whatever else went during the run: over the cap the least recently played clips go first, and those are another set's —
+        # the en-US clips during a Chinese run, the Chinese ones during an English run (clips the live service adds meanwhile
+        # can only hide a loss, never invent one)
+        lost = clips_before + report.made - len(_scan(cfg.audio_dir)) - max(gone, 0)
+        if gone > 0 or lost > 0:
+            which = " and ".join(part for part in (f"{gone} clip(s) of the set" if gone > 0 else "", f"{lost} cached clip(s) outside the set" if lost > 0 else "") if part)
+            print(f"wd audio-prewarm: {which} were pruned by WD_AUDIO_CACHE_MB={cfg.audio_cache_mb} during the run — raise the cap and run again", file=sys.stderr)
             rc = 1
     print(f"cache: {cache_bytes(cfg) / MB:.1f} MB of {cfg.audio_cache_mb} MB")
     return rc
@@ -1458,11 +1550,11 @@ def register_cli(sub: argparse._SubParsersAction) -> None:
     p.add_argument("text", nargs="?", default=None, metavar="TEXT", help=f"the text to speak (default: {PROBE_DEFAULT_TEXT!r}; with --accent zh-CN {PROBE_DEFAULT_TEXT_ZH!r})")
     p.set_defaults(func=cmd_audio_probe)
     p = sub.add_parser("audio-prewarm", help="synthesise the clips of the study path — headwords with content or in a bank and their example sentences, in learning order (--stage adds a stage's headwords); anything else is made at the tap — so those taps never wait; safe next to the live service")
-    p.add_argument("--accent", action="append", choices=list(ACCENTS), metavar="ACCENT", help="en-US or en-GB (repeatable); default: en-US plus every accent a learner chose")
-    p.add_argument("--stage", action="append", choices=list(STAGE_ORDER), metavar="STAGE", help="also the headwords of every public valid word of this stage (repeatable; what the welcome screening and 词库 browsing can tap)")
+    p.add_argument("--accent", action="append", choices=list(LANGS), metavar="ACCENT", help="en-US, en-GB or zh-CN (repeatable); default: en-US plus every accent a learner chose. zh-CN is the Chinese 磨耳朵 reads out — each word's gloss and the translation of the example sentence it reads; `say` only, never part of the default (naming an accent replaces the default: name the English ones too for both), not with --texts")
+    p.add_argument("--stage", action="append", choices=list(STAGE_ORDER), metavar="STAGE", help="also the headwords of every public valid word of this stage (repeatable; what the welcome screening and 词库 browsing can tap; English only)")
     p.add_argument("--limit", type=_non_negative, default=0, metavar="N", help="synthesise at most N missing clips (default: all)")
     p.add_argument("--dry-run", action="store_true", help="count the texts, the clips still missing and the cache after the run, synthesise nothing")
-    p.add_argument("--purge-others", action="store_true", help="first delete the cached clips outside this set (another voice's after a voice change; keeps every accent in use) — only after the service was restarted with the new voice")
+    p.add_argument("--purge-others", action="store_true", help="first delete the cached clips outside this set (another voice's after a voice change; keeps every accent in use and the Chinese clips of 磨耳朵 in the voice in force; refuses when that voice does not resolve as the service's would or a voice probe failed in this run) — only after the service was restarted with the new voice")
     p.add_argument("--texts", default=None, metavar="FILE", help="synthesise the texts of this UTF-8 file (one per line — the output of `wd audio-texts` on the host that serves a read-only cache) instead of this host's database; both accents unless --accent says; not with --stage / --purge-others / --db")
     p.add_argument("--db", default=None, metavar="PATH", help="use this database file instead of WD_DB_PATH")
     p.set_defaults(func=cmd_audio_prewarm)
@@ -1502,6 +1594,7 @@ __all__ = [
     "normalize_text",
     "parse_voices",
     "prewarm",
+    "prewarm_pairs",
     "prewarm_texts",
     "provider_for",
     "prune",

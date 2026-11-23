@@ -5,7 +5,8 @@ front of both of its clients) providers against fakes, the synthesis slots and w
 `wd audio-probe` commands (DEPLOY §9); and the Chinese clips of 磨耳朵 (`accent=zh-CN`): their text rule, the voice choice by tier
 that never crosses languages, the size probe on a system whose fallback voice is the Chinese voice, the override that must be a
 listed Chinese voice, the floor that keeps silence out of the cache, the settled "no Chinese voice", `speaks_zh` (optimistic until
-the voice is resolved, never running `say`) and the other providers' `missing` / `failed`."""
+the voice is resolved, never running `say`), the other providers' `missing` / `failed` and `wd audio-prewarm --accent zh-CN` (made
+only when asked, kept by `--purge-others` either way)."""
 
 from __future__ import annotations
 
@@ -769,12 +770,12 @@ def test_cli_audio_voices_and_audio_prewarm(test_env: dict[str, str], fakes: dic
     assert "10 clip(s) planned: 7 cached, 3 to synthesise" in out and "3 clip(s) made" in out and "purged 0 other clip(s)" in out
     assert len(calls(fakes)) == 10 and sum(c.startswith("Stephanie (Premium)|") for c in calls(fakes)) == 5
 
-    def pruned_during_the_run(cfg, texts, accents, *, limit=0, progress=None):  # the cap evicted one planned clip while the run went on
-        victim = sorted(audio.expected_paths(cfg, texts, accents))[0]
+    def pruned_during_the_run(cfg, pairs, *, limit=0, progress=None):  # the cap evicted one planned clip while the run went on
+        victim = sorted(audio.locate(cfg, accent, text)[0].path for accent, text in pairs)[0]
         victim.unlink()
-        return audio.PrewarmReport(clips=len(texts) * len(accents), cached=len(texts) * len(accents))
+        return audio.PrewarmReport(clips=len(pairs), cached=len(pairs))
 
-    monkeypatch.setattr(audio, "prewarm", pruned_during_the_run)
+    monkeypatch.setattr(audio, "prewarm_pairs", pruned_during_the_run)
     assert cli.main(["audio-prewarm", "--accent", "en-US"]) == 1
     assert "1 clip(s) of the set were pruned by WD_AUDIO_CACHE_MB=256 during the run" in capsys.readouterr().err
 
@@ -1498,3 +1499,260 @@ def test_cli_audio_voices_and_audio_probe_know_the_chinese_voice(test_env: dict[
     monkeypatch.setenv("WD_AUDIO_PROVIDER", "off")
     assert cli.main(["audio-voices"]) == 0
     assert "zh-CN" not in capsys.readouterr().out
+
+
+def seed_listenable(conn: sqlite3.Connection) -> None:
+    """:func:`seed_tappable` with what 磨耳朵 reads out: `hop` (in a bank, no content) has a dictionary line, `farmer` a dictionary
+    line and the translation of the example it reads; `zebra` has neither."""
+    seed_tappable(conn)
+    conn.execute("UPDATE words SET translation = 'v. 单脚跳' WHERE id = 2")
+    conn.execute("UPDATE words SET translation = 'n. 农民, 农夫' WHERE id = 1")
+    conn.commit()
+
+
+ZH_SET = ["单脚跳", "农民，农夫", "农民种水稻。"]  # learning order: hop (rank 10), then farmer's gloss and translation
+ZH_PLAN = "3 Chinese text(s) 磨耳朵 reads out (the gloss of each word with content or in a bank and the translation of the example sentence it reads; learning order); zh-CN → Ting-Ting"
+ZH_KEPT = "3 Chinese text(s) of 磨耳朵 are kept as well; zh-CN → Ting-Ting (the service's log: event audio_voice_zh)"
+
+
+def clip_count(cfg: Settings) -> int:
+    return len(audio._scan(cfg.audio_dir))
+
+
+def test_cli_audio_prewarm_makes_the_chinese_of_listen_mode_only_when_asked(test_env: dict[str, str], fakes: dict[str, Path], conn: sqlite3.Connection, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    """`wd audio-prewarm --accent zh-CN` (DEPLOY §9): the glosses and translations a playlist can hand out, in the Chinese voice."""
+    from wd import cli
+    from wd.services import listen
+
+    seed_listenable(conn)
+    assert listen.chinese_texts(conn) == ZH_SET
+    monkeypatch.setenv("WD_AUDIO_PROVIDER", "say")
+    cfg = Settings.from_env()
+    # with an accent: both sets, accent by accent in the order named — --limit counts across them
+    assert cli.main(["audio-prewarm", "--accent", "zh-CN", "--accent", "en-US", "--limit", "2"]) == 0
+    out = capsys.readouterr().out
+    assert ZH_PLAN in out and "5 text(s) a learner can tap" in out and "; en-US → Ava (Premium)\n" in out
+    assert "8 clip(s) planned: 0 cached, 8 to synthesise, 2 in this run (--limit 2)" in out and "audio-prewarm: 2 clip(s) made" in out and "6 left for the next run (--limit)" in out
+    assert sorted(calls(fakes)) == sorted(f"Ting-Ting|{text}" for text in ZH_SET[:2])
+    assert cli.main(["audio-prewarm", "--accent", "en-US", "--accent", "zh-CN", "--limit", "2"]) == 0
+    capsys.readouterr()
+    assert len(calls(fakes)) == 4 and all(c.startswith("Ava (Premium)|") for c in calls(fakes)[2:])
+
+    assert cli.main(["audio-prewarm"]) == 0  # the default stays the accents in use
+    out = capsys.readouterr().out
+    assert "10 clip(s) planned: 2 cached, 8 to synthesise" in out and "Chinese" not in out
+    assert len(calls(fakes)) == 12 and not any(c.startswith("Ting-Ting|") for c in calls(fakes)[4:])
+    assert cli.main(["audio-prewarm", "--accent", "zh-CN", "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert ZH_PLAN in out and "3 clip(s) planned: 2 cached, 1 to synthesise" in out and "a learner can tap" not in out and "text rule refuses" not in out
+    assert "0 other clip(s) (0.0 MB) outside this set would be purged first" in out and len(calls(fakes)) == 12  # the English clips are kept, nothing was made
+    assert "the accents in use are kept as well; en-US → Ava (Premium), en-GB → Stephanie (Premium)" in out and "Chinese text(s) of 磨耳朵 are kept" not in out
+
+    assert cli.main(["audio-prewarm", "--accent", "zh-CN"]) == 0
+    out = capsys.readouterr().out
+    assert "audio-prewarm: 1 clip(s) made" in out and "2 already cached, 0 failed" in out and calls(fakes)[12:] == [f"Ting-Ting|{ZH_SET[2]}"]
+    for text in ZH_SET:  # the very clips endpoint 76 serves for a playlist
+        assert audio.lookup(cfg, audio.ZH, text) is not None
+    assert clip_count(cfg) == 13
+
+    # --purge-others keeps the Chinese set whether Chinese was asked for or not, and says in which voice; a Chinese clip outside
+    # the set goes like any other
+    adhoc = audio.synthesize(cfg, audio.ZH, "月亮").path
+    stale = cfg.audio_dir / "00" / ("0" * 64 + ".m4a")
+    stale.parent.mkdir(parents=True, exist_ok=True)
+    stale.write_bytes(b"x" * 600)
+    assert cli.main(["audio-prewarm", "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert ZH_KEPT in out and out.index(ZH_KEPT) < out.index("2 other clip(s)")
+    assert cli.main(["audio-prewarm", "--accent", "en-US", "--purge-others"]) == 0
+    out = capsys.readouterr().out
+    assert ZH_KEPT in out and "purged 2 other clip(s)" in out and not adhoc.exists() and not stale.exists()
+    assert all(audio.lookup(cfg, audio.ZH, text) is not None for text in ZH_SET) and clip_count(cfg) == 13
+    assert cli.main(["audio-prewarm", "--accent", "zh-CN", "--purge-others"]) == 0  # … and a Chinese run keeps the accents in use
+    out = capsys.readouterr().out
+    assert "purged 0 other clip(s)" in out and "3 clip(s) planned: 3 cached, 0 to synthesise" in out and "Chinese text(s) of 磨耳朵 are kept" not in out and clip_count(cfg) == 13
+
+    # Chinese comes from this host's database and from `say`
+    texts = tmp_path / "texts.txt"
+    texts.write_text("farmer\n", encoding="utf-8")
+    assert cli.main(["audio-prewarm", "--texts", str(texts), "--accent", "zh-CN"]) == 2
+    assert "comes from this host's database" in capsys.readouterr().err
+    made = len(calls(fakes))
+    monkeypatch.setenv("WD_AUDIO_PROVIDER", "youdao")
+    assert cli.main(["audio-prewarm", "--accent", "zh-CN", "--dry-run"]) == 2
+    assert "only `say` speaks zh-CN so far — youdao has no Chinese voice" in capsys.readouterr().err
+    assert cli.main(["audio-prewarm", "--dry-run"]) == 0  # the accents are untouched: no Chinese set, no Chinese voice asked for
+    out = capsys.readouterr().out
+    assert "10 clip(s) planned" in out and "Chinese" not in out and len(calls(fakes)) == made
+
+
+def test_cli_audio_prewarm_on_a_mac_without_a_chinese_voice(test_env: dict[str, str], fake_say, conn: sqlite3.Connection, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch):
+    from wd import cli
+
+    fakes = fake_say("".join(line for line in LISTING.splitlines(keepends=True) if not line.startswith("Ting-Ting")))
+    seed_listenable(conn)
+    monkeypatch.setenv("WD_AUDIO_PROVIDER", "say")
+    assert cli.main(["audio-prewarm", "--accent", "zh-CN"]) == 1
+    assert "wd audio-prewarm: no voice — say has no Chinese voice (zh_CN)" in capsys.readouterr().err and calls(fakes) == []
+    assert cli.main(["audio-prewarm", "--purge-others"]) == 0  # the settled "none": nothing Chinese is current here, nothing to keep or to say
+    captured = capsys.readouterr()
+    assert "10 clip(s) planned: 0 cached, 10 to synthesise" in captured.out and "audio-prewarm: 10 clip(s) made" in captured.out and "purged 0 other clip(s)" in captured.out
+    assert "Chinese" not in captured.out and "Chinese" not in captured.err
+
+
+def test_a_purge_never_deletes_the_chinese_set_because_the_chinese_voice_did_not_resolve(test_env: dict[str, str], fake_say, conn: sqlite3.Connection, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch):
+    """The key carries the voice and the service keeps the one it resolved at its start; a CLI process whose probe fails once
+    resolves none, or the next installed voice. Then the purge refuses, and a Chinese run does not make another voice's clips."""
+    from wd import cli
+
+    fakes = fake_say(LISTING + "Lili (Premium)      zh_CN    # 你好！我叫莉莉。\n")  # two Chinese voices: Lili (Premium) is the first choice
+    seed_listenable(conn)
+    monkeypatch.setenv("WD_AUDIO_PROVIDER", "say")
+    cfg = Settings.from_env()
+    assert cli.main(["audio-prewarm"]) == 0 and cli.main(["audio-prewarm", "--accent", "zh-CN"]) == 0
+    assert "zh-CN → Lili (Premium)" in capsys.readouterr().out and clip_count(cfg) == 13
+    made = len(calls(fakes))
+    speaks = audio.say_speaks_zh
+
+    def new_process(failing: tuple[str, ...]) -> None:  # a later run in which the Chinese probe of these voices fails
+        audio.reset_voice_cache()
+        monkeypatch.setattr(audio, "say_speaks_zh", lambda cfg, name: name not in failing and speaks(cfg, name))
+
+    new_process(("Lili (Premium)",))  # `say` settles on the next voice
+    assert cli.main(["audio-prewarm", "--purge-others"]) == 1
+    captured = capsys.readouterr()
+    assert "nothing was purged" in captured.err and "`say` resolved Ting-Ting here although Lili (Premium) is the first choice" in captured.err and "purged" not in captured.out
+    assert clip_count(cfg) == 13
+    assert cli.main(["audio-prewarm", "--dry-run"]) == 0  # the preview says what a purge would do — refuse
+    out = capsys.readouterr().out
+    assert "the Chinese clips of 磨耳朵 count as other clips in this preview" in out and "--purge-others itself refuses in this state" in out and "3 other clip(s)" in out
+    assert cli.main(["audio-prewarm", "--purge-others", "--dry-run"]) == 0  # a preview stays a preview
+    assert "count as other clips in this preview" in capsys.readouterr().out and clip_count(cfg) == 13
+    assert cli.main(["audio-prewarm", "--accent", "zh-CN"]) == 1  # no two hours of clips the service never asks for
+    assert "no voice — `say` resolved Ting-Ting here although Lili (Premium) is the first choice" in capsys.readouterr().err
+    monkeypatch.setenv("WD_AUDIO_SAY_VOICE_ZH", "Lili (Premium)")  # named, listed, and its probe fails in this run: not "no such voice"
+    audio.reset_voice_cache()
+    assert cli.main(["audio-prewarm", "--purge-others"]) == 1
+    err = capsys.readouterr().err
+    assert "nothing was purged" in err and "Lili (Premium) is listed as a Chinese voice, but did not pass the probe in this run — run again" in err and clip_count(cfg) == 13
+    monkeypatch.delenv("WD_AUDIO_SAY_VOICE_ZH")
+
+    new_process(("Lili (Premium)", "Ting-Ting"))  # `say` settles on none
+    assert cli.main(["audio-prewarm", "--purge-others"]) == 1
+    err = capsys.readouterr().err
+    assert "nothing was purged" in err and "Lili (Premium) is listed as a Chinese voice, but did not pass the probe in this run" in err and clip_count(cfg) == 13
+    assert cli.main(["audio-prewarm", "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "count as other clips in this preview" in out and "3 other clip(s)" in out
+    assert cli.main(["audio-prewarm", "--accent", "en-US"]) == 0  # a run that neither purges nor previews does not ask for the Chinese voice
+    assert "5 clip(s) planned: 5 cached, 0 to synthesise" in capsys.readouterr().out
+
+    new_process(())
+    monkeypatch.setenv("WD_AUDIO_SAY_VOICE_ZH", "Samantha")  # an override that is no Chinese voice
+    assert cli.main(["audio-prewarm", "--purge-others"]) == 1
+    assert "nothing was purged" in capsys.readouterr().err and clip_count(cfg) == 13
+    monkeypatch.setenv("WD_AUDIO_SAY_VOICE_ZH", "Ting-Ting")  # the voice named is the voice in force: Lili's clips are another voice's now
+    audio.reset_voice_cache()
+    assert cli.main(["audio-prewarm", "--purge-others"]) == 0
+    out = capsys.readouterr().out
+    assert "3 Chinese text(s) of 磨耳朵 are kept as well; zh-CN → Ting-Ting" in out and "purged 3 other clip(s)" in out and clip_count(cfg) == 10
+    monkeypatch.delenv("WD_AUDIO_SAY_VOICE_ZH")
+    new_process(())
+    assert cli.main(["audio-prewarm", "--purge-others"]) == 0  # healthy again: the first choice, nothing of another voice left
+    out = capsys.readouterr().out
+    assert "kept as well; zh-CN → Lili (Premium)" in out and "purged 0 other clip(s)" in out and len(calls(fakes)) == made
+
+
+def break_say(fakes: dict[str, Path], tmp_path: Path) -> dict[str, Path]:
+    """Flag files that make the fake `say` fail like a wedged one while they exist: `probe` — the probe of Ava (Premium) exits 1;
+    `listing` — `say -v ?` exits 1."""
+    flags = {"probe": tmp_path / "say-probe-fails", "listing": tmp_path / "say-listing-fails"}
+    script = fakes["say"].read_text(encoding="utf-8")
+    assert script.count("#!/bin/sh\n") == 1 and script.count("text=$(cat)\n") == 1
+    script = script.replace("#!/bin/sh\n", f'#!/bin/sh\nif [ -e "{flags["listing"]}" ] && [ "$1" = "-v" ] && [ "$2" = "?" ]; then exit 1; fi\n')
+    script = script.replace("text=$(cat)\n", f'text=$(cat)\nif [ -e "{flags["probe"]}" ] && [ "$voice" = "Ava (Premium)" ] && [ "$text" = "{audio.PROBE_TEXT}" ]; then exit 1; fi\n')
+    fakes["say"].write_text(script, encoding="utf-8")
+    return flags
+
+
+def test_a_purge_refuses_when_a_voice_probe_failed_or_the_listing_cannot_be_read(test_env: dict[str, str], fakes: dict[str, Path], conn: sqlite3.Connection, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    """One failed probe makes `say` settle on the next voice — for English too — and the purge would delete the clips of the voice
+    the service speaks; a Chinese run names no English voice in its plan, so its purge says which ones it keeps."""
+    from wd import cli
+
+    seed_listenable(conn)
+    monkeypatch.setenv("WD_AUDIO_PROVIDER", "say")
+    cfg = Settings.from_env()
+    assert cli.main(["audio-prewarm"]) == 0 and cli.main(["audio-prewarm", "--accent", "zh-CN"]) == 0
+    capsys.readouterr()
+    assert clip_count(cfg) == 13
+    flags = break_say(fakes, tmp_path)
+    kept_english = "the accents in use are kept as well; en-US → {}, en-GB → Stephanie (Premium) (the service's log: event audio_voice)"
+
+    flags["probe"].touch()  # a new process in which the probe of Ava (Premium) fails: en-US resolves to the next voice
+    audio.reset_voice_cache()
+    for purge in (["--accent", "zh-CN", "--purge-others"], ["--purge-others"]):
+        assert cli.main(["audio-prewarm", *purge]) == 1, purge
+        captured = capsys.readouterr()
+        assert "nothing was purged — the voice probe of Ava (Premium) failed in this run" in captured.err and "purged" not in captured.out and clip_count(cfg) == 13
+    assert cli.main(["audio-prewarm", "--accent", "zh-CN", "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "the voice probe of Ava (Premium) failed in this run — --purge-others itself refuses in this state" in out and kept_english.format("Ava (Enhanced)") in out
+    flags["probe"].unlink()
+    audio.reset_voice_cache()
+    assert cli.main(["audio-prewarm", "--accent", "zh-CN", "--purge-others"]) == 0  # healthy: the English voices it keeps are named
+    out = capsys.readouterr().out
+    assert kept_english.format("Ava (Premium)") in out and "purged 0 other clip(s)" in out and "failed in this run" not in out and clip_count(cfg) == 13
+    assert cli.main(["audio-prewarm", "--purge-others"]) == 0  # a run that names its English voices in the plan line does not repeat them
+    assert "the accents in use are kept as well" not in capsys.readouterr().out
+
+    monkeypatch.setenv("WD_AUDIO_SAY_VOICE", "Ava (Premium)")  # the English voice resolves without the listing …
+    flags["listing"].touch()  # … which cannot be read: no verdict about Chinese, so no purge
+    audio.reset_voice_cache()
+    assert cli.main(["audio-prewarm", "--purge-others"]) == 1
+    err = capsys.readouterr().err
+    assert "nothing was purged" in err and "say lists no voices" in err and clip_count(cfg) == 13
+    assert cli.main(["audio-prewarm", "--dry-run"]) == 0
+    assert "the Chinese clips of 磨耳朵 count as other clips in this preview: say lists no voices" in capsys.readouterr().out
+    assert cli.main(["audio-prewarm", "--accent", "zh-CN"]) == 1
+    assert "no voice — say lists no voices" in capsys.readouterr().err and clip_count(cfg) == 13
+
+
+def test_cli_audio_prewarm_reports_whatever_else_the_cap_pruned_during_the_run(test_env: dict[str, str], fakes: dict[str, Path], conn: sqlite3.Connection, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch):
+    """A run over the cap prunes the least recently played clips first — another set's, not its own new ones."""
+    from wd import cli
+
+    seed_listenable(conn)
+    monkeypatch.setenv("WD_AUDIO_PROVIDER", "say")
+    cfg = Settings.from_env()
+    assert cli.main(["audio-prewarm"]) == 0
+    capsys.readouterr()
+    real = audio.prewarm_pairs
+    message = "wd audio-prewarm: 1 cached clip(s) outside the set were pruned by WD_AUDIO_CACHE_MB=256 during the run"
+
+    def losing(victim: Path):
+        def run(cfg, pairs, *, limit=0, progress=None):
+            victim.unlink()
+            return real(cfg, pairs, limit=limit, progress=progress)
+
+        return run
+
+    monkeypatch.setattr(audio, "prewarm_pairs", losing(audio.locate(cfg, "en-US", "farmer")[0].path))  # an English clip during the Chinese run
+    assert cli.main(["audio-prewarm", "--accent", "zh-CN"]) == 1
+    captured = capsys.readouterr()
+    assert "audio-prewarm: 3 clip(s) made" in captured.out and message in captured.err
+    monkeypatch.setattr(audio, "prewarm_pairs", losing(audio.locate(cfg, audio.ZH, ZH_SET[0])[0].path))  # a Chinese clip during an English run that never looks at Chinese
+    assert cli.main(["audio-prewarm"]) == 1
+    captured = capsys.readouterr()
+    assert "audio-prewarm: 1 clip(s) made" in captured.out and message in captured.err  # farmer's clip again, and the Chinese one gone
+    monkeypatch.setattr(audio, "prewarm_pairs", real)
+    assert cli.main(["audio-prewarm", "--accent", "zh-CN"]) == 0 and "pruned" not in capsys.readouterr().err
+
+
+def test_prewarm_pairs_takes_each_language_with_its_own_texts(test_env: dict[str, str], fakes: dict[str, Path]):
+    cfg = make_settings(test_env, WD_AUDIO_PROVIDER="say")
+    report = audio.prewarm_pairs(cfg, [(audio.ZH, "月亮"), ("en-US", "moon"), ("en-GB", "moon")])
+    assert (report.clips, report.cached, report.todo, report.made, report.failed) == (3, 0, 3, 3, 0)
+    assert sorted(calls(fakes)) == ["Ava (Premium)|moon", "Stephanie (Premium)|moon", "Ting-Ting|月亮"]
+    again = audio.prewarm_pairs(cfg, [(audio.ZH, "月亮"), ("en-US", "sun"), ("en-US", "star")], limit=1)  # in the order given, the limit on the clips to make
+    assert (again.clips, again.cached, again.todo, again.made, again.skipped) == (3, 1, 1, 1, 1) and calls(fakes)[3:] == ["Ava (Premium)|sun"]

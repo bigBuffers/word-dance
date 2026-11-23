@@ -117,7 +117,7 @@ export interface ListenPlaylist { batch_id: number | null; local_date: string; i
 ## 5. 后端实现要点
 
 ### 5.1 `backend/wd/audio.py`
-- `ZH = "zh-CN"`；`LANGS = (*ACCENTS, ZH)`。`ACCENTS` 的含义不变（英文口音；预生成、`audio-prewarm --accent`、`config.AUDIO_ACCENTS`、`WD_AUDIO_CACHE_VOICES` 的「两个都要有」校验都不动）。
+- `ZH = "zh-CN"`；`LANGS = (*ACCENTS, ZH)`。`ACCENTS` 的含义不变（英文口音；预生成、`audio-prewarm --accent`、`config.AUDIO_ACCENTS`、`WD_AUDIO_CACHE_VOICES` 的「两个都要有」校验都不动）。修订（2026-11-23）：`audio-prewarm --accent` 现在也接受 `zh-CN`（见下面 CLI 一条），默认值、`audio-texts` 和其余各处仍只认两个英文口音。
 - `normalize_text(text, lang="en-US")`：`lang == ZH` 走中文规则，其余不变（现有调用点不传 `lang`）。
 - 中文选音 `say_voice_for(cfg, ZH)`：`WD_AUDIO_SAY_VOICE_ZH`（新配置，默认空）优先；否则在 `say -v '?'` 里 `lang == "zh_CN"` 的语音中挑档位最高的（Premium > Enhanced > 普通），同档按偏好名单（`Lili`、`Lilian`、`Yu-shu`、`Shanshan`、`Tingting`、`Ting-Ting`）再按名字。**不跨语言回退**：英文口音永远不会得到中文语音，反之亦然；`WD_AUDIO_SAY_VOICE` 只管英文。修订：① 不选 Eloquence 语音（`Eddy (中文（中国大陆）)`、Flo、Reed、Rocko、Sandy、Shelley、Grandma、Grandpa）——这台 Mac 把它们也列为 `zh_CN`，带括号的名字按档位会排在 Tingting 前面，而且能通过下面的探测；② `WD_AUDIO_SAY_VOICE_ZH` 还必须是 `say -v '?'` 列出的中文语音（语言标签以 `zh` 开头，台湾的 Meijia、香港的 Sinji 也算）而且不是 Eloquence 语音，不合格就不探测、直接算没有中文语音（503 `failed`）——已实测三种情况光靠大小探测都拦不住：拼错的名字、列表里 `zh_CN` 的 Eloquence 名字（`Flo (中文（中国大陆）)` 等，`say` 并不解析它们）都由回退语音 Tingting 读出来，逐字节相同；Fred / Albert / Kathy 这几个老的英文语音读中文不是空音频，而是 8–11 秒的噪音（评审后的修订：原先只要求「是列出的名字」）。
 - 中文探测 `say_speaks_zh(cfg, name)`：用候选语音读 `ZH_PROBE_TEXT = "你好，世界"`，AIFF ≥ `SILENT_AIFF_BYTES = 8192` 才算能读中文（英文语音读中文是 4608 字节的空音频）。不和「不存在的语音名」比较——系统回退语音本身就是中文语音时那种比较会误判。探测结果按 `(name, text)` 缓存，每进程一次。
@@ -127,7 +127,7 @@ export interface ListenPlaylist { batch_id: number | null; local_date: string; i
 - `voice_key`：`say` 提供方把中文语音（已解析的名字、空串或未解析占位）也算进去（一次性地让浏览器重新下载音频，服务器缓存不受影响）。
 - `speaks_zh(cfg) -> bool`：只对 `say`。中文语音已解析为非空 → `True`；已解析为空 → `False`；尚未解析 → `True`（修订，§4.2；原先未解析返回 `False`），除非 `say -v '?'` 的列表已在本进程缓存且其中没有可用的语音（没有 Eloquence 以外的 `zh_CN` 语音；设了 `WD_AUDIO_SAY_VOICE_ZH` 时看它是不是列出的非 Eloquence 中文语音）。不阻塞、不调用 `say`（读列表缓存时不拿 `say_voices` 的锁，那把锁在 `say -v '?'` 运行期间一直被占着）。这时来要中文片段的请求自己完成解析（和英文一样），确实没有就答 503 `failed`。
 - `locate`：`cache` / `bailian` / `youdao` 遇到 `zh-CN` 分别给 `missing` / `failed` / `failed`，不得 `KeyError`。
-- CLI：`wd audio-voices` 多打一行中文语音（放在最后，不影响退出码）；`wd audio-probe --accent zh-CN "你好"` 可用（不给文本时读「今晚的月亮很亮。」）。`audio-prewarm` / `audio-texts` 本期不产生中文（§8）。
+- CLI：`wd audio-voices` 多打一行中文语音（放在最后，不影响退出码）；`wd audio-probe --accent zh-CN "你好"` 可用（不给文本时读「今晚的月亮很亮。」）。`audio-prewarm` / `audio-texts` 本期不产生中文（§8）。修订（2026-11-23，sqin：「英音跑完后把中文也预生成」）：`wd audio-prewarm --accent zh-CN` 预生成磨耳朵要读的全部中文——学习路径上每个词（有内容或在某人生词库里）的 `gloss_zh` 和 `sentence_zh`，由 `services/listen.chinese_texts` 用和播放列表同一套函数算出，按学习顺序、去重——只在明确指定时做（默认仍是在用的英文口音），只支持 `say`（其他提供方退出码 2，没有中文语音退出码 1），不能和 `--texts` 同用；可以和英文口音写在一起。`--purge-others` 不论有没有指定中文，都保留当前中文语音下这套中文片段（否则一次英文的清理会把两小时的预生成删掉），并打印保留的是哪个语音；中文语音在这次运行里解析不出、或解析成了排在后面的语音（探测偶发失败时 `say` 会落到下一个语音，而片段的文件名里带着语音名）时，清理拒绝执行、什么都不删，`--accent zh-CN` 的预生成同样拒绝（评审后的修订：原先这种情况下会静默地把整套中文删掉，或者花两小时做一套服务不会用的片段）；只有语音列表读到了、里面确实没有中文语音的 Mac 才不带中文集合地清理。同一轮修订：任何语音的探测在这次运行里直接失败（`say` 报错或超时）时，清理也拒绝执行——英文语音同样会因此落到下一个；只指定中文的清理会打印它保留的英文语音；运行期间被上限淘汰的片段不论属于哪一套都会报告。`audio-texts` 仍只输出英文。
 - `wd check providers`（`diag.py`）如有逐口音的输出，补一行中文，缺失不算 FAIL。修订：原来没有逐口音输出，现在除 `off` 外各提供方多一行 `audio zh-CN: …`，只看配置、不调用 `say`，永不 FAIL。
 
 ### 5.2 `backend/wd/routers/audio.py`
@@ -180,7 +180,7 @@ export interface ListenPlaylist { batch_id: number | null; local_date: string; i
 1. **熄屏**：局域网 `http://` 下 `navigator.wakeLock` 不可用，平板和手机会按系统设置熄屏。熄屏后：手机浏览器里的 `<audio>` 一般继续（定时器会变慢，段间停顿可能变长）；APK 容器里是否继续**未在真机验证**。临时办法是把平板的熄屏时间调长；根治办法是 https（Wake Lock 可用）或给 APK 加常亮 / 前台服务（要重新打包分发），都不在本期。
 2. **中文音质**：Tingting 是普通档语音，夹在句子里的英文单词读得生硬。装更好的中文语音后重启服务即可自动换用（旧的中文音频会按新语音重新生成）。
 3. **授权**：`say` 的语音（含中文）按 macOS 许可只能非商用，和英文语音同一条限制；商用要走百炼（本期不含百炼的中文）。
-4. **首播延迟**：中文音频没有预生成，第一次播放每条约 0.5 秒合成时间；播过一次后走缓存。
+4. **首播延迟**：中文音频没有预生成，第一次播放每条约 0.5 秒合成时间；播过一次后走缓存。（修订，2026-11-23：`say` 主机上可以用 `wd audio-prewarm --accent zh-CN` 预生成，§5.1；之后只有预生成之后才出现的文本——新生成的内容、新加的自定义词——第一次播放时现场合成。）
 5. **`cache` 提供方（将来的 Linux 服务器）**：没有中文音频，`audio_zh` 为假；那时中文只能靠设备语音，鸿蒙平板上会没有中文。上服务器前要先做中文预生成（§8）。
 6. **释义朗读的边角**：规则派生的短释义偶尔不自然（如词典回退行）；派生不出来时这一段直接跳过，不会读出词性标签或括号内容。
 7. **连播的真机行为**：WebView 里一个 `<audio>` 连续换源播放只从 Capacitor 源码得知，没有在平板上验证过；验收清单里有这一项。
@@ -192,7 +192,7 @@ export interface ListenPlaylist { batch_id: number | null; local_date: string; i
 
 ## 8. 本期不做
 
-- 中文音频预生成（`wd audio-prewarm` / `audio-texts` 的中文文本）与 `cache` 提供方的中文。
+- 中文音频预生成（`wd audio-prewarm` / `audio-texts` 的中文文本）与 `cache` 提供方的中文。（修订，2026-11-23：`say` 主机上的预生成已做，`wd audio-prewarm --accent zh-CN`，§5.1；`audio-texts` 的中文文本和 `cache` 提供方的中文仍然没有——Linux 服务器上磨耳朵还是没有服务器读的中文。）
 - 百炼 / 有道的中文语音。
 - 计入学习统计或连续天数；听写的批改与错词回写。
 - 「昨天的词汇」、生词库任意词表的磨耳朵。

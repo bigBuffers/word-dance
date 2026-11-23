@@ -276,7 +276,8 @@ def test_audio_commands_are_owned_and_registered_by_the_audio_module(settings):
     assert texts.func is audio.cmd_audio_texts and (texts.stage, texts.db) == (["xs"], "y.db")
     sub = parser._subparsers._group_actions[0].choices["audio-texts"]  # type: ignore[union-attr]
     assert {o for o in sub._option_string_actions if o.startswith("--") and o != "--help"} == {"--stage", "--db"}
-    for bad in (["--accent", "fr-FR"], ["--accent", "zh-CN"], ["--stage", "k12"], ["--limit", "-1"]):  # usage errors (Chinese clips are not prewarmed: docs/LISTEN_MODE_DESIGN.md §8)
+    assert parser.parse_args(["audio-prewarm", "--accent", "zh-CN", "--accent", "en-US"]).accent == ["zh-CN", "en-US"]  # the Chinese of 磨耳朵, when asked
+    for bad in (["--accent", "fr-FR"], ["--stage", "k12"], ["--limit", "-1"]):  # usage errors
         with pytest.raises(SystemExit) as e:
             parser.parse_args(["audio-prewarm", *bad])
         assert e.value.code == 2

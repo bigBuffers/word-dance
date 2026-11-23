@@ -11,7 +11,8 @@ would refuse; what cannot be spoken is ``null`` and the player skips that segmen
 
 Everything is rule-derived from strings that are already stored: no prompt change (the whole library is pre-generated), no
 regeneration, no schema change. :func:`playlist` is read-only — 磨耳朵 grades nothing, moves no review interval and leaves no
-trace in ``daily_stats``.
+trace in ``daily_stats``. :func:`chinese_texts` is the whole library's side of the same derivation: every gloss and translation a
+playlist can hand out, for ``wd audio-prewarm --accent zh-CN``.
 """
 
 from __future__ import annotations
@@ -131,14 +132,19 @@ def pick_sentence(content: Mapping[str, Any] | None) -> tuple[str | None, str | 
     return None, None
 
 
-def listen_item(conn: sqlite3.Connection, item: Mapping[str, Any], word: Mapping[str, Any]) -> dict[str, Any]:
-    """API.md ``ListenItem`` for a ``push_items`` row and its ``words`` row. ``meaning_zh`` is what the card shows — the content's,
-    else the dictionary's main sense (``ai.dance.dictionary_sense``: the line of the dominant part of speech), else ``''`` — and
-    ``gloss_zh`` its speakable form."""
+def _card_meaning(content: Mapping[str, Any] | None, word: Mapping[str, Any]) -> str:
+    """What the card shows as the meaning of ``word`` — the content's ``meaning_zh``, else the dictionary's main sense
+    (``ai.dance.dictionary_sense``: the line of the dominant part of speech), else ``''``."""
     from ..ai import dance as annotate  # local import: services → ai must not become a module cycle at import time
 
+    return str((content or {}).get("meaning_zh") or "").strip() or annotate.dictionary_sense(word)
+
+
+def listen_item(conn: sqlite3.Connection, item: Mapping[str, Any], word: Mapping[str, Any]) -> dict[str, Any]:
+    """API.md ``ListenItem`` for a ``push_items`` row and its ``words`` row. ``meaning_zh`` is what the card shows
+    (:func:`_card_meaning`) and ``gloss_zh`` its speakable form."""
     content = words.active_content(conn, word)
-    meaning = str((content or {}).get("meaning_zh") or "").strip() or annotate.dictionary_sense(word)
+    meaning = _card_meaning(content, word)
     display = str(word.get("display") or word["lemma"])
     sentence_en, sentence_zh = pick_sentence(content)
     return {
@@ -191,4 +197,32 @@ def playlist(conn: sqlite3.Connection, user_id: int, now: datetime | str | None,
     return {"batch_id": int(batch["id"]), "local_date": str(batch["local_date"]), "items": items}
 
 
-__all__ = ["GLOSS_MAX_CHARS", "listen_item", "pick_sentence", "playlist", "speakable_gloss", "spoken_headword"]
+# the words a playlist can come to hold: the ones of the study path (the words of ``audio.PREWARM_TEXTS_SQL`` without a stage) —
+# with active content or in somebody's bank —, in learning order
+_SPOKEN_WORDS_SQL = """
+SELECT w.id
+FROM words w
+WHERE w.merged_into_word_id IS NULL
+  AND (w.active_content_id IS NOT NULL OR EXISTS (SELECT 1 FROM user_words uw WHERE uw.word_id = w.id))
+ORDER BY w.learn_rank IS NULL, w.learn_rank, w.id
+"""
+
+
+def chinese_texts(conn: sqlite3.Connection) -> list[str]:
+    """Every Chinese text a playlist can hand out — per word of the study path the ``gloss_zh`` and the ``sentence_zh`` of its
+    :func:`listen_item`, derived by the same functions — distinct, in learning order: what ``wd audio-prewarm --accent zh-CN``
+    synthesises ahead of time, so that 跟着听 never waits for the Chinese voice. Read-only."""
+    texts: dict[str, None] = {}
+    for (word_id,) in conn.execute(_SPOKEN_WORDS_SQL).fetchall():
+        word = words.word_row(conn, int(word_id))
+        if word is None:
+            continue
+        content = words.active_content(conn, word)
+        _sentence_en, sentence_zh = pick_sentence(content)
+        for text in (speakable_gloss(_card_meaning(content, word)), sentence_zh):
+            if text is not None:
+                texts.setdefault(text)
+    return list(texts)
+
+
+__all__ = ["GLOSS_MAX_CHARS", "chinese_texts", "listen_item", "pick_sentence", "playlist", "speakable_gloss", "spoken_headword"]
