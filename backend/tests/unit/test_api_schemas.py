@@ -430,3 +430,31 @@ def test_listen_contract_models_follow_the_design():
         with pytest.raises(ValidationError):
             schemas.ListenItem(**bad)
     assert ENDPOINT_MODELS[123] == (None, schemas.ListenPlaylist)
+
+
+def test_bank_playlist_contract_models_are_the_word_level_half_of_the_listen_ones():
+    """磨耳朵 for the bank's 学习中 / 已认识 (API.md §9 / §2 row 133): `ListenWord` is `ListenItem` without its four item fields — the same
+    names, order and types, every field required —, `BankPlaylist` is `{state, total, items}` over the two sets of 自由复习, the query
+    takes `state` and nothing else. `ListenItem` does not inherit from the new model (its own field order is pinned above), and 133
+    has no ENDPOINT_MODELS row, like 124–132."""
+    word_fields = ["word_id", "display", "phonetic", "spoken_en", "meaning_zh", "gloss_zh", "sentence_en", "sentence_zh"]
+    assert list(schemas.ListenWord.model_fields) == word_fields == [f for f in schemas.ListenItem.model_fields if f not in ("item_id", "kind", "assigned", "done")]
+    assert all(schemas.ListenWord.model_fields[f].annotation == schemas.ListenItem.model_fields[f].annotation for f in word_fields)
+    assert list(schemas.BankPlaylist.model_fields) == ["state", "total", "items"] and list(schemas.BankPlaylistQuery.model_fields) == ["state"]
+    assert all(f.is_required() for model in (schemas.ListenWord, schemas.BankPlaylist, schemas.BankPlaylistQuery) for f in model.model_fields.values())
+    assert schemas.BankPlaylist.model_fields["state"].annotation == schemas.BankPlaylistQuery.model_fields["state"].annotation == schemas.BankStudyState
+    assert not issubclass(schemas.ListenItem, schemas.ListenWord) and schemas.ListenWord.__bases__ == schemas.BankPlaylist.__bases__ == (schemas.Model,)
+    word = dict(word_id=2, display="moon", phonetic=None, spoken_en="moon", meaning_zh="", gloss_zh=None, sentence_en=None, sentence_zh=None)
+    assert schemas.BankPlaylist(state="known", total=0, items=[]).items == []
+    assert schemas.BankPlaylist(state="learning", total=1, items=[word]).items[0].sentence_zh is None
+    for bad in ({**word, "meaning_zh": None}, {k: v for k, v in word.items() if k != "gloss_zh"}, {**word, "item_id": 1}, {**word, "done": False}):
+        with pytest.raises(ValidationError):
+            schemas.ListenWord(**bad)
+    for bad in ({"state": "new", "total": 0, "items": []}, {"state": "learning", "items": []}, {"state": "learning", "total": 0, "items": [], "page": 1}):
+        with pytest.raises(ValidationError):
+            schemas.BankPlaylist(**bad)
+    assert schemas.BankPlaylistQuery(state="known").state == "known"
+    for bad in ({}, {"state": "new"}, {"state": "active"}, {"state": "learning", "sort": "added"}, {"state": "learning", "page": "1"}):
+        with pytest.raises(ValidationError):
+            schemas.BankPlaylistQuery(**bad)
+    assert 133 not in ENDPOINT_MODELS

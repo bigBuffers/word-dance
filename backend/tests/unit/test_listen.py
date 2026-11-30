@@ -1,8 +1,10 @@
-"""services/listen.py (磨耳朵, API.md 123) on the mini seed: the speakable gloss (labels, brackets, every sense in its part-of-speech
+"""services/listen.py (磨耳朵, API.md 123 / 133) on the mini seed: the speakable gloss (labels, brackets, every sense in its part-of-speech
 group, the length rule), the
 spoken headword (dictionary shorthand spelled out), the one example sentence, and the playlist — today's review / new / extra
 words in batch order, one row per word, without 推荐词, without the words that have left the bank (已掌握 / 已认识 / removed — by
-the word's state now, not by the grade of its item), stale items hidden, nothing built and nothing written."""
+the word's state now, not by the grade of its item), stale items hidden, nothing built and nothing written; the word-level half
+of an item (``listen_word``) and the bank's playlist made of it — one of the learner's two sets, newest added first, read in one
+statement."""
 
 from __future__ import annotations
 
@@ -14,7 +16,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from wd import audio, schemas
-from wd.services import bank, batches, listen
+from wd.services import bank, bank_study, batches, listen, words
 
 UTC = timezone.utc
 TZ = "Asia/Shanghai"
@@ -348,6 +350,158 @@ def test_playlist_is_the_users_own_local_day(seeded, settings):
     assert listen.playlist(conn, islander, NOW, cfg=settings) == {"batch_id": None, "local_date": "2026-10-14", "items": []}  # 15:00 on the 14th there: that day has no batch
     bob = make_user(conn, "bob", daily_new_count=5)
     assert listen.playlist(conn, bob, late, cfg=settings) == {"batch_id": None, "local_date": "2026-10-14", "items": []}  # never another user's batch
+
+
+# ------------------------------------------------------------------------ the word-level half of an item
+LISTEN_WORD_KEYS = ["word_id", "display", "phonetic", "spoken_en", "meaning_zh", "gloss_zh", "sentence_en", "sentence_zh"]
+LISTEN_ITEM_DICT_KEYS = ["item_id", "word_id", "kind", "done", "assigned", *LISTEN_WORD_KEYS[1:]]  # the order `listen_item` has always built its dict in
+
+
+def traced(conn: sqlite3.Connection, call):
+    """``(result, statements)`` of ``call()``: every SQL statement the connection ran for it."""
+    statements: list[str] = []
+    conn.set_trace_callback(statements.append)
+    try:
+        return call(), statements
+    finally:
+        conn.set_trace_callback(None)
+
+
+def test_listen_word_and_the_four_item_fields_are_what_listen_item_always_answered(seeded):
+    """`listen_word` was cut out of `listen_item` for endpoint 133. The literals below are what `listen_item` answered for these
+    words before the cut (the same words as in the playlist tests above): with content, without, a shorthand headword without a
+    dictionary line, content whose strings endpoint 76 refuses."""
+    conn = seeded
+    give_content(conn, "apple", "n. 苹果；苹果树", [{"en": "bad text ✓", "zh": "坏的。"}, {"en": "She eats an apple  every day.", "zh": "她每天吃一个苹果。"}])
+    conn.execute("UPDATE words SET translation = NULL, phonetic = '', display = 'give sb. a hand' WHERE lemma = 'cat'")
+    give_content(conn, "dog", "n. DOG (animal)", [{"en": "✓ only", "zh": "只有这个"}])
+    spoken = {
+        "apple": {"display": "apple", "phonetic": "'æpl", "spoken_en": "apple", "meaning_zh": "n. 苹果；苹果树", "gloss_zh": "苹果，苹果树", "sentence_en": "She eats an apple every day.", "sentence_zh": "她每天吃一个苹果。"},
+        "good": {"display": "good", "phonetic": "gud", "spoken_en": "good", "meaning_zh": "a. 好的, 优良的, 上等的, 愉快的, 有益的, 好心的, 慈善的, 虔诚的", "gloss_zh": "好的，优良的，上等的，愉快的，有益的，好心的，慈善的，虔诚的", "sentence_en": None, "sentence_zh": None},
+        "cat": {"display": "give sb. a hand", "phonetic": None, "spoken_en": "give somebody a hand", "meaning_zh": "", "gloss_zh": None, "sentence_en": None, "sentence_zh": None},
+        "dog": {"display": "dog", "phonetic": "dɒg", "spoken_en": "dog", "meaning_zh": "n. DOG (animal)", "gloss_zh": None, "sentence_en": None, "sentence_zh": None},
+    }
+    item = {"id": 31, "kind": "extra", "result": "good", "assigned": 1}
+    for lemma, expected in spoken.items():
+        word = words.word_row(conn, wid(conn, lemma))
+        content = words.active_content(conn, word)
+        got, statements = traced(conn, lambda: listen.listen_word(word, content))
+        assert got == {"word_id": wid(conn, lemma), **expected} and list(got) == LISTEN_WORD_KEYS, lemma
+        assert statements == [], lemma  # pure: the caller brings the content
+        schemas.ListenWord.model_validate(got)  # exactly the fields of API.md §9
+        full = listen.listen_item(conn, item, word)
+        assert full == {"item_id": 31, "kind": "extra", "done": True, "assigned": True, **got} and list(full) == LISTEN_ITEM_DICT_KEYS, lemma
+        schemas.ListenItem.model_validate(full)
+    assert listen.listen_item(conn, {"id": 5, "kind": "new"}, words.word_row(conn, wid(conn, "good")))["done"] is False  # no result yet, no assignment
+    # plain mappings will do: no row is looked up, and an empty display falls back to the lemma
+    assert listen.listen_word({"id": 9, "lemma": "moon", "display": "", "translation": "n. 月亮\nv. 闲逛", "pos": "n:90/v:10"}, {"meaning_zh": " ", "examples": [{"en": "The moon is bright.", "zh": "月亮很亮。"}]}) == {
+        "word_id": 9, "display": "moon", "phonetic": None, "spoken_en": "moon", "meaning_zh": "n. 月亮", "gloss_zh": "月亮", "sentence_en": "The moon is bright.", "sentence_zh": "月亮很亮。",
+    }
+
+
+# -------------------------------------------------------------------------- the bank's two sets (133)
+def set_added(conn, uid, lemma, added_at: str) -> None:
+    conn.execute("UPDATE user_words SET added_at = ? WHERE user_id = ? AND word_id = ?", (added_at, uid, wid(conn, lemma)))
+
+
+def study(conn, uid, lemma, g: str, *, cfg, now=NOW) -> dict:
+    return bank_study.grade(conn, uid, wid(conn, lemma), g, client_event_id=str(uuid.uuid4()), elapsed_ms=1500, now=now, cfg=cfg)
+
+
+def test_bank_playlist_is_one_set_of_one_learner_without_the_merged_words(seeded, user, settings):
+    conn = seeded
+    for lemma in ("apple", "bank", "cat", "child", "teacher", "mountain"):
+        make_learning(conn, user, lemma)
+    for lemma in ("good", "go"):
+        mark(conn, user, lemma, "known")
+    mark(conn, user, "happy")  # 未学: in the bank, in neither set
+    mark(conn, user, "teacher", "mastered", context="bank")
+    mark(conn, user, "mountain", "remove", context="bank")
+    conn.execute("UPDATE words SET merged_into_word_id = ? WHERE lemma = 'child'", (wid(conn, "apple"),))  # merged away: no clips of its own
+    bob = make_user(conn, "bob")
+    make_learning(conn, bob, "computer")
+    make_learning(conn, bob, "apple")  # a word two learners study is listed once for each
+    mark(conn, bob, "water", "known")
+
+    learning, known = listen.bank_playlist(conn, user, "learning"), listen.bank_playlist(conn, user, "known")
+    for result, state, expected in ((learning, "learning", ["apple", "bank", "cat"]), (known, "known", ["go", "good"])):
+        schemas.BankPlaylist.model_validate(result)  # exactly the fields of API.md §9
+        assert list(result) == ["state", "total", "items"] and (result["state"], result["total"]) == (state, len(result["items"])) == (state, len(expected))
+        assert sorted(lemmas(conn, result)) == expected and all(list(it) == LISTEN_WORD_KEYS for it in result["items"])
+    assert sorted(lemmas(conn, listen.bank_playlist(conn, bob, "learning"))) == ["apple", "computer"] and lemmas(conn, listen.bank_playlist(conn, bob, "known")) == ["water"]
+    assert listen.bank_playlist(conn, make_user(conn, "carol"), "known") == {"state": "known", "total": 0, "items": []}
+    for state in ("new", "mastered", "removed", "active", "", "LEARNING"):  # the two sets of 自由复习 and nothing else
+        with pytest.raises(ValueError):
+            listen.bank_playlist(conn, user, state)
+
+
+def test_bank_playlist_is_newest_added_first_and_no_grade_moves_a_word(seeded, user, settings):
+    conn = seeded
+    for lemma in ("dog", "cat", "bank", "apple"):  # user_words ids ascend in this order
+        make_learning(conn, user, lemma)
+    for lemma, added_at in (("dog", "2026-10-01T00:00:00Z"), ("cat", "2026-10-12T00:00:00Z"), ("bank", "2026-10-12T00:00:00Z"), ("apple", "2026-10-10T00:00:00Z")):
+        set_added(conn, user, lemma, added_at)
+    mark(conn, user, "good", "known", now=NOW - timedelta(days=2))
+    mark(conn, user, "go", "known", now=NOW - timedelta(days=1))
+    assert wid(conn, "cat") > wid(conn, "bank")  # one added_at for the two: the later ROW first, not the larger word id
+    order = ["bank", "cat", "apple", "dog"]
+    assert lemmas(conn, listen.bank_playlist(conn, user, "learning")) == order  # the bank tab's default: added_at DESC, id DESC
+    assert lemmas(conn, listen.bank_playlist(conn, user, "known")) == ["go", "good"]
+    deck = bank_study.deck(conn, user, "learning", now=NOW)["ids"]
+    assert deck != [it["word_id"] for it in listen.bank_playlist(conn, user, "learning")["items"]]  # 自由复习 walks the set due-first
+    # grades in between — a 记住了 and a lapse on 学习中 words, a 记住了 on a 已认识 one — move words in the deck, never here
+    later = NOW + timedelta(minutes=5)
+    assert study(conn, user, "bank", "good", cfg=settings, now=later)["state"] == "learning"
+    assert study(conn, user, "dog", "again", cfg=settings, now=later)["requeue_at"] is not None
+    assert bank_study.deck(conn, user, "known", now=later)["ids"] == [wid(conn, "good"), wid(conn, "go")]
+    assert study(conn, user, "good", "good", cfg=settings, now=later)["state"] == "known"
+    assert bank_study.deck(conn, user, "learning", now=later)["ids"] != deck
+    assert bank_study.deck(conn, user, "known", now=later)["ids"] == [wid(conn, "go"), wid(conn, "good")]
+    assert lemmas(conn, listen.bank_playlist(conn, user, "learning")) == order
+    assert lemmas(conn, listen.bank_playlist(conn, user, "known")) == ["go", "good"]
+    # what does move a word is entering the bank again: 不熟悉 on a 已认识 word re-adds it (a new added_at) and it leads the other set
+    assert study(conn, user, "good", "again", cfg=settings, now=later)["state"] == "learning"
+    assert lemmas(conn, listen.bank_playlist(conn, user, "learning")) == ["good", *order] and lemmas(conn, listen.bank_playlist(conn, user, "known")) == ["go"]
+
+
+def test_bank_playlist_reads_words_and_contents_in_one_statement_and_writes_nothing(seeded, user, settings, caplog):
+    """983 / 1643 words in the owner's sets: one JOIN, not two point queries per word — and the content it joins is the content
+    a card reads (``words.active_content``): the active row only, parsed with the same guards."""
+    conn = seeded
+    for lemma in ("apple", "bank", "cat", "dog", "glass", "house"):
+        make_learning(conn, user, lemma)
+    give_content(conn, "apple", "n. 苹果；苹果树", [{"en": "bad text ✓", "zh": "坏的。"}, {"en": "She eats an apple  every day.", "zh": "她每天吃一个苹果。"}])
+    for lemma in ("cat", "dog", "glass"):
+        give_content(conn, lemma, "n. 不该读到的释义", [{"en": "This must not be read.", "zh": "这句不该读到。"}])
+    conn.execute("UPDATE word_contents SET status = 'superseded' WHERE word_id = ?", (wid(conn, "cat"),))  # still pointed at, no longer active
+    conn.execute("UPDATE word_contents SET content_json = '{\"meaning_zh\": ' WHERE word_id = ?", (wid(conn, "dog"),))  # does not parse
+    conn.execute("UPDATE word_contents SET content_json = '[\"n. 不该读到的释义\"]' WHERE word_id = ?", (wid(conn, "glass"),))  # parses, but is no object
+    conn.execute("UPDATE words SET active_content_id = 999999 WHERE lemma = 'house'")  # points at no row
+    before, jobs = conn.total_changes, conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0]
+    caplog.clear()
+    with caplog.at_level("WARNING", logger="wd.words"):
+        result, statements = traced(conn, lambda: listen.bank_playlist(conn, user, "learning"))
+    assert len(statements) == 1 and statements[0].lstrip().startswith("SELECT")  # the whole set in one query
+    assert conn.total_changes == before  # read-only
+    assert [r.getMessage() for r in caplog.records] == [f"word {wid(conn, 'dog')} has unparsable content_json in word_contents {conn.execute('SELECT active_content_id FROM words WHERE lemma = ?', ('dog',)).fetchone()[0]}"]
+    by_lemma = dict(zip(lemmas(conn, result), result["items"]))
+    assert sorted(by_lemma) == ["apple", "bank", "cat", "dog", "glass", "house"]
+    assert by_lemma["apple"] == {
+        "word_id": wid(conn, "apple"), "display": "apple", "phonetic": "'æpl", "spoken_en": "apple",
+        "meaning_zh": "n. 苹果；苹果树", "gloss_zh": "苹果，苹果树", "sentence_en": "She eats an apple every day.", "sentence_zh": "她每天吃一个苹果。",
+    }
+    # without content: the dictionary's main sense as the gloss, no sentence — and nothing is queued for the word
+    assert by_lemma["bank"] == {
+        "word_id": wid(conn, "bank"), "display": "bank", "phonetic": "bæŋk", "spoken_en": "bank",
+        "meaning_zh": "n. 银行, 堤, 岸", "gloss_zh": "银行，堤，岸", "sentence_en": None, "sentence_zh": None,
+    }
+    assert conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0] == jobs
+    for lemma, meaning in (("cat", "n. 猫, 恶妇"), ("dog", "n. 狗, 坏蛋"), ("glass", "n. 玻璃, 玻璃杯, 透镜"), ("house", "n. 房子, 住宅, 机构, 议院, 家族, 家庭")):  # no content a card would show: the dictionary line
+        assert (by_lemma[lemma]["meaning_zh"], by_lemma[lemma]["sentence_en"], by_lemma[lemma]["sentence_zh"]) == (meaning, None, None), lemma
+    # item for item what `listen_word` makes of the row and the content the card's reader finds
+    for it in result["items"]:
+        word = words.word_row(conn, it["word_id"])
+        assert it == listen.listen_word(word, words.active_content(conn, word))
 
 
 # ----------------------------------------------------------------------- the whole library's Chinese

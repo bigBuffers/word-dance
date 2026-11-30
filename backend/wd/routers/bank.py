@@ -1,8 +1,10 @@
-"""Bank routes (WP3): ``/api/bank*`` (API.md 33–38, 75) and 自由复习 ``/api/bank/study*`` (130–132, ``services/bank_study``).
+"""Bank routes (WP3): ``/api/bank*`` (API.md 33–38, 75), 自由复习 ``/api/bank/study*`` (130–132, ``services/bank_study``) and
+磨耳朵 for the same two sets, ``/api/bank/playlist`` (133, ``services/listen``).
 
 Static paths are registered before ``/api/bank/{word_id}`` (API.md §1 route order). Quotas: custom adds 200/day
 (``auth_throttle`` key ``custom:user:<id>``, shared with imports), consolidate-now once per 60 minutes. The three 自由复习
-routes are ``O`` endpoints like the daily study (409 ``onboarding_required`` before onboarding) — the only ones of this module.
+routes and the playlist are ``O`` endpoints like the daily study and its playlist (409 ``onboarding_required`` before
+onboarding) — the only ones of this module.
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ from ..config import Settings
 from ..deps import current_user, get_clock, get_db, get_settings, require_onboarded
 from ..errors import ApiError
 from ..jobs import queue
-from ..services import bank, bank_study, words
+from ..services import bank, bank_study, listen, words
 
 router = APIRouter()
 
@@ -231,6 +233,17 @@ def bank_study_grade(
         now=clock.now_utc(),
         cfg=cfg,
     )
+
+
+# ------------------------------------------------------------------------------------------ 磨耳朵 (133)
+@router.get("/api/bank/playlist", response_model=schemas.BankPlaylist)
+def bank_playlist(
+    request: Request,
+    me: dict[str, Any] = Depends(require_onboarded),
+    conn: sqlite3.Connection = Depends(get_db),
+) -> dict[str, Any]:
+    q = bank.query_model(schemas.BankPlaylistQuery, request.query_params)
+    return listen.bank_playlist(conn, int(me["id"]), q.state)
 
 
 # -------------------------------------------------------------------------------------------- patch (36)

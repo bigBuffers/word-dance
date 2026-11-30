@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getBank } from '@/api/endpoints';
 import type { BankItem, BankResponse, UserWord, WordDetail } from '@/api/types';
@@ -104,8 +104,9 @@ describe('BankPage', () => {
   });
 });
 
-describe('BankPage: the free-review entry (FRONTEND §5.7 / §5.10)', () => {
+describe('BankPage: the free-review and listen entries (FRONTEND §5.7 / §5.9 / §5.10)', () => {
   const entry = () => screen.queryByRole('link', { name: zh.bank.study.title });
+  const listen = () => screen.queryByRole('link', { name: zh.listen.title });
   const tab = (key: 'new' | 'learning' | 'mastered' | 'known' | 'removed' | 'attention') => screen.getByRole('tab', { name: new RegExp(`^${zh.bank.tabs[key]}`) });
   const serve = (over: Partial<BankResponse>, counts: Partial<BankResponse['counts']>) =>
     vi.mocked(getBank).mockImplementation(() => Promise.resolve({ ...bankResponse, ...over, counts: { ...bankResponse.counts, ...counts } }));
@@ -160,6 +161,64 @@ describe('BankPage: the free-review entry (FRONTEND §5.7 / §5.10)', () => {
     expect(entry()).toBeNull();
     fireEvent.click(tab('known'));
     expect(entry()).toBeNull();
+  });
+
+  it('the listen link sits before the free-review link on the learning and known tabs only, in one wrapper, and leads to that set', async () => {
+    serve({}, { new: 4, learning: 1, mastered: 2, known: 9, removed: 1, attention: 1 });
+    await renderBank();
+    expect(listen()).toBeNull(); // the page opens on the new tab
+    fireEvent.click(tab('learning'));
+    const learning = listen();
+    expect(learning?.getAttribute('href')).toBe('/listen?source=learning');
+    expect(learning?.className).toBe('btn btn--secondary btn--sm');
+    // one wrapper, so a narrow row wraps the two together instead of dropping one of them alone
+    expect(learning?.parentElement?.className).toBe('bank__entries');
+    expect(learning?.parentElement?.parentElement?.className).toBe('bank__filters');
+    expect(Array.from(learning?.parentElement?.children ?? []).map((a) => a.textContent)).toEqual([zh.listen.title, zh.bank.study.title]);
+    expect(entry()?.parentElement).toBe(learning?.parentElement);
+    fireEvent.click(tab('known'));
+    expect(listen()?.getAttribute('href')).toBe('/listen?source=known');
+    for (const other of ['new', 'mastered', 'removed', 'attention'] as const) {
+      fireEvent.click(tab(other));
+      expect(listen()).toBeNull();
+      expect(document.querySelector('.bank__entries')).toBeNull();
+    }
+  });
+
+  it("the listen link carries the router state { from: 'bank' }: the listen page's exits then lead back here", async () => {
+    serve({}, { learning: 1, known: 9 });
+    function Arrived() {
+      const location = useLocation();
+      return <output data-testid="arrived">{`${location.pathname}${location.search}|${JSON.stringify(location.state)}`}</output>;
+    }
+    render(
+      <MemoryRouter initialEntries={['/bank']}>
+        <Routes>
+          <Route path="/bank" element={<BankPage />} />
+          <Route path="/listen" element={<Arrived />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await screen.findByText(zh.bank.counts(1));
+    fireEvent.click(tab('known'));
+    fireEvent.click(listen()!);
+    expect(screen.getByTestId('arrived').textContent).toBe('/listen?source=known|{"from":"bank"}');
+  });
+
+  it('the listen link is hidden with the free-review link: at count 0 — whatever a search left in the list — and before onboarding', async () => {
+    serve({}, { learning: 0, known: 3 });
+    await renderBank();
+    fireEvent.click(tab('learning'));
+    expect(listen()).toBeNull();
+    serve({ items: [], total: 0 }, { learning: 0, known: 3 }); // a search that matches nothing
+    fireEvent.click(tab('known'));
+    await screen.findByText(zh.bank.counts(0));
+    expect(listen()?.getAttribute('href')).toBe('/listen?source=known');
+    auth.user.onboarding_state = 'screen'; // the route would send the user to /welcome
+    fireEvent.click(tab('learning'));
+    fireEvent.click(tab('known'));
+    expect(screen.getByRole('tab', { selected: true }).textContent).toContain(zh.bank.tabs.known);
+    expect(listen()).toBeNull();
   });
 });
 

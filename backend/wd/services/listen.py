@@ -1,5 +1,5 @@
-"""磨耳朵 — today's words as a listening playlist (API.md endpoint 123 ``ListenPlaylist``; docs/LISTEN_MODE_DESIGN.md §3.2 / §4.3,
-DESIGN §6.6).
+"""磨耳朵 — today's words, or one of the bank's two sets, as a listening playlist (API.md endpoint 123 ``ListenPlaylist`` and
+endpoint 133 ``BankPlaylist``; docs/LISTEN_MODE_DESIGN.md §3.2 / §4.3 / §4.4, DESIGN §6.6).
 
 The study DTO is written for a card, not for a voice: ``meaning_zh`` carries part-of-speech labels, brackets and several senses
 (``v. 分享；共用 n. 一份；股份``, ``adv./prep. 在船(飞机、车)上``), a headword may carry dictionary shorthand (``give sb. a hand``)
@@ -10,9 +10,12 @@ has passed the text rule of ``GET /media/audio`` (``wd.audio.normalize_text``), 
 would refuse; what cannot be spoken is ``null`` and the player skips that segment.
 
 Everything is rule-derived from strings that are already stored: no prompt change (the whole library is pre-generated), no
-regeneration, no schema change. :func:`playlist` is read-only — 磨耳朵 grades nothing, moves no review interval and leaves no
-trace in ``daily_stats``. :func:`chinese_texts` is the whole library's side of the same derivation: every gloss and translation a
-playlist can hand out, for ``wd audio-prewarm --accent zh-CN``.
+regeneration, no schema change. :func:`listen_word` is that derivation for one word, and the two lists are made of it:
+:func:`playlist` (today's batch, each word with its item) and :func:`bank_playlist` (every word of the learner's 学习中 or 已认识
+set, newest added first) — a word reads the same in both, character for character, because the clips are cached by text. Both
+are read-only — 磨耳朵 grades nothing, moves no review interval and leaves no trace in ``daily_stats``. :func:`chinese_texts` is
+the whole library's side of the same derivation: every gloss and translation a playlist can hand out, for ``wd audio-prewarm
+--accent zh-CN``.
 """
 
 from __future__ import annotations
@@ -24,7 +27,7 @@ from typing import Any, Mapping
 
 from .. import audio
 from ..clock import local_date as clock_local_date
-from . import bank, batches, words
+from . import bank, bank_study, batches, words
 
 # of the spoken gloss (≈ 10 s of Chinese): whole senses are read while they fit. No count of senses any more — until 2026-11-21 only
 # the first two were read, and a learner who sees 「v. 落下；跌倒；下降 n. 秋天；瀑布」 on the stage heard 「落下，跌倒」 and never 「秋天」;
@@ -140,19 +143,15 @@ def _card_meaning(content: Mapping[str, Any] | None, word: Mapping[str, Any]) ->
     return str((content or {}).get("meaning_zh") or "").strip() or annotate.dictionary_sense(word)
 
 
-def listen_item(conn: sqlite3.Connection, item: Mapping[str, Any], word: Mapping[str, Any]) -> dict[str, Any]:
-    """API.md ``ListenItem`` for a ``push_items`` row and its ``words`` row. ``meaning_zh`` is what the card shows
-    (:func:`_card_meaning`) and ``gloss_zh`` its speakable form."""
-    content = words.active_content(conn, word)
+def listen_word(word: Mapping[str, Any], content: Mapping[str, Any] | None) -> dict[str, Any]:
+    """API.md ``ListenWord`` — the eight word-level fields of a ``ListenItem`` — for a ``words`` row and its active content (None
+    when it has none). ``meaning_zh`` is what the card shows (:func:`_card_meaning`) and ``gloss_zh`` its speakable form. Pure: no
+    query, so a caller that read word and content in one statement pays nothing per word."""
     meaning = _card_meaning(content, word)
     display = str(word.get("display") or word["lemma"])
     sentence_en, sentence_zh = pick_sentence(content)
     return {
-        "item_id": int(item["id"]),
         "word_id": int(word["id"]),
-        "kind": item["kind"],
-        "done": item.get("result") is not None,
-        "assigned": bool(item.get("assigned")),
         "display": display,
         "phonetic": word.get("phonetic") or None,
         "spoken_en": spoken_headword(display),
@@ -160,6 +159,20 @@ def listen_item(conn: sqlite3.Connection, item: Mapping[str, Any], word: Mapping
         "gloss_zh": speakable_gloss(meaning),
         "sentence_en": sentence_en,
         "sentence_zh": sentence_zh,
+    }
+
+
+def listen_item(conn: sqlite3.Connection, item: Mapping[str, Any], word: Mapping[str, Any]) -> dict[str, Any]:
+    """API.md ``ListenItem`` for a ``push_items`` row and its ``words`` row: the four fields of the item and the word's
+    :func:`listen_word`."""
+    spoken = listen_word(word, words.active_content(conn, word))
+    return {
+        "item_id": int(item["id"]),
+        "word_id": spoken["word_id"],  # named here for its place: the keys keep the order they always had
+        "kind": item["kind"],
+        "done": item.get("result") is not None,
+        "assigned": bool(item.get("assigned")),
+        **spoken,
     }
 
 
@@ -197,6 +210,40 @@ def playlist(conn: sqlite3.Connection, user_id: int, now: datetime | str | None,
     return {"batch_id": int(batch["id"]), "local_date": str(batch["local_date"]), "items": items}
 
 
+# One statement for the whole set (the owner's sets held 983 学习中 and 1643 已认识 words on 2026-11-29; ``words.word_row`` +
+# ``words.active_content`` per word would be twice that many point queries): the ``words`` row as ``word_row`` reads it, and the
+# content row ``active_content`` would find for it — the same join condition, so a superseded or rejected row is no content
+# here either. The order is the default of the bank tab (endpoint 33 ``sort=added``): no grade moves a row in it — ``added_at``
+# is rewritten only when a word enters the bank again, and then it changes sets as well —, so the page can cut the list into
+# groups and keep a place in it between visits; the walking order of 自由复习 (``bank_study._DECK_SQL``) changes with every
+# grade. Merged words are left out, as in that deck (endpoint 33 lists them): they have no clips of their own
+# (``audio.PREWARM_TEXTS_SQL``)
+_BANK_PLAYLIST_SQL = """
+SELECT w.*, wc.id AS wc_id, wc.content_json AS wc_content_json
+FROM user_words uw
+JOIN words w ON w.id = uw.word_id
+LEFT JOIN word_contents wc ON wc.id = w.active_content_id AND wc.status = 'active'
+WHERE uw.user_id = :me AND uw.state = :state AND w.merged_into_word_id IS NULL
+ORDER BY uw.added_at DESC, uw.id DESC
+"""
+_CONTENT_COLUMNS = ("wc_id", "wc_content_json")  # of a _BANK_PLAYLIST_SQL row: everything else is the `words` row
+
+
+def bank_playlist(conn: sqlite3.Connection, user_id: int, state: str) -> dict[str, Any]:
+    """API.md ``BankPlaylist`` (endpoint 133): every word of the user's ``state`` set — 学习中 or 已认识, the two sets of 自由复习
+    (``bank_study.DECK_STATES``) — as :func:`listen_word` reads it, newest added first, merged words left out; ``total`` is the
+    number of items. One query whatever the size of the set, no row written, no job queued: a word without content is listed
+    with its dictionary gloss and no sentence, and nothing is generated for it."""
+    if state not in bank_study.DECK_STATES:
+        raise ValueError(f"unknown playlist state {state!r}")
+    items: list[dict[str, Any]] = []
+    for row in conn.execute(_BANK_PLAYLIST_SQL, {"me": int(user_id), "state": state}).fetchall():
+        word = {key: row[key] for key in row.keys() if key not in _CONTENT_COLUMNS}
+        content = None if row["wc_id"] is None else words.parse_content(row["wc_content_json"], word_id=word["id"], content_id=row["wc_id"])
+        items.append(listen_word(word, content))
+    return {"state": state, "total": len(items), "items": items}
+
+
 # the words a playlist can come to hold: the ones of the study path (the words of ``audio.PREWARM_TEXTS_SQL`` without a stage) —
 # with active content or in somebody's bank —, in learning order
 _SPOKEN_WORDS_SQL = """
@@ -225,4 +272,4 @@ def chinese_texts(conn: sqlite3.Connection) -> list[str]:
     return list(texts)
 
 
-__all__ = ["GLOSS_MAX_CHARS", "chinese_texts", "listen_item", "pick_sentence", "playlist", "speakable_gloss", "spoken_headword"]
+__all__ = ["GLOSS_MAX_CHARS", "bank_playlist", "chinese_texts", "listen_item", "listen_word", "pick_sentence", "playlist", "speakable_gloss", "spoken_headword"]

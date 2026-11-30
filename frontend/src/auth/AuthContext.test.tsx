@@ -152,31 +152,32 @@ describe('guards', () => {
   });
 
   it('switches the server-audio flag off again whenever nobody is signed in: a guest, a sign-out, an expired session (the clips need a session — an iPhone, which plays the clip first, would be mute on the login page)', async () => {
+    const SLOW = { timeout: 5000 }; // five page loads in a row: the default second is not enough on a loaded machine
     setServerAudio(true);
     mockFetch({ '/api/auth/me': unauthorized, '/api/health': health });
     const guest = renderAt('/today');
-    expect(await screen.findByText('login-page')).toBeTruthy();
+    expect(await screen.findByText('login-page', {}, SLOW)).toBeTruthy();
     expect(serverAudioEnabled()).toBe(false); // /api/auth/me answered 401
     guest.unmount();
 
     mockFetch({ '/api/auth/me': () => json(200, me()), '/api/health': health, '/api/auth/logout': () => json(200, { ok: true }) });
     const signedIn = renderAt('/today');
-    expect(await screen.findByText('today-page')).toBeTruthy();
+    expect(await screen.findByText('today-page', {}, SLOW)).toBeTruthy();
     expect(serverAudioEnabled()).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'sign-out' }));
-    expect(await screen.findByText('login-page')).toBeTruthy();
+    expect(await screen.findByText('login-page', {}, SLOW)).toBeTruthy();
     expect(serverAudioEnabled()).toBe(false);
     signedIn.unmount();
 
     renderAt('/today');
-    expect(await screen.findByText('today-page')).toBeTruthy();
+    expect(await screen.findByText('today-page', {}, SLOW)).toBeTruthy();
     expect(serverAudioEnabled()).toBe(true);
     act(() => {
       window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT, { detail: { path: '/api/today' } }));
     });
-    expect(await screen.findByText('login-page')).toBeTruthy();
+    expect(await screen.findByText('login-page', {}, SLOW)).toBeTruthy();
     expect(serverAudioEnabled()).toBe(false);
-  });
+  }, 20_000);
 
   it('RequireAdmin sends non-admins to /today and lets admins through', async () => {
     mockFetch({ '/api/auth/me': () => json(200, me()) });

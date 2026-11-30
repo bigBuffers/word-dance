@@ -47,7 +47,7 @@ export interface ServerFlags {
   needs_setup: boolean;                 // true while no user exists (also in GET /api/health)
   audio: boolean;                       // GET /media/audio serves pronunciation clips (WD_AUDIO_PROVIDER is not off; endpoint 76) — the fallback for devices without an English voice
   audio_key: string;                    // fingerprint of the provider + voice behind endpoint 76 (empty without a provider): the client appends it to clip URLs as `v`, so a switched voice is a new URL for the browser cache
-  audio_zh: boolean;                    // endpoint 76 also speaks Chinese (`accent=zh-CN`): the provider has a Chinese voice, or has not resolved it yet (optimistic for the seconds after a start, §9.1) — 磨耳朵 (endpoint 123) reads glosses and translations with it
+  audio_zh: boolean;                    // endpoint 76 also speaks Chinese (`accent=zh-CN`): the provider has a Chinese voice, or has not resolved it yet (optimistic for the seconds after a start, §9.1) — 磨耳朵 (endpoints 123 and 133) reads glosses and translations with it
   sms_enabled: boolean;                 // WD_SMS_PROVIDER is not off: phone verification codes can be sent (endpoints 80, 85)
   wechat_enabled: boolean;              // the WeChat mini-program bridge is configured (endpoints 112–116) — the login page shows 微信 and settings offers 绑定微信
   qq_enabled: boolean;                  // QQ 互联 login is configured (118 / 119)
@@ -267,6 +267,12 @@ export interface ListenItem {
   sentence_en: string | null; sentence_zh: string | null;   // one example sentence endpoint 76 accepts, and its translation (null when it cannot be spoken); both null without content
 }
 export interface ListenPlaylist { batch_id: number | null; local_date: string; items: ListenItem[] }   // endpoint 123: today's review / new / extra words in batch order, one row per word, without the words that have left the bank since (已掌握 / 已认识 / removed — the word's state now, not the item's grade); batch_id null = no batch today
+export interface ListenWord {                                 // one word of a bank playlist (endpoint 133): the word-level fields of ListenItem, made by the same rules
+  word_id: number; display: string; phonetic: string | null;
+  spoken_en: string | null; meaning_zh: string; gloss_zh: string | null;
+  sentence_en: string | null; sentence_zh: string | null;
+}
+export interface BankPlaylist { state: BankStudyState; total: number; items: ListenWord[] }   // endpoint 133: every word of the learner's 学习中 or 已认识 set, newest added first (the bank tab's default order); the page cuts it into groups
 export type AssignMode = 'today' | 'spread';                 // 布置词汇: today = every word goes into the learner's next batch (today's when it exists), whatever the quota; spread = the words take the daily new-word quota, a few per day
 export interface AssignLearner { id: number; name: string }   // endpoint 124: an account the caller may assign to
 export interface AssignPreviewItem {                          // endpoints 125 / 126: one typed token (lines and commas separate tokens, like 加词)

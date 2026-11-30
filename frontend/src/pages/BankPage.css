@@ -59,6 +59,15 @@
   font-size: var(--text-sm);
 }
 
+/* the two entries of the 学习中 / 已认识 tabs (磨耳朵, 自由复习) never part: where the row is too narrow for them (360 px) they
+   drop to a second line together, and the auto margin keeps them at the right edge there as on the first line */
+.bank__entries {
+  flex: none;
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
 .bank__error {
   display: flex;
   align-items: center;

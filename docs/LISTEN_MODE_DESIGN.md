@@ -45,11 +45,16 @@
 ### 3.1 入口
 - 今日页有批次、且批次里至少有一个不是推荐词并且仍在生词库里的条目时（`batch.items.some(it => it.kind !== 'screen' && (it.mine?.state === 'new' || it.mine?.state === 'learning'))`，和 §3.2 播放列表同一条规则：看词现在的状态，不看评分。修订：原先按 `counts.review + counts.new + counts.extra > 0` 判断，这三个计数是按条目数的，今天的词全部标了「掌握」时入口还在、点进去是空列表），在主按钮下方显示次级按钮「磨耳朵」（`btn--secondary btn--lg btn--block`），链接 `/listen`；「今日完成」卡片里也有一个。
 - `/listen` 是 `RequireOnboarded` 下的整屏页面（和 `/study` 一样进 `BARE_ROUTES`，不显示底部导航）。
+- 修订 2026-11-29（主人：「磨耳朵，除了现在的今日词汇，还要支持词库：“学习中” 跟 “已认识”」）：`/listen` 现在有三个**来源**，写在地址里：`/listen?source=today|learning|known`，缺省或其他值都是 `today`——今日页的两个入口不变，打开的仍是今日词汇。顶栏下面多一排切换「今日词汇 | 学习中 | 已认识」（沿用 `today.title` 和 `bank.tabs.*`；`aria-label`「听哪些词」，不是「播放范围」——那是「全部 / 老师布置」），页面的**每一屏都有**：加载中、加载失败、空列表、读不出声音、播放中、两个结束页——今天没有词的人也能切到词库。切换用 `replace` 改写 `?source=`（路由 state 保留）；正在播的声音在这一下点击里就停，旧列表随后从播放器里拿掉：新列表加载期间旧列表不会接着响，耳机的播放键和迟到的旧请求也不会让它再响。每进入一次某个来源，请求一次它的列表。
+- 修订 2026-11-29：生词库「学习中」「已认识」两个页签的筛选行里，「自由复习」前面多一个小按钮「磨耳朵」（`btn btn--secondary btn--sm`），出现的条件和「自由复习」相同（该页签的计数 > 0，且已完成引导），链接 `/listen?source=<页签>`，带路由 state `{ from: 'bank' }`。两个按钮放在同一个不拆开的容器里：360 px 的手机上一行放不下排序、数量和两个按钮时，两个按钮**一起**折到第二行并靠右，不会其中一个单独掉下去。
+- 修订 2026-11-29：出口看从哪里进来，不看在听哪个来源。带着 `{ from: 'bank' }` 进来的，页面上每一个出口（顶栏、空状态、对答案页）都是「回到生词库」→ `/bank`，中途切换了来源也一样；其余情况仍是「回到今日」→ `/today`。词库来源下，原来通向 `/study` 的两个链接（「读不出声音」的状态、「听完了」的结束页）改成通向这个集合的「自由复习」（`/bank/study?state=…`）。
 
 ### 3.2 播放列表
 - 今天的批次（`building` / `ready` / `published`），沿用今日页的过期条目规则（`hide_stale`）。
 - 只取 `review` / `new` / `extra`；词现在已不在生词库里的不取（`user_words.state` 不是 `new` / `learning`：已掌握、已认识、已移出。修订：原先写的是「`result == 'master'` 的不取」，现在看词当前的状态、不看条目的评分——评完分之后又在单词页标「已掌握」或移出的词也不播；重新加回生词库的词回到列表，`done` 照它的条目）；按 `position, id` 排序；同一个 `word_id` 只保留第一条。
 - 每个词给出：要读的英文（`spoken_en`）、屏幕上的释义（`meaning_zh`）、能读出来的中文释义（`gloss_zh`；修订 2026-11-21：屏幕上有的义项全部读出，原先只读前两个）、一个例句和它的中文。
+- 修订 2026-11-29：以上是来源「今日词汇」的列表，没有变：不分组，也没有「接着上次」。**词库来源**（`learning` / `known`）的列表来自接口 133（§4.4）：这个集合的全部词，一次取回，顺序是生词库页签的默认顺序（最近加入的在前），不跟随生词库页面上的搜索和排序，也不是自由复习的顺序；每个词的八个字段和上面逐字相同，所以音频通用。词库里的词没有「老师布置」，「全部 / 老师布置」的切换不会出现。
+- 修订 2026-11-29：**分组**。集合按这个顺序每 20 个词一组（固定，不能调）：第 k 组是第 (k−1)·20+1 到第 k·20 个，最后一组是剩下的（983 个词 = 49 组 20 个 + 1 组 3 个）。不止一组时，来源切换下面多一行：一个原生下拉框「第 3 组 · 41–60」（`aria-label`「选择一组」）和「共 N 个」（N 是接口给的 `total`，不是页签上的数字——那个数字把已合并的词也算在内）；选一组 = 载入这一组，从它的第一个词开始播。不超过 20 个词的集合只有一组，没有这一行，页面和今日词汇一样。播放器里始终只有当前这一组，所以顶栏的「i / n」、进度条、听写的「第 i 个」和对答案的序号都是组内的，和纸上写的一致。
 
 ### 3.3 跟着听
 - 每个词依次：**单词**（英文）→ **中文意思**（开了「中文」且有 `gloss_zh`）→ **例句**（开了「例句」且有例句）→ **例句中文**（两个开关都开且有译文）。
@@ -74,12 +79,18 @@
 - 耳机线控和锁屏控件：有 Media Session 的浏览器里注册 play / pause / previoustrack / nexttrack（听写模式下标题不写单词）。
 - 播放期间申请屏幕常亮（`navigator.wakeLock`，有才用，页面回到前台时重新申请）。
 - 离开页面时停止播放。页面切到后台时**不**暂停。
+- 修订 2026-11-29（词库来源，下同）：**跟着听一组接一组**。一组播完、后面还有一组时，页面自己载入下一组接着播，不用点，中间不出现「听完了」——舞台和控制条留在原地（暂停键还是暂停键，屏幕常亮不放手）；两组之间和组内两个词之间一样停 900 ms（这段停顿算在「播放中」里，这时按暂停，停下的是下一组的第一个词，再按播放就从它读起）。正在播放时，在一组的最后一个词上按「下一个」也是播完这一组，同样接下去。**没在播放时**（暂停着，或停在「点一下开始播放」「连不上服务器」上）按这个「下一个」——控制条上的、键盘的 → 或耳机上的——和组内一样只换词不出声：页面打开下一组，停在它的第一个词上，不等那 900 ms，控制条上是「播放」，书签记的就是这个词；再按「播放」马上从它读起。浏览器拒绝新一组的第一条音频时，照旧显示「点一下开始播放」，点下去开始的是**新的一组**。最后一组播完：不止一组的集合显示「全部听完了」，主按钮「从头再听」（回到第 1 组），次按钮「自由复习」；只有一组的集合仍是「听完了」和「再听一遍」，次按钮同样是「自由复习」。
+- 修订 2026-11-29：**听写每组停一次**。每一组结束在它自己的对答案页（第 1…n 行就是这一组的词）；不止一组时标题是「对答案 · 第 k 组」，主按钮「下一组」（最后一组没有），后面是「再听写一遍」（重新听写这一组）和出口。对答案页不会自己往下走；耳机的播放键在这里照旧不起作用。
+- 修订 2026-11-29：不止一组时，控制条上的「重新开始」写成「重听本组」——它重播的是载入的这一组，不是整个集合。
+- 修订 2026-11-29：**接着上次听**。位置存在这台设备上（`localStorage['wd.listenPos']`），按账号、按集合各记一个：`{[用户 id]: {learning?: {word_id, index}, known?: {word_id, index}}}`，`index` 是这个词在整个集合里的位置（从 0 起）。台上的词一变就写（只有词库来源）；一组播完、后面还有一组时，记的是下一组的第一个词（听写停在对答案页时也是）；最后一组播完就清掉。**打开集合本身不写**：集合刚取回来时进入的那个位置，要等台上的词换了（或这一组播完了）才记下来——听写是从组的第一个词进入的，而模式三个来源共用，今日词汇把模式留在「听写」时，光是打开集合就会把跟着听的位置往回挪最多 19 个词；从第一次换词起书签就跟着台上的词走，包括回到进入时的那个词。集合取回来时读**一次**：打开这个词所在的组——跟着听从**这个词**开始（载入 → 跳到这个词 → 播放），听写从这一组的**第一个词**开始——并显示「接着上次听到的地方」，直到换了词为止；回到的地方如果就是整个集合的第一个词，不显示这句话。这句话还在的时候把模式切到跟着听，读的仍是台上的词（这一组的第一个），存着的还是原来那个词。这个词已经不在集合里了（标了已掌握、移出、换了集合）就用存下的位置，集合变短了就取最后一个词；什么都没存，或者存的内容读不出来、形状不对，从第 1 组开始。之后听的人自己选了哪一组，就从那一组的第一个词播（这个词马上记成书签），不再回到书签。账号之间互相看不到（同一台设备上家长和孩子会来回切换）；它也不放进 `wd.listen`——那是选项，三个来源共用，每次改动都整体重写。
+- 修订 2026-11-29：锁屏 / 耳机上的专辑名，今日词汇仍是「磨耳朵」，词库来源是「磨耳朵 · 学习中」/「磨耳朵 · 已认识」。空的集合显示来源切换和「还没有学习中的词」/「还没有已认识的词」，按钮是出口。
+- 修订 2026-11-29（这一轮有意不做）：每组词数的选项、上一组 / 下一组按钮、随机播放、睡眠定时、开始页、来源切换上的数字、在这个页面上做任何标记，以及今日词汇的分组和「接着上次」；今日页也没有新的入口。
 
 ### 3.6 语速
 英文沿用 `DEFAULT_RATE = 0.92`，中文 1.0。本期没有语速选项。
 
 ### 3.7 文案（`zh.ts` 新增 `listen` 块，`today` 加一项）
-`today.listen: '磨耳朵'`；`listen.title: '磨耳朵'`、`modes: { follow: '跟着听', dictation: '听写' }`、`optSentence: '例句'`、`optZh: '中文'`、`optRepeat: '每词读'`、`repeats(n) => `${n} 遍``、`optGap: '间隔'`、`gaps(n) => `${n} 秒``、`play: '播放'`、`pause: '暂停'`、`prev: '上一个'`、`next: '下一个'`、`restart: '重新开始'`、`position(i, n) => `${i} / ${n}``、`dictationIndex(i) => `第 ${i} 个``、`dictationHint: '听到单词后写下来'`、`tapToStart: '点一下开始播放'`、`finished: '听完了'`、`again: '再听一遍'`、`answers: '对答案'`、`dictateAgain: '再听写一遍'`、`empty: '今天还没有可以听的词'`、`noVoice: '这台设备现在读不出声音'`、`noZh: '这台设备读不了中文，只播放英文'`、`offline: '连不上服务器，点播放再试一次'`（修订，§3.5）、`skipped(n) => `有 ${n} 段没能读出来``、`unread: '没读'`（修订，§3.4）、`goStudy: '去学习'`。实现时可以微调措辞，但 `zh.ts` 与 FRONTEND §8 必须一致。
+`today.listen: '磨耳朵'`；`listen.title: '磨耳朵'`、`modes: { follow: '跟着听', dictation: '听写' }`、`optSentence: '例句'`、`optZh: '中文'`、`optRepeat: '每词读'`、`repeats(n) => `${n} 遍``、`optGap: '间隔'`、`gaps(n) => `${n} 秒``、`play: '播放'`、`pause: '暂停'`、`prev: '上一个'`、`next: '下一个'`、`restart: '重新开始'`、`position(i, n) => `${i} / ${n}``、`dictationIndex(i) => `第 ${i} 个``、`dictationHint: '听到单词后写下来'`、`tapToStart: '点一下开始播放'`、`finished: '听完了'`、`again: '再听一遍'`、`answers: '对答案'`、`dictateAgain: '再听写一遍'`、`empty: '今天还没有可以听的词'`、`noVoice: '这台设备现在读不出声音'`、`noZh: '这台设备读不了中文，只播放英文'`、`offline: '连不上服务器，点播放再试一次'`（修订，§3.5）、`skipped(n) => `有 ${n} 段没能读出来``、`unread: '没读'`（修订，§3.4）、`goStudy: '去学习'`。实现时可以微调措辞，但 `zh.ts` 与 FRONTEND §8 必须一致。修订 2026-11-29（词库来源）：`listen` 块新增 `source: '听哪些词'`、`album(s) => `磨耳朵 · ${s}``、`groupPick: '选择一组'`、`group(k, from, to) => `第 ${k} 组 · ${from}–${to}``、`resumed: '接着上次听到的地方'`、`restartGroup: '重听本组'`、`nextGroup: '下一组'`、`answersGroup(k) => `对答案 · 第 ${k} 组``、`finishedAll: '全部听完了'`、`fromStart: '从头再听'`；来源的名字、「共 N 个」、空集合的两句话、「回到生词库」和「自由复习」沿用已有的 `today.title`、`bank.tabs.*`、`bank.counts`、`bank.study.empty.*`、`bank.study.backToBank`、`bank.study.title`。
 
 ## 4. 接口与契约
 
@@ -113,6 +124,28 @@ export interface ListenPlaylist { batch_id: number | null; local_date: string; i
 - `gloss_zh`（修订：顺序与细节以实现为准，`docs/API.md` §9.1 同文）：先去掉各种括号及其内容（`（…）` `(...)` `[…]` `【…】` `<…>`，由内向外；圆括号全角半角混配的一对也算一对（`（…)`、`(…）`。修订：否则会被当成没闭合的括号，把本义项剩下的内容一起删掉）；被 `meaning_zh` 长度上限截断、没有闭合的括号连同它后面的内容一起去掉，到本义项结束）——本节第二个例子要求先去括号再切；再按换行和词性组边界切成词性组（修订 2026-11-21；紧跟在分隔符后面的词性标签也另起一组），每组按 `；;`、`，,、`、斜杠 `/` `／`（已实测：Tingting 会把斜杠读成「斜杠」）切成义项；每个义项去掉开头的词性标签：`n.` `v.` `a.`，以及任何 2–7 个小写字母加点的缩写——`vt.` `vi.` `adj.` `adv.` `ad.` `prep.` `conj.` `pron.` `num.` `int.` `interj.` `art.` `aux.` `det.` `abbr.` `pl.`、词典行里的 `na.` `un.` `pref.` `suf.`，以及模型按同样写法写出的其他标签（`phr.` `excl.` 等：全库内容已经生成，标签无法穷举，漏掉一个就会被读成「p h r 照顾」）；含 `adv./prep.`、`vt.vi.` 这种并列；`sb.` / `sth.`、首字母大写的缩写（`Mr.`）和 `a.m.` 不算标签；去掉首尾的标点和符号；中文文本规则不接受的义项（不含汉字，或夹着 `+` `=` 之类的符号）单独丢弃；去重；**修订 2026-11-21（主人反馈「有的单词只读了部分中文翻译」）：不再只取前 2 个，剩下的义项全部读出**——同一词性组内用「，」连接，组与组之间用「；」（已实测：高级声音在这里停顿与句号相同，Tingting 与逗号相同，都不会把符号读出来）；总长不超过 40 个字符（按整个义项保留，放不下的那一个及其后面的都不读；第一个义项自己就超长则截到 40；当天线上词库最长的释义是 37 个字符，目前没有词被截）；最后必须通过中文文本规则，否则 `null`。
   例：`v. 分享；共用 n. 一份；股份` → `分享，共用；一份，股份`（修订 2026-11-21；原为 `分享，共用`）；`adv./prep. 在船(飞机、车)上;上船(车、飞机)` → `在船上，上船`；`国内生产总值（gross domestic product 的缩写）` → `国内生产总值`；`n. 能力, 才干` → `能力，才干`；`pron. 他/她/它的` → `他，她，它的`；`phr. 照顾；照料` → `照顾，照料`；`vt. 使（某人)高兴, 取悦` → `使高兴，取悦`（修订：混配的括号）。
 - 例句：`content.examples` 里第一个 `en` 能通过英文规则的；它的 `zh` 能通过中文规则才给 `sentence_zh`。
+
+### 4.4 新接口 133 `GET /api/bank/playlist?state=learning|known`（修订 2026-11-29：生词库「学习中」「已认识」的磨耳朵；auth `O`，无副作用）
+```ts
+export interface ListenWord {                                 // one word of a bank playlist (endpoint 133): the word-level fields of ListenItem, made by the same rules
+  word_id: number; display: string; phonetic: string | null;
+  spoken_en: string | null; meaning_zh: string; gloss_zh: string | null;
+  sentence_en: string | null; sentence_zh: string | null;
+}
+export interface BankPlaylist { state: BankStudyState; total: number; items: ListenWord[] }   // endpoint 133: every word of the learner's 学习中 or 已认识 set, newest added first (the bank tab's default order); the page cuts it into groups
+```
+`frontend/src/api/types.ts` 与 `docs/API.md` §9 逐字一致（放在 `ListenPlaylist` 之后）；`BankStudyState` 是自由复习已有的 `'learning' | 'known'`。
+
+- **为什么是新接口，而不是给 123 加参数**：123 的四个条目字段（`item_id` / `kind` / `assigned` / `done`）和 `batch_id` / `local_date` 对词库里的词没有意义，硬填就是假话；`playlist()` 的过滤只放行 `user_words.state` 为 `new` / `learning` 的词，「已认识」一个都出不来；`ListenItem` / `ListenPlaylist` 的字段和顺序又被测试钉死。所以八个词级字段单独成一个模型 `ListenWord`，123 原样不动（它的响应逐字节不变，有测试钉住）。
+- **参数**：`state` 必填，取值就是自由复习的两个集合。缺失、其他取值、任何多余的查询参数（`sort`、`page`、`q`……）都是 400 `validation_error`（`details.fields`；`bank.query_model`）。
+- **取哪些词**：我自己的 `user_words` 里 `state` 等于所要的那一个、并且词没有被合并（`words.merged_into_word_id IS NULL`，和自由复习的 deck 一样）。生词库列表（33）和页签上的数字不过滤已合并的词，所以 `total` 可能比页签上的数字小。
+- **一次给全**：整个集合在一个响应里，`total == items.length`，没有 offset，没有分页。分组（每组 20 个）和「上次听到哪里」都在页面那一侧（§3）：跟着听从一组进到下一组不能再等一次网络往返（手机可能锁着屏），接着上次听也需要整个顺序。
+- **顺序**：`uw.added_at DESC, uw.id DESC`，即生词库页签的默认排序（最近加入的在前）。不跟随生词库页面的搜索框和排序选择，也不用自由复习的顺序——那个顺序由评分推出来，每评一个词就变，「学习中」那一组过了本地午夜也变。这里的顺序评分动不了（`added_at` 只在一个词重新加入生词库时改写，那时它也换了集合），所以「第几个」在两次访问之间指的还是同一个词。
+- **每个词**：`ListenWord` 就是 `ListenItem` 的八个词级字段，由同一个函数 `listen.listen_word(word, content)` 算出（`listen_item` = 四个条目字段 + 它），派生规则见 §4.3——同一个词在两个列表里逐字相同，按文本缓存的音频两边通用。没有内容的词：`meaning_zh` / `gloss_zh` 来自词典行，`sentence_en` / `sentence_zh` 为 `null`；列出它不触发任何生成。
+- **只读**：不写任何一行，不排任何任务，不打分，不进 `review_logs` / `daily_stats`，不算连续天数；`Cache-Control: no-store`（所有 `/api/*` 都是）。
+- **代价**：词行和它的生效内容用一条语句取出（`user_words JOIN words LEFT JOIN word_contents wc ON wc.id = w.active_content_id AND wc.status = 'active'`），不是每个词两次点查；内容 JSON 的解析和 `words.active_content` 共用 `words.parse_content`（解析失败记一条警告并当作没有内容；解析出来不是对象也当作没有内容）。在临时库里用 1643 个带内容的合成词量过（不是线上库）：服务函数约 26 ms，响应约 0.5 MB（未压缩）。
+- **音频**：预生成覆盖「有内容或在任何人生词库里」的未合并词，不看 `state`，所以两个集合里的词头（不带 `sb.` / `sth.` 的）、例句、中文释义和例句译文都在预生成集合里；要现场合成的只有展开后的缩写词头，和上一次预生成之后才出现的文本（§7.4）。
+- **实现与契约文件**：`services/listen.py`（`listen_word`、`bank_playlist`）、`services/words.py`（`parse_content`）、`routers/bank.py`（静态路径段里、`/api/bank/{word_id}` 之前，`require_onboarded`）、`schemas.py`（`ListenWord`、`BankPlaylistQuery`、`BankPlaylist`；不进 `ENDPOINT_MODELS`，124–132 也没有进）、`types.ts` ↔ API.md §9、API.md §1 / §2 / §6 / §9.1、DESIGN §6.6。测试：`unit/test_listen.py`、`unit/test_api_schemas.py`、`integration/test_bank_playlist.py`。
 
 ## 5. 后端实现要点
 
@@ -171,9 +204,10 @@ export interface ListenPlaylist { batch_id: number | null; local_date: string; i
 - `TodayPage.tsx`：两处入口（§3.1，修订：按条目判断，不按计数）。
 - `components/ui/icons.tsx`：播放、暂停、上一个、下一个。
 - `i18n/zh.ts` 与 FRONTEND §8 同步。
+- 修订 2026-11-29（词库来源，§3.1 / §3.2 / §3.5）：播放器 `listen/player.ts` 一行没改——词库的词在页面里补上四个条目字段（`item_id: word_id`、`kind: 'review'`、`done: false`、`assigned: false`）再交给它，一组就是它拿到的整个列表。新文件 `listen/groups.ts`（除了读写 `localStorage['wd.listenPos']` 之外是纯函数，可单测）：`sourceOf`、`GROUP_SIZE` / `groupCount` / `groupBounds` / `groupOf` / `groupSlice` / `clampIndex`、`sanitizePositions` / `readBookmark` / `writeBookmark` / `clearBookmark`、`bookmarkIndex` / `resumePoint` / `standingAt`。`pages/ListenPage.tsx` 是包在它们外面的一层：`?source=` 用 `useSearchParams` 读写；`useApi` 以 `[source]` 为依赖、`keepPreviousData: false`，结果带着它是为哪个来源取的，对不上的不用；来源切换（`Tabs`）和顶栏一起画在每一屏上；一个 `enter(…)` 负责「打开某一组：载入 → 跳到某个词 → 播放」，列表到达（读一次书签）、下拉框、「下一组」、「从头再听」和跟着听的自动接续都走它；跟着听接续时，新一组的第一条音频在注入给播放器的 `utter` 里先等 900 ms（`stop` 会取消这段等待）；接续时播不播，看播放器进入 `finished` 之前是不是 `playing`（页面在 `onChange` 里记着），不是就只打开下一组、不播、不等；书签由一个 effect 跟着台上的词写，集合到达时进入的位置（`Opened.arrivedAt`）在台上的词变化之前不写，「接着上次听到的地方」也挂在它上面，清掉它用函数式更新——同一次提交里接续的 effect 可能已经打开了下一组。`pages/BankPage.tsx`（+ `.css`）加入口；`routes.tsx` 加 `routePaths.listenSource(source)`；`api/endpoints.ts` 加 `// #133 GET /api/bank/playlist` 的 `getBankPlaylist(state, signal?)`。
 
 ### 6.4 前端测试
-`audio/utter.test.ts`（路线顺序、回退、`blocked`、看门狗、中文选音）、`audio/serverAudio.test.ts`（`serverAudioSpeaks`、`zhOff`）、`listen/player.test.ts`（两种模式的段序列、暂停 / 继续、上一个 / 下一个、选项变更、读不出时跳过并计数、结束）、`pages/ListenPage.test.tsx`（自动开始、控制、听写不显示单词、对答案、空状态、`blocked` 提示）、`AppLayout.test.tsx`（`/listen` 无外壳）、15 个带 `ServerFlags` 夹具的测试文件按需补 `audio_zh`。修订：`audio/serverAudio.test.ts`（`paused` 及其两个判断条件、20 秒看门狗）、`audio/utter.test.ts` / `utter.server.test.ts`（`network` 重试、`offline`、`paused` → `blocked`、挂住的请求不重试）、`listen/player.test.ts`（`offline` 停在当前词、`unread`、`reread: false`、`dispose` 后各入口）、`pages/ListenPage.test.tsx`（中途发现读不了中文不重读、`offline` 提示、「没读」标记、错误页的「回到今日」、结束页焦点、暂停确实让声音停下）、`pages/TodayPage.test.tsx`（条目夹具，词全部离开生词库时没有入口）、`api/endpoints.test.ts`（123 的路径）。
+`audio/utter.test.ts`（路线顺序、回退、`blocked`、看门狗、中文选音）、`audio/serverAudio.test.ts`（`serverAudioSpeaks`、`zhOff`）、`listen/player.test.ts`（两种模式的段序列、暂停 / 继续、上一个 / 下一个、选项变更、读不出时跳过并计数、结束）、`pages/ListenPage.test.tsx`（自动开始、控制、听写不显示单词、对答案、空状态、`blocked` 提示）、`AppLayout.test.tsx`（`/listen` 无外壳）、15 个带 `ServerFlags` 夹具的测试文件按需补 `audio_zh`。修订：`audio/serverAudio.test.ts`（`paused` 及其两个判断条件、20 秒看门狗）、`audio/utter.test.ts` / `utter.server.test.ts`（`network` 重试、`offline`、`paused` → `blocked`、挂住的请求不重试）、`listen/player.test.ts`（`offline` 停在当前词、`unread`、`reread: false`、`dispose` 后各入口）、`pages/ListenPage.test.tsx`（中途发现读不了中文不重读、`offline` 提示、「没读」标记、错误页的「回到今日」、结束页焦点、暂停确实让声音停下）、`pages/TodayPage.test.tsx`（条目夹具，词全部离开生词库时没有入口）、`api/endpoints.test.ts`（123 的路径）。修订 2026-11-29（词库来源）：新 `listen/groups.test.ts`（来源的解析；组数、边界、最后一个短组、某个词在第几组；书签的读 / 写 / 清、按账号和集合隔离、读不出来或形状不对的存储、越界的夹紧；集合从哪里进入；一组播放中和播完后书签该记什么）；`pages/ListenPage.test.tsx` 新增一组用例，原有的今日用例一条断言都没有改（只在 mock 里补了新接口，并把假账号的 id 改成可以由用例设置）：`?source=` 缺省 / 非法值是今日、只调 123，今日词汇超过 20 个也不分组，`learning` / `known` 调 133；来源切换在加载、失败、读不出声音、空列表各屏都在；切换用 replace 改地址、保留路由 state、在点击里就让旧列表停下，之后耳机键和键盘都叫不醒它；离开的来源迟到的结果不起作用，回到一个来源时不显示上一次的旧列表；不超过 20 个词没有分组那一行；下拉框的文字和跳组；跟着听一组读完后不用点、隔 900 ms 读出下一组的第一个词，结束页从未进入过 DOM，屏幕常亮没有放手，最后一个词上按「下一个」也一样；暂停着（或停在「点一下开始播放」上）按这个「下一个」——控制条、耳机、键盘——只打开下一组、不出声，再按播放马上读它的第一个词；一组里什么都读不出来时照样接到再下一组；接续的停顿里按暂停；接续的第一条音频被拒 → 「点一下开始播放」开始的是新一组；最后一组之后「全部听完了」「从头再听」「自由复习」；听写每组一张对答案、除最后一组外有「下一组」；「重听本组」；书签写在当前账号名下、由换词来写而不是由打开集合来写（在听写里打开一次不会动跟着听留下的位置，手选一组马上记下它的第一个词）、重新打开后恢复一次（跟着听在那个词，听写在组的第一个词）、回到一组的最后一个词再跨到下一组时台上的词、下拉框、进度和书签都是新一组的且没有词读两遍、别的账号和另一个集合看不到、词没了或集合变短时夹紧、听完整个集合后清掉、不进 `wd.listen`；另一个标签页在对答案页上把模式改成跟着听时不会自己接下去；按进入方式定出口；专辑名；空集合；集合加载失败后的重试。`pages/BankPage.test.tsx`（「磨耳朵」链接只在两个页签上、和「自由复习」在同一个容器里、地址和路由 state、计数为 0 或未完成引导时不显示）、`api/endpoints.test.ts`（133 的路径和参数）、`i18n/zh.test.ts`（新的带参数文案）。
 
 ## 7. 风险与已知限制
 
@@ -195,7 +229,7 @@ export interface ListenPlaylist { batch_id: number | null; local_date: string; i
 - 中文音频预生成（`wd audio-prewarm` / `audio-texts` 的中文文本）与 `cache` 提供方的中文。（修订，2026-11-23：`say` 主机上的预生成已做，`wd audio-prewarm --accent zh-CN`，§5.1；`audio-texts` 的中文文本和 `cache` 提供方的中文仍然没有——Linux 服务器上磨耳朵还是没有服务器读的中文。）
 - 百炼 / 有道的中文语音。
 - 计入学习统计或连续天数；听写的批改与错词回写。
-- 「昨天的词汇」、生词库任意词表的磨耳朵。
+- 「昨天的词汇」、生词库任意词表的磨耳朵。（修订，2026-11-29：生词库的「学习中」「已认识」两个集合已经做了——`/listen?source=learning|known`，接口 133，§4.4。仍然没有：「待学」「已掌握」两个集合、「昨天的词汇」，以及按生词库页面的搜索 / 排序或自己挑的词表来听。）
 - 语速选项、循环播放、睡眠定时。
 - APK 改动（常亮、后台播放、锁屏控件）。
 
@@ -203,3 +237,4 @@ export interface ListenPlaylist { batch_id: number | null; local_date: string; i
 
 - 门禁：`make test`（pytest、契约审计、类型检查、vitest、构建）与 `npm run lint` 全过（这台 Mac 上按惯例排除 `test_deploy_files.py` 和 `test_defaults_without_environment`）。
 - 手工清单写入 `docs/qa-study.md`：电脑浏览器、手机浏览器、平板 APK 各走一遍跟着听和听写；平板上确认中文出声、连播不需要再点、熄屏后的表现记下来。
+- 修订 2026-11-29（词库来源）：门禁同上。真机上还要走的几项——都在 vitest 里验证过；其中接着上次、跟着听跨组、切换来源和 360 px 的折行另在这台 Mac 的无界面 Chrome 里走过一遍（360 px 视口、假接口、静音的音频片段），没有在 iPhone 和平板上走过：从生词库的「磨耳朵」进入「学习中」，切换来源时旧列表立刻没有声音；不止一组的集合里跟着听从一组进到下一组不用再点（手机锁屏时也走一遍，记下表现）；听写每组的对答案页和「下一组」；关掉页面再打开，回到上次那个词并显示「接着上次听到的地方」；家长切换到孩子账号后看不到家长的位置；360 px 宽的手机上生词库那一行两个按钮一起折行。

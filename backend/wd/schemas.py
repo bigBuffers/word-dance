@@ -199,7 +199,7 @@ class ServerFlags(Model):
     needs_setup: bool
     audio: bool
     audio_key: str  # fingerprint of the provider + voice behind GET /media/audio (empty without a provider): the client appends it to clip URLs
-    audio_zh: bool  # GET /media/audio also speaks Chinese (accent zh-CN): the provider is `say` and its Chinese voice is resolved — or not resolved yet, the seconds after a start (wd.audio.speaks_zh) — 磨耳朵 (endpoint 123)
+    audio_zh: bool  # GET /media/audio also speaks Chinese (accent zh-CN): the provider is `say` and its Chinese voice is resolved — or not resolved yet, the seconds after a start (wd.audio.speaks_zh) — 磨耳朵 (endpoints 123 and 133)
     sms_enabled: bool  # WD_SMS_PROVIDER is not off: phone verification codes can be sent (endpoints 80, 85)
     # third-party sign-in (slice 2-A): Settings.<provider>_configured or auth_fake_providers (routers/auth.server_flags)
     wechat_enabled: bool  # the WeChat mini-program bridge is configured (endpoints 112–116) — the login page shows 微信, settings offers 绑定微信
@@ -1796,6 +1796,34 @@ class ListenPlaylist(Model):
     batch_id: int | None
     local_date: str
     items: list[ListenItem]
+
+
+class ListenWord(Model):
+    """One word of a bank playlist (endpoint 133): the word-level fields of ``ListenItem``, made by the same function
+    (``services/listen.listen_word``) — the strings endpoint 123 hands out for the word, which are the ones the clips were made
+    of. Not a base class of ``ListenItem``: that model's field order is the contract's."""
+
+    word_id: int
+    display: str
+    phonetic: str | None
+    spoken_en: str | None
+    meaning_zh: str
+    gloss_zh: str | None
+    sentence_en: str | None
+    sentence_zh: str | None
+
+
+class BankPlaylistQuery(Model):
+    state: BankStudyState
+
+
+class BankPlaylist(Model):
+    """Endpoint 133: every word of the learner's 学习中 or 已认识 set, newest added first (the bank tab's default order), merged words
+    left out, in one answer — ``total`` is ``len(items)``; the page cuts the list into groups."""
+
+    state: BankStudyState
+    total: int
+    items: list[ListenWord]
 
 
 # ------------------------------------------------------------------------------------------------ 布置词汇 (API.md 124–129)

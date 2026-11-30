@@ -4,12 +4,14 @@
 // browsable before onboarding (DESIGN §6.2). `<AppLayout/>` (components/layout, WP7) is the shell of every authenticated page.
 // Slice 1-B: `/children` (the guardian's children page, under the shell, no onboarding guard — the page itself sends non-guardians to
 // /settings) and the guest page `/child-login` (a child's device signs in with the 8-digit code of endpoint 99 → 107).
-// Listen mode: `/listen` (the audio-first player of today's words, endpoint 123) — onboarded like `/study` and bare like it (no shell).
+// Listen mode: `/listen?source=today|learning|known` (the audio-first player of today's words, endpoint 123, or of the bank's
+// learning / known set, endpoint 133; a missing or unknown `source` means today) — onboarded like `/study` and bare like it (no shell).
 // Free review: `/bank/study?state=learning|known` (every word of the learning / known set as study cards, endpoints 130–132) — study,
 // so onboarded and bare like `/study`, unlike the rest of `/bank*`.
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import type { BankStudyState } from '@/api/types';
+import type { ListenSource } from '@/listen/groups';
 import { RequireAdmin, RequireAuth, RequireGuest, RequireNotOnboarded, RequireOnboarded } from '@/auth/AuthContext';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { zh } from '@/i18n/zh';
@@ -50,6 +52,7 @@ export const routePaths = {
   study: '/study',
   studyBatch: (batchId: number) => `/study?batch=${batchId}`,
   listen: '/listen',
+  listenSource: (source: ListenSource) => `/listen?source=${source}`,
   screen: '/screen',
   screenRun: (stage: string) => `/screen/${encodeURIComponent(stage)}`,
   vocab: '/vocab',

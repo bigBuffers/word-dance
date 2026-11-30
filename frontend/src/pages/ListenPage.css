@@ -41,6 +41,33 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* ---------- what is heard: the source switch on every screen, and under it the groups of a bank set ---------- */
+.listen__sources {
+  flex: none;
+  margin-bottom: var(--space-3);
+}
+
+.listen__groups {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.listen__groups select {
+  width: auto;
+  min-height: 38px;
+  padding-block: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.listen__count {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
 .listen__meter {
   flex: none;
   height: 6px;
@@ -214,6 +241,13 @@
 
 .listen__stage .listen__note {
   margin-top: var(--space-3);
+}
+
+/* 「接着上次听到的地方」: said once, quietly — it is no warning */
+.listen__resumed {
+  margin: var(--space-3) 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 
 /* ---------- transport bar: fixed to the bottom of the page (safe-area aware), like the grade bar ---------- */

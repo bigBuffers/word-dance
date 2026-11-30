@@ -496,20 +496,25 @@ def content_deferred_until(conn: sqlite3.Connection, word_id: int, *, now: str |
     return budget.paused_until(conn, now)  # kv.claude.paused_until or the admin's global pause (CLAUDE_INTEGRATION §10)
 
 
+def parse_content(content_json: str, *, word_id: Any, content_id: Any) -> dict[str, Any] | None:
+    """A stored ``word_contents.content_json`` as the ``Content`` object; None (and a warning) when it does not parse, None when
+    it is no object. The reading of :func:`active_content`, for a caller that selected the column in a JOIN of its own
+    (``listen.bank_playlist``) and must see exactly what a card sees."""
+    try:
+        data = json.loads(content_json)
+    except ValueError:
+        log.warning("word %s has unparsable content_json in word_contents %s", word_id, content_id)
+        return None
+    return data if isinstance(data, dict) else None
+
+
 def active_content(conn: sqlite3.Connection, row: Mapping[str, Any]) -> dict[str, Any] | None:
     """The validated ``Content`` object of ``words.active_content_id`` (None when absent or not active)."""
     cid = row.get("active_content_id")
     if cid is None:
         return None
     c = conn.execute("SELECT content_json FROM word_contents WHERE id = ? AND status = 'active'", (int(cid),)).fetchone()
-    if c is None:
-        return None
-    try:
-        data = json.loads(c[0])
-    except ValueError:
-        log.warning("word %s has unparsable content_json in word_contents %s", row.get("id"), cid)
-        return None
-    return data if isinstance(data, dict) else None
+    return None if c is None else parse_content(c[0], word_id=row.get("id"), content_id=cid)
 
 
 def card_image_meta(word_id: int) -> dict[str, Any]:
@@ -906,6 +911,7 @@ __all__ = [
     "my_user_word",
     "normalise_input",
     "normalise_lemma",
+    "parse_content",
     "resolve",
     "short_meaning",
     "stages_of",

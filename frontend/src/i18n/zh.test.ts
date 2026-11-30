@@ -107,5 +107,8 @@ describe('zh.ts', () => {
     expect(zh.study.nextDue.days(3)).toContain('3');
     expect(zh.listen.position(3, 12)).toBe('3 / 12');
     expect(zh.listen.skipped(2)).toContain('2');
+    expect(zh.listen.group(3, 41, 60)).toMatch(/3.*41–60$/); // the group and its words, 1-based
+    expect(zh.listen.answersGroup(3)).toBe(`${zh.listen.answers} · ${zh.listen.group(3, 41, 60).split(' · ')[0]}`);
+    expect(zh.listen.album(zh.bank.tabs.known)).toBe(`${zh.listen.title} · ${zh.bank.tabs.known}`);
   });
 });

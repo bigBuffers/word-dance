@@ -1,9 +1,20 @@
-// ListenPage — today's words by ear (`zh.listen.title`; FRONTEND §5.9; docs/LISTEN_MODE_DESIGN.md §3; API.md 123). `/listen` loads
-// `GET /api/today/playlist` (review / new / extra words in batch order, one row per word) and plays it hands-free through
-// listen/player.ts. `follow` mode reads word → Chinese gloss → example sentence → its translation (switches `optSentence` /
+// ListenPage — today's words, or a set of the bank, by ear (`zh.listen.title`; FRONTEND §5.9; docs/LISTEN_MODE_DESIGN.md §3;
+// API.md 123, 133). `/listen` loads `GET /api/today/playlist` (review / new / extra words in batch order, one row per word) and
+// plays it hands-free through listen/player.ts; `/listen?source=learning|known` loads the whole learning / known set instead
+// (`GET /api/bank/playlist`, newest added first) — the switch under the head (`zh.listen.source`) is on every screen of the page.
+// `follow` mode reads word → Chinese gloss → example sentence → its translation (switches `optSentence` /
 // `optZh`) and shows the word with the segment being read highlighted; `dictation` mode reads only the word (`optRepeat` 1–3
 // readings, `optGap` 3 / 5 / 8 / 12 s of writing time after each), shows the position and never the word, and ends on the
 // answer sheet (`zh.listen.answers`). Nothing is graded and nothing is recorded: the page only reads.
+//
+// A bank set is cut into groups of 20 (listen/groups.ts) and the player holds one group at a time, so the progress, the
+// dictation numbers and the answer sheet are per group. In `follow` mode a finished group opens the next one by itself — the
+// stage stays, no finished screen in between — and plays on when it ended while it played (ended by `next` while paused, the
+// next group opens and waits for play); in `dictation` mode every group ends on its answer sheet with `zh.listen.nextGroup`.
+// The word on stage is the set's bookmark (localStorage['wd.listenPos'], per account and set), written when that word changes
+// — never by opening the set: a set that arrives is entered there, once, with the note `zh.listen.resumed`. Today's list has
+// no groups and no bookmark. The exits lead to where the page was entered from: the bank page's link carries the router state
+// `{ from: 'bank' }`, everything else goes back to today.
 //
 // Playback starts by itself once the playlist is there. Where the browser refuses sound before a tap (iOS Safari) the player
 // parks in `blocked` and the stage offers `zh.listen.tapToStart`; inside the app shell no tap is needed. The voice is audio/utter.ts —
@@ -15,10 +26,10 @@
 // player stops when the page unmounts, not when it is hidden; while it plays the screen is asked to stay on and the headset /
 // lock-screen controls are bound (listen/screenAwake.ts, listen/mediaSession.ts — both no-ops where the browser lacks the API).
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/client';
-import { getListenPlaylist } from '@/api/endpoints';
-import type { ListenItem, ListenPlaylist } from '@/api/types';
+import { getBankPlaylist, getListenPlaylist } from '@/api/endpoints';
+import type { BankStudyState, ListenItem, ListenWord } from '@/api/types';
 import { stopUtter, utter, utterAvailable } from '@/audio/utter';
 import { useAuth } from '@/auth/AuthContext';
 import { Button } from '@/components/ui/Button';
@@ -28,6 +39,7 @@ import { NextIcon, PauseIcon, PlayIcon, PrevIcon } from '@/components/ui/icons';
 import { Segmented } from '@/components/ui/Segmented';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Switch } from '@/components/ui/Switch';
+import { Tabs } from '@/components/ui/Tabs';
 import { SpeakButton } from '@/components/word/SpeakButton';
 import { useApi } from '@/hooks/useApi';
 import { useBottomBarOffset } from '@/hooks/useBottomBarOffset';
@@ -36,8 +48,9 @@ import { useLocalPref } from '@/hooks/useLocalPref';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { DEFAULT_RATE } from '@/hooks/useSpeech';
 import { zh } from '@/i18n/zh';
+import { clearBookmark, groupBounds, groupCount, groupSlice, LISTEN_SOURCES, readBookmark, resumePoint, sourceOf, standingAt, writeBookmark, type ListenSource } from '@/listen/groups';
 import { bindMediaSession, describeMediaSession } from '@/listen/mediaSession';
-import { DEFAULT_OPTIONS, INITIAL_STATE, LISTEN_GAPS, LISTEN_REPEATS, ListenPlayer, sanitizeOptions, timerWait, type ListenMode, type ListenOptions, type ListenState, type SegmentKind } from '@/listen/player';
+import { DEFAULT_OPTIONS, INITIAL_STATE, LISTEN_GAPS, LISTEN_REPEATS, ListenPlayer, sanitizeOptions, timerWait, WORD_PAUSE_MS, type ListenMode, type ListenOptions, type ListenState, type SegmentKind, type SegmentLang } from '@/listen/player';
 import { keepScreenAwake } from '@/listen/screenAwake';
 import { routePaths } from '@/routes';
 import './ListenPage.css';
@@ -47,6 +60,8 @@ export const LISTEN_PREF_KEY = 'wd.listen';
 /** Chinese is read at the voice's own pace; English at the pace of every other pronunciation (design §3.6). */
 const ZH_RATE = 1;
 
+const SOURCE_LABELS: Record<ListenSource, string> = { today: zh.today.title, learning: zh.bank.tabs.learning, known: zh.bank.tabs.known };
+const SOURCE_TABS = LISTEN_SOURCES.map((key) => ({ key, label: SOURCE_LABELS[key] }));
 const SCOPE_OPTIONS: { value: 'all' | 'assigned'; label: string }[] = [
   { value: 'all', label: zh.listen.scopes.all },
   { value: 'assigned', label: zh.listen.scopes.assigned },
@@ -57,6 +72,24 @@ const MODE_OPTIONS: { value: ListenMode; label: string }[] = [
 ];
 const REPEAT_OPTIONS = LISTEN_REPEATS.map((n) => ({ value: String(n), label: zh.listen.repeats(n) }));
 const GAP_OPTIONS = LISTEN_GAPS.map((n) => ({ value: String(n), label: zh.listen.gaps(n) }));
+
+/** What one request brought, with the source it was asked for: the answer of another source is nobody's list. */
+interface Loaded {
+  source: ListenSource;
+  items: ListenItem[];
+}
+
+/** Which group of which list is open, and — until the word on stage is another one — the place in the set a list that arrived was entered at. */
+interface Opened {
+  list: readonly ListenItem[];
+  group: number;
+  arrivedAt: number | null;
+}
+
+/** A bank word as the `ListenItem` the player takes: the item-level fields are synthetic (never assigned, so no scope switch). */
+function toItem(word: ListenWord): ListenItem {
+  return { ...word, item_id: word.word_id, kind: 'review', done: false, assigned: false };
+}
 
 /** Chinese nothing here can read is left out of the chain instead of being tried — and counted as unspoken — word after word. */
 function readable(options: ListenOptions, zhAvailable: boolean): ListenOptions {
@@ -71,18 +104,50 @@ function line(base: string, segment: SegmentKind | null, kind: SegmentKind) {
 
 export default function ListenPage() {
   usePageTitle(zh.listen.title);
-  const { settings } = useAuth();
+  const { settings, user } = useAuth();
+  const userId = user?.id ?? null;
   const accent = settings?.accent ?? 'en-US';
   const repeatLabel = useId();
   const gapLabel = useId();
   const barRef = useBottomBarOffset<HTMLDivElement>();
 
-  const { data, error, loading, reload } = useApi<ListenPlaylist>((signal) => getListenPlaylist(signal), []);
+  const location = useLocation();
+  const [params, setParams] = useSearchParams();
+  const source = sourceOf(params.get('source'));
+  const bank: BankStudyState | null = source === 'today' ? null : source;
+  // entered from the bank page (router state) → every exit leads back there, whatever is being heard; else to the today page
+  const fromBank = (location.state as { from?: unknown } | null)?.from === 'bank';
+  const exitTo = fromBank ? routePaths.bank : routePaths.today;
+  const exitLabel = fromBank ? zh.bank.study.backToBank : zh.common.backToToday;
+  // the cards of what was heard: the daily study, or the free review of the set
+  const studyTo = bank ? routePaths.bankStudy(bank) : routePaths.study;
+  const studyLabel = bank ? zh.bank.study.title : zh.listen.goStudy;
+
+  // one request per visit of a source. Nothing of the source that was left is kept (`keepPreviousData: false`, and the tag
+  // covers the render before that takes effect): its list must not stay on stage while the next one loads
+  const { data, error, reload } = useApi<Loaded>(
+    async (signal) => (source === 'today' ? { source, items: (await getListenPlaylist(signal)).items } : { source, items: (await getBankPlaylist(source, signal)).items.map(toItem) }),
+    [source],
+    { keepPreviousData: false },
+  );
+  const loaded = data !== null && data.source === source ? data : null;
   // assignments (API.md 124–129): when only some of today's words were assigned the listener may narrow the playlist to them
   const [scope, setScope] = useState<'all' | 'assigned'>('all');
-  const everything = data?.items ?? null;
+  const everything = loaded?.items ?? null;
   const mixed = !!everything && everything.some((it) => it.assigned) && everything.some((it) => !it.assigned);
-  const items: ListenItem[] | null = useMemo(() => (everything && mixed && scope === 'assigned' ? everything.filter((it) => it.assigned) : everything), [everything, mixed, scope]);
+  // the whole list the page plays from: today's (narrowed by the scope) or a bank set
+  const list: ListenItem[] | null = useMemo(() => (everything && mixed && scope === 'assigned' ? everything.filter((it) => it.assigned) : everything), [everything, mixed, scope]);
+
+  // a bank set is cut into groups and the player holds one of them; today's list is one piece however long it is. A bank set
+  // is on stage only once the effect below has opened it — at its bookmark, not at its first word for a moment
+  const [opened, setOpened] = useState<Opened | null>(null);
+  const open = opened !== null && opened.list === list ? opened : null;
+  const isOpen = open !== null;
+  const group = open?.group ?? 0;
+  const groups = bank && list ? groupCount(list.length) : 1;
+  const grouped = groups > 1;
+  const more = grouped && group < groups - 1;
+  const items: ListenItem[] | null = useMemo(() => (!list || !bank ? list : isOpen ? groupSlice(list, group) : null), [list, bank, isOpen, group]);
   const total = items?.length ?? 0;
 
   const [stored, setStored] = useLocalPref<unknown>(LISTEN_PREF_KEY, DEFAULT_OPTIONS);
@@ -95,6 +160,10 @@ export default function ListenPage() {
   const effective = useMemo(() => readable(options, zhAvailable), [options, zhAvailable]);
 
   const [state, setState] = useState<ListenState>(INITIAL_STATE);
+  // whether the player was playing before it finished: a group that ends while it plays runs on into the next one; a group the
+  // listener ends with `next` on its last word while it does not play (paused, parked, not started) only gives way to the next
+  // one, which then waits for play
+  const [flowing, setFlowing] = useState(false);
   const playerRef = useRef<ListenPlayer | null>(null);
   // The player hears of a change in the same batch as the stored options, so one render shows both: a mode switch on a finished
   // screen never paints the other mode's finished screen (the answer sheet of a dictation that never ran) in between.
@@ -111,13 +180,38 @@ export default function ListenPage() {
     effectiveRef.current = effective;
   });
 
-  // ---- the player lives as long as the page; leaving the page stops the voice ----------------------
+  // ---- the player lives as long as the page; leaving the page stops the voice. `leadIn` is 0 but for the moment `follow`
+  //      plays on from one group of a bank set into the next: the new group's first clip then waits the pause two words of one
+  //      group have between them — inside `utter`, so the player is playing meanwhile and pause / previous / next act as ever ----
+  const leadIn = useRef(0);
   useEffect(() => {
+    const speak = (text: string, lang: SegmentLang) => (lang === 'zh' ? utter(text, 'zh-CN', ZH_RATE) : utter(text, accentRef.current, DEFAULT_RATE));
+    let endLeadIn: (() => void) | null = null;
     const player = new ListenPlayer({
-      utter: (text, lang) => (lang === 'zh' ? utter(text, 'zh-CN', ZH_RATE) : utter(text, accentRef.current, DEFAULT_RATE)),
-      stop: stopUtter,
+      utter: (text, lang) => {
+        const ms = leadIn.current;
+        if (ms === 0) return speak(text, lang);
+        return new Promise((resolve) => {
+          const timer = setTimeout(() => {
+            endLeadIn = null;
+            resolve(speak(text, lang));
+          }, ms);
+          endLeadIn = () => {
+            clearTimeout(timer);
+            resolve('ended'); // cut short like a clip: the chain that waited is no longer the player's
+          };
+        });
+      },
+      stop: () => {
+        endLeadIn?.();
+        endLeadIn = null;
+        stopUtter();
+      },
       wait: timerWait,
-      onChange: setState,
+      onChange: (next) => {
+        if (next.status !== 'finished') setFlowing(next.status === 'playing');
+        setState(next);
+      },
     });
     playerRef.current = player;
     return () => {
@@ -126,13 +220,37 @@ export default function ListenPage() {
     };
   }, []);
 
-  // ---- a playlist arrived: load it and start by itself (a browser that wants a tap first answers `blocked`) ----
+  // ---- another source: what was playing is silent at once (`onSource`) and its list is gone from the player — it must not go
+  //      on sounding while the next one loads, and nothing (a headset key) may start it again ----
+  const sourceWas = useRef(source);
   useEffect(() => {
+    if (sourceWas.current === source) return;
+    sourceWas.current = source;
+    playerRef.current?.load([], effectiveRef.current);
+  }, [source]);
+
+  /**
+   * Opens group `g` of the list `of` at its word `offset` and starts it there — unless `play` is false (a browser that wants a
+   * tap first answers `blocked`). `arrivedAt`: the set has just arrived, and this is the place in it that is.
+   */
+  const enter = (of: readonly ListenItem[], g: number, { arrivedAt = null, offset = 0, play = true }: { arrivedAt?: number | null; offset?: number; play?: boolean } = {}) => {
     const player = playerRef.current;
-    if (!player || !items) return;
-    player.load(items, effectiveRef.current);
-    if (utterAvailable(accentRef.current)) player.play();
-  }, [items]);
+    if (!player) return;
+    setOpened({ list: of, group: g, arrivedAt });
+    player.load(bank ? groupSlice(of, g) : of, effectiveRef.current);
+    player.seek(offset);
+    if (play && utterAvailable(accentRef.current)) player.play();
+  };
+
+  // ---- a list arrived: load it and start by itself — a bank set where its bookmark says (`follow` at the word, `dictation` at
+  //      the first word of its group), read this once: `list` belongs to one source and one account, and a group the listener
+  //      picks later is not a new list. The place a set is entered at (its first word without a bookmark) goes along as
+  //      `arrivedAt`: opening a set does not rewrite its bookmark ----
+  useEffect(() => {
+    if (!list) return;
+    const point = bank !== null && userId !== null ? resumePoint(readBookmark(userId, bank), list, effectiveRef.current.mode === 'follow') : null;
+    enter(list, point?.group ?? 0, { arrivedAt: point ? (point.index ?? 0) : null, offset: point?.offset ?? 0 });
+  }, [list]);
 
   // ---- options that changed without a tap here. Another tab's change re-reads the current word when it alters what is read.
   //      Chinese that turned out to be unreadable mid-chain (the shell's plugin refused it, a server clip failed) is not the
@@ -144,23 +262,65 @@ export default function ListenPage() {
     playerRef.current?.setOptions(effective, { reread: !lostZh });
   }, [effective, zhAvailable]);
 
-  const playing = state.status === 'playing';
   const finished = state.status === 'finished';
   const current = items?.[state.index] ?? null;
   const dictation = options.mode === 'dictation';
+  // `follow` flows on: a finished group with another one behind it is not an end — the stage and the transport stay as they
+  // are for the render in which the effect below opens the next group: still playing when the group ended while it played,
+  // still silent when the listener ended it with `next` while it did not
+  const continuing = finished && !dictation && more;
+  const ended = finished && !continuing;
+  const playing = state.status === 'playing' || (continuing && flowing);
   const position = total === 0 ? 0 : finished ? total : state.index + 1;
   const ready = total > 0 && canSpeak;
   useEffect(() => {
     answersRef.current = finished && dictation;
   });
+  useEffect(() => {
+    // the player is asked too: options another tab switched to `follow` on an answer sheet took it back to the group's first
+    // word in this very commit (the effect above), and that is where it stays. `group` is a dependency for the group that has
+    // nothing to read at all: it is finished the moment it is opened, and the page goes on from it as from any other
+    if (!continuing || !list || playerRef.current?.getState().status !== 'finished') return;
+    if (!flowing) {
+      // `next` on the last word while nothing played only moves, as inside a group: the next group's first word, no pause, no sound
+      enter(list, group + 1, { play: false });
+      return;
+    }
+    leadIn.current = WORD_PAUSE_MS; // read by the first `utter` of the new chain, which `play()` calls before `enter` returns
+    enter(list, group + 1);
+    leadIn.current = 0;
+  }, [continuing, group]);
+
+  // ---- the bookmark of a bank set (listen/groups.ts; this device, this account) follows the word on stage: past the end of a
+  //      group it is the next group's first word, past the end of the set it is gone. The place a set was entered at when it
+  //      arrived is not written — nothing was read yet, and `dictation` enters the group of the bookmarked word at its first
+  //      word: the mode is every source's, so opening the set would move a `follow` listener back by up to 19 words. The
+  //      bookmark is written from the first change of the word on (or the end of the group) ----
+  const here = bank !== null && isOpen && list !== null && total > 0 ? standingAt(group, state.index, finished, list.length) : undefined;
+  const arrivedAt = open?.arrivedAt ?? null;
+  const untouched = arrivedAt !== null && arrivedAt === here;
+  useEffect(() => {
+    if (bank === null || userId === null || list === null || here === undefined || untouched) return;
+    const word = here === null ? undefined : list[here];
+    if (here === null) clearBookmark(userId, bank);
+    else if (word) writeBookmark(userId, bank, { word_id: word.word_id, index: here });
+  }, [bank, userId, list, here, untouched]);
+  // the note about the bookmark stands by the word the listener came back to — the set's very first word is not a return and
+  // gets none — and goes for good when the word changes. Only the flag is cleared, on whatever is open by then: the word may
+  // have changed because it was the last of its group, and the effect that goes on from a finished group has opened the next
+  // one in this very commit — writing back the group of this render would undo that
+  const resumed = untouched && arrivedAt > 0;
+  useEffect(() => {
+    if (arrivedAt !== null && !untouched) setOpened((was) => (was !== null && was.arrivedAt !== null ? { ...was, arrivedAt: null } : was));
+  }, [arrivedAt, untouched]);
 
   // ---- the finished screens replace the transport bar: a keyboard focus that sat on it falls to <body>, and the screen's
   //      heading takes it — announced, and Tab goes on from there. A focus that is still on a control (the options) stays ----
   const sheetTitleRef = useRef<HTMLHeadingElement>(null);
   const finishedTitleRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    if (finished && document.activeElement === document.body) (sheetTitleRef.current ?? finishedTitleRef.current)?.focus();
-  }, [finished]);
+    if (ended && document.activeElement === document.body) (sheetTitleRef.current ?? finishedTitleRef.current)?.focus();
+  }, [ended]);
 
   // ---- screen on while playing; re-requested by the helper when the page returns to the foreground --
   useEffect(() => {
@@ -182,9 +342,10 @@ export default function ListenPage() {
     [],
   );
   const nowPlaying = !ready || !current ? null : dictation ? zh.listen.dictationIndex(state.index + 1) : current.display;
+  const album = bank ? zh.listen.album(zh.bank.tabs[bank]) : zh.listen.title;
   useEffect(() => {
-    describeMediaSession(nowPlaying === null ? null : { title: nowPlaying, album: zh.listen.title, playing });
-  }, [nowPlaying, playing]);
+    describeMediaSession(nowPlaying === null ? null : { title: nowPlaying, album, playing });
+  }, [nowPlaying, album, playing]);
 
   // ---- keyboard (design §3.5): Space play / pause, ← / → previous / next; off on the finished screens ----
   useKeyboard(
@@ -196,29 +357,33 @@ export default function ListenPage() {
     { enabled: ready && !finished },
   );
 
+  // ---- the source switch: the URL holds the choice (replaced, not pushed; the router state — where the page was entered
+  //      from — is kept). What is playing stops inside the tap; the effect above then takes its list off the player ----
+  const onSource = (next: ListenSource) => {
+    if (next === source) return;
+    playerRef.current?.pause();
+    const query = new URLSearchParams(params);
+    query.set('source', next);
+    setParams(query, { replace: true, state: location.state });
+  };
+
   // ---- render ----------------------------------------------------------------------------------------
+  // the route is bare (no nav): every screen carries the head with its exit, and under it the source switch — a source
+  // without words, or one that does not load, is never a dead end
   const head = (
-    <header className="listen__head">
-      <Link to={routePaths.today} className="listen__exit">
-        {zh.common.backToToday}
-      </Link>
-      <h1 className="listen__title">{zh.listen.title}</h1>
-      <span className="listen__progress muted">{total > 0 ? zh.listen.position(position, total) : null}</span>
-    </header>
+    <>
+      <header className="listen__head">
+        <Link to={exitTo} className="listen__exit">
+          {exitLabel}
+        </Link>
+        <h1 className="listen__title">{zh.listen.title}</h1>
+        <span className="listen__progress muted">{total > 0 ? zh.listen.position(position, total) : null}</span>
+      </header>
+      <Tabs fill className="listen__sources" aria-label={zh.listen.source} items={SOURCE_TABS} value={source} onChange={onSource} />
+    </>
   );
 
-  if (loading && !data) {
-    return (
-      <section className="page listen" aria-busy="true">
-        <Skeleton height={28} width="40%" />
-        <Skeleton height={160} className="listen__skeleton" />
-        <Skeleton lines={3} />
-      </section>
-    );
-  }
-
-  if (error && !data) {
-    // the route is bare (no nav): the head's exit is the way out while the retry keeps failing
+  if (!loaded && error) {
     return (
       <section className="page listen">
         {head}
@@ -227,11 +392,22 @@ export default function ListenPage() {
     );
   }
 
-  if (!items || total === 0) {
+  if (!items) {
+    // loading — or a bank set that has arrived and is opened at its bookmark by the effect that follows this render
+    return (
+      <section className="page listen" aria-busy="true">
+        {head}
+        <Skeleton height={160} className="listen__skeleton" />
+        <Skeleton lines={3} />
+      </section>
+    );
+  }
+
+  if (total === 0) {
     return (
       <section className="page listen">
         {head}
-        <EmptyState title={zh.listen.empty} action={{ label: zh.common.backToToday, to: routePaths.today }} />
+        <EmptyState title={bank ? zh.bank.study.empty[bank] : zh.listen.empty} action={{ label: exitLabel, to: exitTo }} />
       </section>
     );
   }
@@ -240,7 +416,7 @@ export default function ListenPage() {
     return (
       <section className="page listen">
         {head}
-        <EmptyState title={zh.listen.noVoice} action={{ label: zh.listen.goStudy, to: routePaths.study }} />
+        <EmptyState title={zh.listen.noVoice} action={{ label: studyLabel, to: studyTo }} />
       </section>
     );
   }
@@ -254,6 +430,22 @@ export default function ListenPage() {
   return (
     <section className="page listen">
       {head}
+      {grouped && list && (
+        // the groups of a bank set: the select names the one on stage and jumps to any other, which then plays from its first word
+        <div className="listen__groups">
+          <select aria-label={zh.listen.groupPick} value={group} onChange={(e) => enter(list, Number(e.target.value))}>
+            {Array.from({ length: groups }, (_, g) => {
+              const { start, end } = groupBounds(g, list.length);
+              return (
+                <option key={g} value={g}>
+                  {zh.listen.group(g + 1, start + 1, end)}
+                </option>
+              );
+            })}
+          </select>
+          <span className="listen__count">{zh.bank.counts(list.length)}</span>
+        </div>
+      )}
       <div className="listen__meter" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={position} aria-label={zh.listen.title}>
         <span className="listen__meter-fill" style={{ width: `${(position / total) * 100}%` }} />
       </div>
@@ -301,13 +493,13 @@ export default function ListenPage() {
         )}
       </div>
 
-      {finished && dictation ? (
+      {ended && dictation ? (
         // the answer sheet: only now are the words shown — a word that was never read through (nothing could read it, the learner
         // skipped it) carries a tag, so the paper can be checked against the right row; the speaker is the ordinary SpeakButton
-        // (the device's voice first, as everywhere else)
+        // (the device's voice first, as everywhere else). In a bank set it is the sheet of the group, numbered as on the paper
         <div className="listen__answers">
           <h2 className="listen__answers-title" tabIndex={-1} ref={sheetTitleRef}>
-            {zh.listen.answers}
+            {grouped ? zh.listen.answersGroup(group + 1) : zh.listen.answers}
           </h2>
           {skipped}
           <ol className="listen__answer-list">
@@ -326,26 +518,38 @@ export default function ListenPage() {
             ))}
           </ol>
           <div className="listen__actions">
-            <Button variant="primary" size="lg" onClick={() => playerRef.current?.restart()}>
+            {more && (
+              <Button variant="primary" size="lg" onClick={() => list && enter(list, group + 1)}>
+                {zh.listen.nextGroup}
+              </Button>
+            )}
+            <Button variant={more ? 'secondary' : 'primary'} size="lg" onClick={() => playerRef.current?.restart()}>
               {zh.listen.dictateAgain}
             </Button>
-            <Link className="btn btn--secondary btn--lg" to={routePaths.today}>
-              <span className="btn__label">{zh.common.backToToday}</span>
+            <Link className="btn btn--secondary btn--lg" to={exitTo}>
+              <span className="btn__label">{exitLabel}</span>
             </Link>
           </div>
         </div>
-      ) : finished ? (
+      ) : ended ? (
+        // `follow` at its end — of the list, or of the last group of a set (a group with another behind it never gets here)
         <div className="listen__finished">
           <p className="listen__finished-title" role="status" tabIndex={-1} ref={finishedTitleRef}>
-            {zh.listen.finished}
+            {grouped ? zh.listen.finishedAll : zh.listen.finished}
           </p>
           {skipped}
           <div className="listen__actions">
-            <Button variant="primary" size="lg" onClick={() => playerRef.current?.restart()}>
-              {zh.listen.again}
-            </Button>
-            <Link className="btn btn--secondary btn--lg" to={routePaths.study}>
-              <span className="btn__label">{zh.listen.goStudy}</span>
+            {grouped ? (
+              <Button variant="primary" size="lg" onClick={() => list && enter(list, 0)}>
+                {zh.listen.fromStart}
+              </Button>
+            ) : (
+              <Button variant="primary" size="lg" onClick={() => playerRef.current?.restart()}>
+                {zh.listen.again}
+              </Button>
+            )}
+            <Link className="btn btn--secondary btn--lg" to={studyTo}>
+              <span className="btn__label">{studyLabel}</span>
             </Link>
           </div>
         </div>
@@ -396,12 +600,17 @@ export default function ListenPage() {
                 {zh.listen.offline}
               </p>
             )}
+            {resumed && (
+              <p className="listen__resumed" role="status">
+                {zh.listen.resumed}
+              </p>
+            )}
             {skipped}
           </div>
 
           <div className="listen-bar" ref={barRef}>
             <Button variant="ghost" size="sm" className="listen-bar__restart" onClick={() => playerRef.current?.restart()}>
-              {zh.listen.restart}
+              {grouped ? zh.listen.restartGroup : zh.listen.restart}
             </Button>
             <div className="listen-bar__transport">
               <Button variant="secondary" iconOnly size="lg" aria-label={zh.listen.prev} title={zh.listen.prev} onClick={() => playerRef.current?.prev()}>

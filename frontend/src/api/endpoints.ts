@@ -1,4 +1,4 @@
-// word-Dance typed endpoint wrappers — exactly one function per API.md §2 catalogue entry (1–132; 76 `GET /media/audio`
+// word-Dance typed endpoint wrappers — exactly one function per API.md §2 catalogue entry (1–133; 76 `GET /media/audio`
 // builds its URLs in audio/serverAudio.ts and has no wrapper; 114 is the `<img src>` of `WechatTicket.qr_url`; the redirect
 // endpoints 118–122 are plain `<a href>` navigations — `oauthStartUrl` builds 118 / 120 —, so they have no wrapper either and
 // are listed under `// #N —` comments to keep the numbering visible). FROZEN CONTRACT (TASKS P0 step 8). Each wrapper is preceded
@@ -22,6 +22,7 @@ import type {
   AgeBand,
   AiCall,
   AiProvider,
+  BankPlaylist,
   BankResponse,
   BankStudyCards,
   BankStudyDeck,
@@ -927,3 +928,7 @@ export const getBankStudyDeck = (state: BankStudyState, signal?: AbortSignal) =>
 export const getBankStudyCards = (ids: readonly number[], signal?: AbortSignal) => api.get<BankStudyCards>('/api/bank/study/cards', { ids: ids.join(',') }, signal);
 // #132 POST /api/bank/study/{word_id}/grade
 export const gradeBankStudy = (wordId: number, body: BankStudyGradeBody) => api.post<BankStudyGrade>(`/api/bank/study/${seg(wordId)}/grade`, body);
+
+// 磨耳朵 over a bank set (API.md 133): the whole set in one answer — `state` is the only query parameter the server takes
+// #133 GET /api/bank/playlist
+export const getBankPlaylist = (state: BankStudyState, signal?: AbortSignal) => api.get<BankPlaylist>('/api/bank/playlist', { state }, signal);
