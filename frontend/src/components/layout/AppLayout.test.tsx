@@ -1,13 +1,13 @@
-// Shell: TopNav + TabBar with the counters badge and the today dot (FRONTEND 2/4), bare on /study and /listen; slice 1-B: the SwitchBar while
+// Shell: TopNav + TabBar with the counters badge and the today dot (FRONTEND 2/4; `invalidateTodayBadge` makes the next route change check it again), bare on /study, /listen and /bank/study; slice 1-B: the SwitchBar while
 // `session.guardian` is set (switch back → GateDialog → endpoint 105 → applyAuth → /children) and no password note for a child.
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MeResponse } from '@/api/endpoints';
 import type { SessionInfo, TodayResponse } from '@/api/types';
 import { AuthProvider } from '@/auth/AuthContext';
 import { zh } from '@/i18n/zh';
-import { AppLayout, PASSWORD_BANNER_PREF, hasUngradedItems, resetTodayBadge, setTodayUngraded, useTodayUngraded } from './AppLayout';
+import { AppLayout, PASSWORD_BANNER_PREF, hasUngradedItems, invalidateTodayBadge, resetTodayBadge, setTodayUngraded, useTodayUngraded } from './AppLayout';
 
 const ISO = '2026-10-14T00:00:00Z';
 
@@ -89,6 +89,8 @@ function renderShell(path: string) {
             <Route path="/today" element={<div>today-page</div>} />
             <Route path="/study" element={<div>study-page</div>} />
             <Route path="/listen" element={<div>listen-page</div>} />
+            <Route path="/bank" element={<div>bank-page</div>} />
+            <Route path="/bank/study" element={<div>bank-study-page</div>} />
             <Route path="/admin" element={<div>admin-page</div>} />
             <Route path="/children" element={<div>children-page</div>} />
           </Route>
@@ -150,6 +152,24 @@ describe('AppLayout', () => {
     expect(document.documentElement.style.getPropertyValue('--tabbar-h')).toBe('');
   });
 
+  it('hides the shell on /bank/study as well — whatever its query — while /bank itself keeps it', async () => {
+    mockFetch({ '/api/auth/me': () => json(200, me({ has_password: false }, undefined, { guardian: { id: 9, display_name: 'Parent' }, gate_until: null })), '/api/today': () => json(200, today(3, 10)) });
+    const bare = renderShell('/bank/study?state=known');
+    expect(await screen.findByText('bank-study-page')).toBeTruthy();
+    expect(document.querySelector('nav')).toBeNull();
+    expect(document.querySelector('.app-shell--bare')).not.toBeNull();
+    expect(screen.queryByText(zh.auth.passwordBanner)).toBeNull();
+    expect(screen.queryByText(zh.children.switchBack)).toBeNull();
+    expect(document.documentElement.style.getPropertyValue('--tabbar-h')).toBe('');
+    bare.unmount();
+
+    renderShell('/bank');
+    expect(await screen.findByText('bank-page')).toBeTruthy();
+    expect(document.querySelector('nav')).not.toBeNull();
+    expect(document.querySelector('.app-shell--bare')).toBeNull();
+    expect(screen.getAllByText(zh.nav.bank)).toHaveLength(2);
+  });
+
   it('asks a learner without a password to set one (dismissible), never an admin or an account with a password', async () => {
     mockFetch({ '/api/auth/me': () => json(200, me({ has_password: false })), '/api/today': () => json(200, today(10, 10)) });
     const first = renderShell('/today');
@@ -202,6 +222,44 @@ describe('AppLayout', () => {
     expect(JSON.parse(String(back?.[1]?.body))).toEqual({ pin: '274913' });
     expect(fetchMock.mock.calls.filter(([u]) => String(u) === '/api/auth/logout')).toHaveLength(0); // applyAuth, never logout()
     await waitFor(() => expect(screen.queryByText(zh.children.switchBar('Tao', 'Mom'))).toBeNull());
+  });
+
+  it('invalidateTodayBadge only forgets the last check: the dot stays, and the next route change asks /api/today again', async () => {
+    let payload = today(3, 10);
+    const fetchMock = mockFetch({ '/api/auth/me': () => json(200, me()), '/api/today': () => json(200, payload) });
+    const checks = () => fetchMock.mock.calls.filter(([u]) => String(u).split('?')[0] === '/api/today').length;
+    render(
+      <MemoryRouter initialEntries={['/bank']}>
+        <AuthProvider>
+          <Routes>
+            <Route element={<AppLayout />}>
+              <Route path="/bank" element={<Link to="/bank/study">to-study</Link>} />
+              <Route path="/bank/study" element={<Link to="/bank">to-bank</Link>} />
+            </Route>
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(document.querySelectorAll('.tabbar__dot')).toHaveLength(2));
+    expect(checks()).toBe(1);
+
+    // the free review of the bank completes today's list; within the minute a route change does not ask again
+    payload = today(10, 10);
+    fireEvent.click(await screen.findByText('to-study'));
+    fireEvent.click(await screen.findByText('to-bank'));
+    await screen.findByText('to-study');
+    expect(checks()).toBe(1);
+    expect(document.querySelectorAll('.tabbar__dot')).toHaveLength(2); // stale
+
+    act(() => invalidateTodayBadge());
+    expect(checks()).toBe(1); // nothing is fetched by it
+    expect(document.querySelectorAll('.tabbar__dot')).toHaveLength(2); // and the dot is not switched off by it
+    fireEvent.click(screen.getByText('to-study'));
+    await waitFor(() => expect(checks()).toBe(2)); // the next route change asks
+    fireEvent.click(await screen.findByText('to-bank'));
+    await screen.findByText('to-study');
+    await waitFor(() => expect(document.querySelectorAll('.tabbar__dot')).toHaveLength(0));
+    expect(checks()).toBe(2);
   });
 
   it('exposes the today badge store to pages', () => {

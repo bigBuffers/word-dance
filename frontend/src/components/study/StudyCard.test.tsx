@@ -4,6 +4,7 @@
 // outside every list keeps its dashed outside-the-lists chip even without a phonetic. Memory cards (docs/MEMORY_CARDS_DESIGN.md
 // §3.6–3.7): the mnemonic section shows the picture's hook + caveat while the picture is shown (else the content's mnemonic),
 // `imageWord` off asks for the picture without its word layer, and such a picture never offers refresh-image.
+// The free review of the bank (FRONTEND §5.10): `canMaster={false}` / `showSrs={false}` for a card of the known set; omitted → the daily card.
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -223,6 +224,41 @@ describe('StudyCard', () => {
     const chips = stageChips();
     expect(chips.map((li) => li.textContent)).toEqual([zh.stages.outside]);
     expect(chips[0]?.classList.contains('chip--outside')).toBe(true);
+  });
+
+  it('`canMaster={false}` leaves the mastered button out, `showSrs={false}` the SRS line and the next-due line; omitted, the card is the daily one', () => {
+    const srsLine = () => screen.queryByText(zh.study.srsNew, { exact: false });
+    const nextLine = () => screen.queryByText(new RegExp(`^${zh.study.nextLabel}`));
+    const daily = renderCard({ revealed: true });
+    expect(queryButton(zh.study.master)).not.toBeNull();
+    expect(srsLine()).not.toBeNull();
+    expect(nextLine()).not.toBeNull();
+    daily.unmount();
+
+    // a card of the known set: nothing to master, no review schedule — the grade buttons keep their previews, skip stays
+    const known = renderCard({ revealed: true, canMaster: false, showSrs: false, preview: { ...preview, again: 'TO-LEARNING', good: 'STAYS-KNOWN' } });
+    expect(queryButton(zh.study.master)).toBeNull();
+    expect(srsLine()).toBeNull();
+    expect(nextLine()).toBeNull();
+    expect(button(zh.study.again).textContent).toContain('TO-LEARNING');
+    expect(button(zh.study.good).textContent).toContain('STAYS-KNOWN');
+    fireEvent.click(button(zh.study.hard));
+    fireEvent.click(screen.getAllByRole('button', { name: new RegExp(`^${zh.study.skip}`) })[1]!); // the grade bar's skip
+    expect(known.onGrade.mock.calls.map((c) => c[0])).toEqual(['hard']);
+    expect(known.onSkip).toHaveBeenCalledTimes(1);
+    expect(known.onMaster).not.toHaveBeenCalled();
+    known.unmount();
+
+    // the two props are independent
+    const noMaster = renderCard({ revealed: true, canMaster: false });
+    expect(queryButton(zh.study.master)).toBeNull();
+    expect(srsLine()).not.toBeNull();
+    expect(nextLine()).not.toBeNull();
+    noMaster.unmount();
+    renderCard({ revealed: true, showSrs: false });
+    expect(queryButton(zh.study.master)).not.toBeNull();
+    expect(srsLine()).toBeNull();
+    expect(nextLine()).toBeNull();
   });
 
   it('exposes contentMode / resultLabel helpers', () => {

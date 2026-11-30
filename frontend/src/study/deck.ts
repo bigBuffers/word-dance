@@ -1,0 +1,332 @@
+// study/deck.ts — pure session logic of 自由复习 (`/bank/study`, FRONTEND §5.10, API.md 130–132, DESIGN §6.7).
+//
+// The daily study's `queueReducer` is not reused: it re-queues a card of the 10-minute step behind the whole order, which
+// in a deck of a thousand cards means never. Here a parked card is kept apart from the order and comes back when its time
+// has come. Only `newClientEventId` / `backoffMs` are shared with study/queue.ts.
+//
+// Model
+// * `current` is the card on screen (or null: waiting, settling, or done) and `queue` the ids still to be shown, in order.
+//   The current card only leaves through an action (`submit`, `skip`, `drop`, or another card put in front of it) — a parked
+//   card whose time comes never replaces it, it is the NEXT card.
+// * `submit` takes the card off the screen at once and parks it *provisionally* (`at: null`): it is neither shown nor
+//   finished until the server answers. `confirm` is that answer: `requeueAt === null` → finished; set → parked until then
+//   (the 10-minute step). A provisional card is never released by `reviewNow` — its grade may still be on its way, and a
+//   second grade could overtake it.
+// * `events` are the grades the server has not answered yet: in flight, waiting for a retry (`fail`), or `held` back behind
+//   the undo toast of a 已认识 card graded 不熟悉 / 模糊 (irreversible on the server, so it is sent 5 s late — `release`).
+//   `cancel` forgets an event and puts its card back in front at once: a grade that was never recorded. One that may have
+//   been (`maybeRecorded`: an attempt failed, perhaps only its answer was lost) is taken back with `withdraw` instead: the
+//   event is forgotten — never retried — but its card stays provisionally parked, off screen, while the page asks the server
+//   to take the grade back; only `restore` puts it in front. A card that could be graded during that round trip would race it.
+// * Next card (`advance`): the earliest parked card whose time has come, else the head of `queue`; neither → `current` stays
+//   null and the page shows the waiting screen (timed parks), a busy placeholder (unconfirmed grades, a withdrawn card) or
+//   the end screen.
+// * Progress: `N = total − dropped`, `i = min(N, base + finished + 1)`; `base` = the words of the deck done for today before
+//   this session (graded today and out of the 10-minute step), `finished` = the cards the server answered with
+//   `requeue_at === null`.
+// No clock is stored: every action that may pick the next card carries `now`, so the reducer stays pure.
+import type { BankStudyDeck, Grade } from '@/api/types';
+import { backoffMs } from './queue';
+
+/** What endpoint 132 takes (`skip` is the client's alone). */
+export type DeckGrade = Exclude<Grade, 'skip'>;
+
+/** Fewer loaded cards than this ahead of the current one → the next page of cards is fetched. */
+export const PREFETCH_AHEAD = 10;
+/** Ids per call of endpoint 131 (the server takes at most 30). */
+export const PREFETCH_PAGE = 20;
+
+export interface DeckEvent {
+  client_event_id: string;
+  word_id: number;
+  grade: DeckGrade;
+  elapsed_ms: number | null;
+  created_at: string;
+  /** Failed delivery attempts so far. */
+  attempts: number;
+  /** Earliest instant for the next delivery attempt. */
+  next_attempt_at: string;
+  /** Held back behind the undo toast (a 已认识 card graded 不熟悉 / 模糊): never sent before `release`. */
+  held: boolean;
+  /** The one resend after `item_already_graded` (another tab graded today's item); a second such answer is an error. */
+  resent: boolean;
+}
+
+export interface ParkedCard {
+  id: number;
+  /** UTC ISO instant the card may be shown again; null while its grade is unconfirmed or withdrawn (provisional). */
+  at: string | null;
+}
+
+export interface DeckSession {
+  current: number | null;
+  queue: number[];
+  parked: ParkedCard[];
+  events: DeckEvent[];
+  /** Cards the server answered with `requeue_at === null` (or whose state left the deck), in that order. */
+  finished: number[];
+  /** Ids taken out of the session: left out by endpoint 131, or refused with 409 `invalid_transition`. */
+  dropped: number;
+  /** Words of the deck done for today (graded, and out of the 10-minute step) before this session started; 0 for a second round. */
+  base: number;
+  /** `BankStudyDeck.total` when the session started. */
+  total: number;
+  revealed: boolean;
+}
+
+export type DeckAction =
+  | { type: 'reveal' }
+  | { type: 'submit'; event: DeckEvent; now: string }
+  | { type: 'release'; clientEventId: string }
+  | { type: 'confirm'; clientEventId: string; requeueAt: string | null; now: string }
+  | { type: 'fail'; clientEventId: string; now: string }
+  | { type: 'resend'; clientEventId: string; event: DeckEvent }
+  | { type: 'cancel'; clientEventId: string }
+  | { type: 'withdraw'; clientEventId: string }
+  | { type: 'skip'; now: string }
+  | { type: 'drop'; wordId: number; now: string }
+  | { type: 'restore'; wordId: number }
+  | { type: 'tick'; now: string }
+  | { type: 'reviewNow' };
+
+const ms = (iso: string): number => {
+  const t = Date.parse(iso);
+  return Number.isNaN(t) ? 0 : t;
+};
+
+/**
+ * The ids one session walks (FRONTEND §5.10): the pending words while there are any — the ones not graded today and, in
+ * front of them, the ones a grade left in the 10-minute step (`base` = the rest: done for today) —, else — everything was
+ * reviewed today — the whole deck again from the top (`base` 0).
+ */
+export function sessionScope(deck: Pick<BankStudyDeck, 'ids' | 'pending' | 'total'>): { order: number[]; base: number } {
+  if (deck.pending > 0) return { order: deck.ids.slice(0, deck.pending), base: Math.max(0, deck.total - deck.pending) };
+  return { order: deck.ids.slice(), base: 0 };
+}
+
+export function startSession(deck: Pick<BankStudyDeck, 'ids' | 'pending' | 'total'>, now: string): DeckSession {
+  const { order, base } = sessionScope(deck);
+  return advance({ current: null, queue: Array.from(new Set(order)), parked: [], events: [], finished: [], dropped: 0, base, total: deck.total, revealed: false }, now);
+}
+
+/** Fills an empty `current`: the earliest parked card whose time has come, else the next id of the order. */
+function advance(s: DeckSession, now: string): DeckSession {
+  if (s.current !== null) return s;
+  const nowMs = ms(now);
+  let due: ParkedCard | null = null;
+  for (const p of s.parked) {
+    if (p.at === null || ms(p.at) > nowMs) continue;
+    if (due === null || due.at === null || ms(p.at) < ms(due.at)) due = p;
+  }
+  if (due !== null) {
+    const id = due.id;
+    return { ...s, current: id, parked: s.parked.filter((p) => p.id !== id), revealed: false };
+  }
+  const head = s.queue[0];
+  if (head === undefined) return s;
+  return { ...s, current: head, queue: s.queue.slice(1), revealed: false };
+}
+
+/** Puts `id` on screen now; the card it replaces becomes the next one of the order. */
+function toFront(s: DeckSession, id: number): DeckSession {
+  const queue = s.queue.filter((x) => x !== id);
+  if (s.current !== null && s.current !== id) queue.unshift(s.current);
+  return { ...s, current: id, queue, parked: s.parked.filter((p) => p.id !== id), revealed: false };
+}
+
+export function deckReducer(state: DeckSession, action: DeckAction): DeckSession {
+  switch (action.type) {
+    case 'reveal':
+      return state.revealed || state.current === null ? state : { ...state, revealed: true };
+
+    case 'submit': {
+      const { event } = action;
+      // only the card on screen can be graded: a second tap on a card that already left is dropped here
+      if (state.current !== event.word_id || state.events.some((e) => e.client_event_id === event.client_event_id)) return state;
+      const parked = [...state.parked, { id: event.word_id, at: null }];
+      return advance({ ...state, current: null, parked, events: [...state.events, event], revealed: false }, action.now);
+    }
+
+    case 'release': {
+      if (!state.events.some((e) => e.client_event_id === action.clientEventId && e.held)) return state;
+      return { ...state, events: state.events.map((e) => (e.client_event_id === action.clientEventId ? { ...e, held: false } : e)) };
+    }
+
+    case 'confirm': {
+      const event = state.events.find((e) => e.client_event_id === action.clientEventId);
+      if (!event) return state;
+      const id = event.word_id;
+      const events = state.events.filter((e) => e !== event);
+      const parked = state.parked.filter((p) => p.id !== id);
+      if (action.requeueAt === null) {
+        const finished = state.finished.includes(id) ? state.finished : [...state.finished, id];
+        return advance({ ...state, events, parked, finished }, action.now);
+      }
+      return advance({ ...state, events, parked: [...parked, { id, at: action.requeueAt }] }, action.now);
+    }
+
+    case 'fail': {
+      if (!state.events.some((e) => e.client_event_id === action.clientEventId)) return state;
+      const events = state.events.map((e) => {
+        if (e.client_event_id !== action.clientEventId) return e;
+        const attempts = e.attempts + 1;
+        return { ...e, attempts, next_attempt_at: new Date(ms(action.now) + backoffMs(attempts)).toISOString() };
+      });
+      return { ...state, events };
+    }
+
+    case 'resend': {
+      if (!state.events.some((e) => e.client_event_id === action.clientEventId)) return state;
+      // the card stays provisionally parked: the same grade goes out again under a new event id
+      return { ...state, events: state.events.map((e) => (e.client_event_id === action.clientEventId ? { ...action.event, resent: true } : e)) };
+    }
+
+    case 'cancel': {
+      const event = state.events.find((e) => e.client_event_id === action.clientEventId);
+      if (!event) return state;
+      return toFront({ ...state, events: state.events.filter((e) => e !== event) }, event.word_id);
+    }
+
+    case 'withdraw': {
+      // the event is forgotten — it is never sent again — and its card stays where `submit` put it: provisionally parked,
+      // neither shown nor finished, until `restore`
+      const event = state.events.find((e) => e.client_event_id === action.clientEventId);
+      if (!event) return state;
+      return { ...state, events: state.events.filter((e) => e !== event) };
+    }
+
+    case 'skip': {
+      if (state.current === null) return state;
+      return advance({ ...state, current: null, queue: [...state.queue, state.current], revealed: false }, action.now);
+    }
+
+    case 'drop': {
+      const id = action.wordId;
+      const shown = state.current === id;
+      if (!shown && !state.queue.includes(id) && !state.parked.some((p) => p.id === id)) return state;
+      const next: DeckSession = {
+        ...state,
+        current: shown ? null : state.current,
+        queue: state.queue.filter((x) => x !== id),
+        parked: state.parked.filter((p) => p.id !== id),
+        events: state.events.filter((e) => e.word_id !== id),
+        dropped: state.dropped + 1,
+        revealed: shown ? false : state.revealed,
+      };
+      return advance(next, action.now);
+    }
+
+    case 'restore': {
+      // after the server took a 已掌握 back: out of `finished`, on screen again
+      const id = action.wordId;
+      if (state.finished.includes(id)) return toFront({ ...state, finished: state.finished.filter((x) => x !== id) }, id);
+      // … or was asked to, for a withdrawn one: out of its park. A card whose grade is still on its way stays parked (a second
+      // grade could overtake the first), and so does one parked for its 10-minute step
+      const withdrawn = state.parked.some((p) => p.id === id && p.at === null) && !state.events.some((e) => e.word_id === id);
+      return withdrawn ? toFront(state, id) : state;
+    }
+
+    case 'tick':
+      // a parked card whose time has come is shown only when nothing else is on screen; otherwise it is the next card
+      return advance(state, action.now);
+
+    case 'reviewNow': {
+      const timed = selectWaiting(state);
+      if (timed.length === 0) return state;
+      const next = { ...state, queue: [...timed.map((p) => p.id), ...state.queue], parked: state.parked.filter((p) => p.at === null) };
+      const head = next.queue[0];
+      if (next.current !== null || head === undefined) return next;
+      return { ...next, current: head, queue: next.queue.slice(1), revealed: false };
+    }
+
+    default:
+      return state;
+  }
+}
+
+// ---- selectors --------------------------------------------------------------------------------------
+
+/** N of 「第 i/N」: the deck's size minus every id dropped from the session. */
+export function selectTotal(s: DeckSession): number {
+  return Math.max(0, s.total - s.dropped);
+}
+
+/** Cards finished in this session (the n of the end screen). */
+export function selectFinished(s: DeckSession): number {
+  return s.finished.length;
+}
+
+/** Words of the deck reviewed today, this session's included (the meter's value). */
+export function selectDone(s: DeckSession): number {
+  return Math.min(selectTotal(s), s.base + s.finished.length);
+}
+
+/** i of 「第 i/N」. */
+export function selectPosition(s: DeckSession): number {
+  return Math.min(selectTotal(s), s.base + s.finished.length + 1);
+}
+
+/** Parked cards with a known return time, soonest first (provisional parks have none). */
+export function selectWaiting(s: DeckSession): ParkedCard[] {
+  return s.parked.filter((p) => p.at !== null).sort((a, b) => ms(a.at ?? '') - ms(b.at ?? ''));
+}
+
+/** Nothing to show, but cards are parked until their time: the waiting screen. */
+export function isWaiting(s: DeckSession): boolean {
+  return s.current === null && s.parked.some((p) => p.at !== null);
+}
+
+/**
+ * Nothing to show and nothing timed, but a grade is still unconfirmed — or withdrawn, its restore not answered yet: neither
+ * the waiting nor the end screen yet.
+ */
+export function isSettling(s: DeckSession): boolean {
+  return s.current === null && !isWaiting(s) && (s.events.length > 0 || s.parked.length > 0);
+}
+
+/** The end screen: no card left, nothing parked (a withdrawn card included), no unconfirmed grade. */
+export function isDone(s: DeckSession): boolean {
+  return s.current === null && s.queue.length === 0 && s.parked.length === 0 && s.events.length === 0;
+}
+
+/** The unconfirmed grade of a card, if any. */
+export function selectEvent(s: DeckSession, wordId: number): DeckEvent | null {
+  return s.events.find((e) => e.word_id === wordId) ?? null;
+}
+
+/**
+ * True once a delivery attempt of the event has failed: the request may have reached the server although its answer never
+ * came back. An event without a failed attempt was never sent — asked while no attempt is under way.
+ */
+export function maybeRecorded(e: DeckEvent): boolean {
+  return e.attempts > 0;
+}
+
+/** Grades held back behind their undo toast. */
+export function selectHeld(s: DeckSession): DeckEvent[] {
+  return s.events.filter((e) => e.held);
+}
+
+/** Events due for another delivery attempt at `nowIso` (a first attempt is sent by the page itself; held events never). */
+export function selectDueEvents(s: DeckSession, nowIso: string): DeckEvent[] {
+  const nowMs = ms(nowIso);
+  return s.events.filter((e) => !e.held && e.attempts > 0 && ms(e.next_attempt_at) <= nowMs);
+}
+
+/**
+ * The ids to ask endpoint 131 for now: the next `page` ids without a card, once fewer than `ahead` loaded cards lie
+ * ahead of the current one (also when the current id itself has no card yet); empty when enough is loaded.
+ */
+export function selectToFetch(s: DeckSession, has: (id: number) => boolean, ahead: number = PREFETCH_AHEAD, page: number = PREFETCH_PAGE): number[] {
+  const upcoming = s.current !== null ? [s.current, ...s.queue] : s.queue;
+  const gap = upcoming.findIndex((id) => !has(id));
+  if (gap === -1) return [];
+  const loadedAhead = s.current !== null ? Math.max(0, gap - 1) : gap;
+  if (loadedAhead >= ahead) return [];
+  const ids: number[] = [];
+  for (let i = gap; i < upcoming.length && ids.length < page; i++) {
+    const id = upcoming[i];
+    if (id !== undefined && !has(id)) ids.push(id);
+  }
+  return ids;
+}

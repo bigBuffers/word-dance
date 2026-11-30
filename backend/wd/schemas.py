@@ -1606,6 +1606,86 @@ class ConsolidateResponse(Model):
     job_id: int
 
 
+# ------------------------------------------------------------------------------------------------ 自由复习 (API.md 130–132)
+BankStudyState = Literal["learning", "known"]  # the two decks (`services/bank_study.DECK_STATES`); the same order as API.md §9
+BANK_STUDY_IDS_ZH = "需为 1–30 个不重复的正整数，用逗号分隔"  # endpoint 131 (details.fields.ids); 30 = services/bank_study.CARDS_MAX
+
+
+class BankStudyQuery(Model):
+    state: BankStudyState
+
+
+class BankStudyCardsQuery(Model):
+    """``GET /api/bank/study/cards?ids=1,2,3`` (endpoint 131): 1–30 distinct positive word ids, comma-separated."""
+
+    ids: list[int]
+
+    @field_validator("ids", mode="before")
+    @classmethod
+    def _split(cls, v: Any) -> list[int]:
+        if not isinstance(v, str) or not re.fullmatch(r"[1-9]\d{0,17}(,[1-9]\d{0,17}){0,29}", v):
+            raise ValueError(BANK_STUDY_IDS_ZH)
+        ids = [int(part) for part in v.split(",")]
+        if len(set(ids)) != len(ids):
+            raise ValueError(BANK_STUDY_IDS_ZH)
+        return ids
+
+
+class BankStudyDeck(Model):
+    """Endpoint 130: every word of the set in walking order — the first ``pending`` ids are not graded today (the learner's local
+    day) or still in their 10-minute step, the first ``due`` of them are due (the step words ahead of the rest)."""
+
+    state: BankStudyState
+    total: int
+    pending: int
+    due: int
+    ids: list[int]
+
+
+class BankStudyCard(Model):
+    """Endpoint 131: the word-level fields of a ``StudyItem`` (the same builder, ``screen.study_card_dict``) plus ``preview`` — what
+    each grade would do, as the ``next_due_zh`` it would answer."""
+
+    word: StudyItemWord
+    mine: UserWord
+    content: Content | None
+    content_state: ContentState
+    content_deferred_until: str | None
+    image: ImageMeta
+    requeue_at: str | None
+    preview: dict[Grade, str]
+
+
+class BankStudyCards(Model):
+    items: list[BankStudyCard]
+
+
+class BankStudyGradeRequest(Model):
+    client_event_id: str
+    grade: Literal["again", "hard", "good", "master"]
+    elapsed_ms: int | None = Field(default=None, ge=0, le=86_400_000)
+
+    @field_validator("client_event_id")
+    @classmethod
+    def _uuid(cls, v: str) -> str:
+        return _check_uuid(v)
+
+
+class BankStudyGrade(Model):
+    """Endpoint 132: the word's row after the grade. ``requeue_at`` null = the card is finished for this session; ``via`` =
+    ``today`` when the grade went to the word's open item of the daily list (endpoint 45's rule), else ``bank``."""
+
+    word_id: int
+    state: UserState
+    mine: UserWord
+    requeue_at: str | None
+    next_due_zh: str
+    mastery_suggested: bool
+    preview: dict[Grade, str]
+    via: Literal["today", "bank"]
+    duplicate: bool
+
+
 class SuggestionPayload(Model):
     from_: str | None = Field(default=None, alias="from")
     to: str | None = None

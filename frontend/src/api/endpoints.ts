@@ -1,4 +1,4 @@
-// word-Dance typed endpoint wrappers — exactly one function per API.md §2 catalogue entry (1–123; 76 `GET /media/audio`
+// word-Dance typed endpoint wrappers — exactly one function per API.md §2 catalogue entry (1–132; 76 `GET /media/audio`
 // builds its URLs in audio/serverAudio.ts and has no wrapper; 114 is the `<img src>` of `WechatTicket.qr_url`; the redirect
 // endpoints 118–122 are plain `<a href>` navigations — `oauthStartUrl` builds 118 / 120 —, so they have no wrapper either and
 // are listed under `// #N —` comments to keep the numbering visible). FROZEN CONTRACT (TASKS P0 step 8). Each wrapper is preceded
@@ -23,6 +23,10 @@ import type {
   AiCall,
   AiProvider,
   BankResponse,
+  BankStudyCards,
+  BankStudyDeck,
+  BankStudyGrade,
+  BankStudyState,
   CaptchaChallenge,
   ChildLoginCode,
   ChildrenResponse,
@@ -463,6 +467,12 @@ export interface SuggestionResultResponse {
 export interface GradeBody {
   client_event_id: string;
   grade: Grade | ScreenVerdict;
+  elapsed_ms?: number;
+}
+/** Body of endpoint 132: `skip` is the client's alone and a screen verdict has no meaning there. */
+export interface BankStudyGradeBody {
+  client_event_id: string;
+  grade: Exclude<Grade, 'skip'>;
   elapsed_ms?: number;
 }
 export type MoreSource = 'new' | 'screen';
@@ -909,3 +919,11 @@ export const getAssignments = (signal?: AbortSignal) => api.get<{ items: Assignm
 export const getAssignment = (id: number, signal?: AbortSignal) => api.get<AssignmentDetail>(`/api/assignments/${seg(id)}`, undefined, signal);
 // #129 POST /api/assignments/{id}/withdraw
 export const withdrawAssignment = (id: number) => api.post<AssignmentDetail>(`/api/assignments/${seg(id)}/withdraw`);
+
+// 自由复习 (API.md 130–132)
+// #130 GET /api/bank/study
+export const getBankStudyDeck = (state: BankStudyState, signal?: AbortSignal) => api.get<BankStudyDeck>('/api/bank/study', { state }, signal);
+// #131 GET /api/bank/study/cards — `ids`: 1–30 distinct word ids, sent comma-separated; an id the server leaves out is no longer in the deck
+export const getBankStudyCards = (ids: readonly number[], signal?: AbortSignal) => api.get<BankStudyCards>('/api/bank/study/cards', { ids: ids.join(',') }, signal);
+// #132 POST /api/bank/study/{word_id}/grade
+export const gradeBankStudy = (wordId: number, body: BankStudyGradeBody) => api.post<BankStudyGrade>(`/api/bank/study/${seg(wordId)}/grade`, body);

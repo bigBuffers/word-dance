@@ -71,14 +71,10 @@ def screen_next(conn: sqlite3.Connection, user_id: int, stage: str, count: int) 
 
 
 # -------------------------------------------------------------------------------------- study items
-def study_item_dict(conn: sqlite3.Connection, user_id: int, item_id: int, *, now: str, cfg: Any = None) -> dict[str, Any] | None:
-    """API.md ``StudyItem`` for ``push_items.id`` (None when the row does not exist)."""
-    item = bank.push_item_row(conn, item_id)
-    if item is None:
-        return None
-    word = words.word_row(conn, int(item["word_id"]))
-    if word is None:
-        return None
+def study_card_dict(conn: sqlite3.Connection, user_id: int, word: dict[str, Any], *, now: str, cfg: Any = None) -> dict[str, Any]:
+    """The word-level part of an API.md ``StudyItem`` for a ``words`` row: ``requeue_at``, ``word``, ``mine``, ``content``,
+    ``content_state``, ``content_deferred_until`` and ``image`` — everything a study card shows that does not come from a
+    ``push_items`` row. Pure reads; the cards of 自由复习 (``services/bank_study``, API.md 131) are built from it too."""
     wid = int(word["id"])
     mine = words.my_user_word(conn, wid, user_id)
     brief = words.word_brief(conn, {**word, "my_state": None if mine is None else mine["state"]}, user_id)
@@ -96,11 +92,6 @@ def study_item_dict(conn: sqlite3.Connection, user_id: int, item_id: int, *, now
         requeue_at = str(mine["srs"]["due_at"])
     content_state = word.get("content_state") or "none"
     return {
-        "item_id": int(item["id"]),
-        "kind": item["kind"],
-        "position": int(item["position"]),
-        "result": item.get("result"),
-        "skip_count": int(item.get("skip_count") or 0),
         "requeue_at": requeue_at,
         "word": word_dto,
         "mine": mine,
@@ -108,6 +99,29 @@ def study_item_dict(conn: sqlite3.Connection, user_id: int, item_id: int, *, now
         "content_state": content_state,
         "content_deferred_until": bank.content_deferred_until(conn, wid, now=now, cfg=cfg) if content_state == "queued" else None,
         "image": words.image_meta_for(conn, wid),
+    }
+
+
+def study_item_dict(conn: sqlite3.Connection, user_id: int, item_id: int, *, now: str, cfg: Any = None) -> dict[str, Any] | None:
+    """API.md ``StudyItem`` for ``push_items.id`` (None when the row does not exist)."""
+    item = bank.push_item_row(conn, item_id)
+    if item is None:
+        return None
+    word = words.word_row(conn, int(item["word_id"]))
+    if word is None:
+        return None
+    card = study_card_dict(conn, user_id, word, now=now, cfg=cfg)
+    if item.get("result") is not None:
+        # API.md §9.1: `requeue_at` is always paired with `result: null`. A finally graded item whose word a later grade of
+        # 自由复习 put into the step (services/bank_study) is done all the same — the step is that page's to bring back
+        card["requeue_at"] = None
+    return {
+        "item_id": int(item["id"]),
+        "kind": item["kind"],
+        "position": int(item["position"]),
+        "result": item.get("result"),
+        "skip_count": int(item.get("skip_count") or 0),
+        **card,
     }
 
 
@@ -280,4 +294,4 @@ def apply_verdict(
         return response
 
 
-__all__ = ["apply_verdict", "has_study_row", "new_quota_room", "screen_next", "study_item_dict", "today_counts_for", "upgrade_stored"]
+__all__ = ["apply_verdict", "has_study_row", "new_quota_room", "screen_next", "study_card_dict", "study_item_dict", "today_counts_for", "upgrade_stored"]

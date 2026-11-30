@@ -5,6 +5,8 @@
 // load —, else the content's mnemonic: `memoryLines`), confusable chips, collapsible dictionary, SRS line and the "next-due" preview; grade bar
 // unfamiliar · hard · good + mastered (primary with suggested badge when `mastery_suggested`) · skip. The grade bar
 // publishes its height through `useBottomBarOffset`, so toasts stack above the buttons instead of covering them.
+// `canMaster={false}` leaves the mastered button out and `showSrs={false}` the SRS line and the "next-due" line (the free review of the
+// bank, §5.10: a card of the known set has no review schedule and nothing to master); both default to true, the daily study's card.
 // `screen` items show screen card with known / unfamiliar / skip directly (reveal peeks). Content states (§5.1.5):
 // queued & not deferred → skeleton + zh.study.contentPending; `content_deferred_until` set → budget-deferred copy,
 // no skeleton, no generateExamples; none/failed → dictionary copy + generateExamples. Buttons disable while a grade is in flight.
@@ -52,6 +54,10 @@ export interface StudyCardProps {
   total?: number;
   /** Replay of a past batch: back face only, no grade bar, outcome chip. */
   readOnly?: boolean;
+  /** false leaves the mastered button out of the grade bar (a card of the known set: the word is not in study). Default true. */
+  canMaster?: boolean;
+  /** false hides the SRS line and the "next-due" line of the back (a row without a review schedule); the grade buttons keep their preview. Default true. */
+  showSrs?: boolean;
   accent?: Accent;
   /** The learner's target stages: the header shows only these chips plus the word's lowest stage (`StageChips.only`). */
   onlyStages?: readonly Stage[];
@@ -139,6 +145,8 @@ export function StudyCard({
   position,
   total,
   readOnly = false,
+  canMaster = true,
+  showSrs = true,
   accent,
   onlyStages,
   onRequestContent,
@@ -401,14 +409,14 @@ export function StudyCard({
             )}
           </details>
         )}
-        {mine && (
+        {mine && showSrs && (
           <p className="study-card__srs muted">
             {mine.srs.repetitions > 0 ? zh.study.srsLine(mine.srs.repetitions, mine.srs.interval_days) : zh.study.srsNew}
             {mine.times_added > 1 && <span className="study-card__chip-inline"> · {zh.study.addedTimes(mine.times_added)}</span>}
             {mine.mastered_at && <span className="study-card__chip-inline"> · {zh.study.lastMastered(formatMonthDay(mine.mastered_at))}</span>}
           </p>
         )}
-        {!readOnly && (
+        {!readOnly && showSrs && (
           <p className="study-card__preview muted">
             {zh.study.nextLabel}：{zh.study.hard} → {preview.hard} · {zh.study.good} → {preview.good}
           </p>
@@ -440,11 +448,13 @@ export function StudyCard({
             </Button>
           </div>
           <div className="study-bar__secondary">
-            <Button variant={suggested ? 'primary' : 'secondary'} disabled={busy} onClick={onMaster} className={cx(suggested && 'study-bar__master--suggested')}>
-              {zh.study.master}
-              {suggested && <span className="badge study-bar__suggested">{zh.study.suggested}</span>}
-              <Key>4</Key>
-            </Button>
+            {canMaster && (
+              <Button variant={suggested ? 'primary' : 'secondary'} disabled={busy} onClick={onMaster} className={cx(suggested && 'study-bar__master--suggested')}>
+                {zh.study.master}
+                {suggested && <span className="badge study-bar__suggested">{zh.study.suggested}</span>}
+                <Key>4</Key>
+              </Button>
+            )}
             <Button variant="ghost" disabled={busy} onClick={onSkip}>
               {zh.study.skip}
               <Key>S</Key>

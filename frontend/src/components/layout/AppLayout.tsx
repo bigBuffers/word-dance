@@ -1,8 +1,8 @@
 // AppLayout — responsive shell around every authenticated page (FRONTEND §2/§4; routes.tsx mounts it
 // as the layout route). TopNav ≥ 768 px, TabBar < 768 px; badges from AuthContext.counters (bank) and
 // the today-badge store below (today dot while ungraded items exist). Sets `--tabbar-h` on the root
-// while the TabBar is shown so fixed bars and toasts clear it, and hides the whole shell on `/study`
-// and `/listen` (the study card and the listen player own the viewport, FRONTEND §6.2). The inner <Suspense> keeps the shell visible while
+// while the TabBar is shown so fixed bars and toasts clear it, and hides the whole shell on `/study`,
+// `/listen` and `/bank/study` (the study card and the listen player own the viewport, FRONTEND §6.2). The inner <Suspense> keeps the shell visible while
 // a lazy page chunk loads. Above the outlet, a dismissible note asks a learner whose account has no password yet
 // (`user.has_password === false`, a code-created account; never admins, never a child — its guardian manages the login) to set one —
 // `zh.auth.passwordBanner` (docs/AUTH_SIGNUP_DESIGN.md §5.2, the recycled-number defence, rule 2); the dismissal is a per-viewer
@@ -30,8 +30,8 @@ import './AppLayout.css';
 export const PHONE_QUERY = '(max-width: 767.98px)';
 /** Height reserved for the TabBar (+ the safe-area inset) — mirrors `.tabbar` in AppLayout.css. */
 export const TABBAR_HEIGHT_CSS = 'calc(56px + env(safe-area-inset-bottom, 0px))';
-/** Routes that render without the shell (full-viewport study session, the listen player). */
-export const BARE_ROUTES: readonly string[] = ['/study', '/listen'];
+/** Routes that render without the shell (full-viewport study session, the listen player, the free review of the bank). */
+export const BARE_ROUTES: readonly string[] = ['/study', '/listen', '/bank/study'];
 /** The today badge is re-checked at most this often (ms) when the route or tab visibility changes. */
 export const TODAY_BADGE_STALE_MS = 60_000;
 /** The password note comes back this long after a dismissal (ms). */
@@ -56,7 +56,8 @@ export function useMediaQuery(query: string): boolean {
 // ---------------------------------------------------------------------------------------------------
 // Today badge store — "ungraded items exist". Pages that already hold a TodayResponse (today / study,
 // WP8) call `setTodayUngraded(...)` after loading or grading; the shell itself checks GET /api/today
-// (side-effect free, API.md 43) once per route change / tab return, at most every minute.
+// (side-effect free, API.md 43) once per route change / tab return, at most every minute — or sooner
+// after `invalidateTodayBadge()`.
 // ---------------------------------------------------------------------------------------------------
 
 let todayUngraded = false;
@@ -84,6 +85,15 @@ export function hasUngradedItems(today: { batch: { counts: { done: number; total
 
 export function useTodayUngraded(): boolean {
   return useSyncExternalStore(subscribeToday, () => todayUngraded, () => false);
+}
+
+/**
+ * For a page that changed today's list without holding a TodayResponse (the free review of the bank: a grade that went to
+ * an item of the daily list, a restore that re-opened one): forgets when the list was last checked, so the shell asks
+ * again at the next route change. The dot itself stays as it is until then.
+ */
+export function invalidateTodayBadge(): void {
+  lastCheckedAt = 0;
 }
 
 /** Test/integration hook: forget the last check so the next shell mount re-fetches. */

@@ -1,6 +1,7 @@
 // useToast — global toast queue (FRONTEND.md §3): bottom-centre, ≤ 3 visible, undo toasts carry an
-// action and a countdown (8 s for mastered, 5 s for list toggles). The provider and viewport live in
-// `components/ui/Toast.tsx`; this module holds the context so hooks stay free of JSX.
+// action and a countdown (8 s for mastered, 5 s for list toggles). A toast joins the end of the queue;
+// `front: true` puts it ahead of every other one instead, so it is on screen at once. The provider and
+// viewport live in `components/ui/Toast.tsx`; this module holds the context so hooks stay free of JSX.
 import { createContext, useContext } from 'react';
 
 export type ToastKind = 'info' | 'success' | 'error';
@@ -18,6 +19,13 @@ export interface ToastOptions {
   action?: ToastAction;
   /** Stable id to replace an existing toast instead of stacking a new one. */
   id?: string;
+  /**
+   * Puts the toast in front of the queue instead of at its end: it is among the visible ones at once, however many are
+   * showing or waiting — for an undo whose window runs from the tap, not from the moment the toast gets its turn. The
+   * others keep their order; with the viewport full, the last visible one goes back to wait (its time starts anew when it
+   * is shown again, as for every queued toast).
+   */
+  front?: boolean;
 }
 
 export interface ToastItem {

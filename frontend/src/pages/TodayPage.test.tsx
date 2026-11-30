@@ -1,9 +1,11 @@
 // TodayPage: the two entries of the listen page (FRONTEND §5.3 / §5.9, docs/LISTEN_MODE_DESIGN.md §3.1) — under the study CTA while
 // the batch is unfinished, on the done card afterwards, and only while the batch holds a review / new / extra word that is still
 // in the bank: the rule of the playlist itself (endpoint 123), so the entry never opens an empty list (screen items are not
-// listened to, nor are words that have left the bank; no batch, no entry).
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+// listened to, nor are words that have left the bank; no batch, no entry). And the links to the free review of the bank (§5.10):
+// in the actions row, on the done card next to the listen entry, among the links before a batch exists while the bank is not
+// empty — each to the learning deck, carrying the router state that makes the page's exit lead back here.
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import type { ImageMeta, ItemKind, StudyItem, TodayCounts, TodayResponse, UserState } from '@/api/types';
 import { ToastProvider } from '@/components/ui/Toast';
@@ -85,9 +87,9 @@ function today(list: StudyItem[] | null, over: Partial<TodayResponse> = {}): Tod
   };
 }
 
-async function renderToday(data: TodayResponse) {
+async function renderToday(data: TodayResponse, bankTotal = 3) {
   vi.mocked(getToday).mockResolvedValue(data);
-  vi.mocked(getBank).mockResolvedValue({ items: [], total: 3, page: 1, page_size: 1 } as never);
+  vi.mocked(getBank).mockResolvedValue({ items: [], total: bankTotal, page: 1, page_size: 1 } as never);
   const view = render(
     <MemoryRouter initialEntries={['/today']}>
       <ToastProvider>
@@ -149,6 +151,66 @@ describe('TodayPage: the listen entry', () => {
     await renderToday(today(null));
     expect(screen.getByText(zh.today.notYet('08:00'))).toBeTruthy();
     expect(listenLink()).toBeNull();
+  });
+});
+
+describe('TodayPage: the free-review links', () => {
+  const links = () => screen.queryAllByRole('link', { name: zh.today.freeReview });
+
+  it('one link in the actions row while the batch is unfinished, to the learning deck', async () => {
+    await renderToday(today([...items(3, 'review', 'learning'), ...items(2, 'new', 'new')]));
+    expect(links().map((a) => a.getAttribute('href'))).toEqual(['/bank/study?state=learning']);
+    expect(links()[0]?.className).toBe('btn btn--ghost btn--md');
+    expect(links()[0]?.closest('.today__actions')).not.toBeNull();
+    expect(links()[0]?.previousElementSibling?.textContent).toBe(zh.today.goVocab);
+  });
+
+  it('on the done card next to the listen entry as well, also when nothing is left to listen to', async () => {
+    const first = await renderToday(today(items(4, 'review', 'learning', 'good'), { goal_met: true }));
+    const card = screen.getByText(zh.today.done).closest('.today__done');
+    expect(links()).toHaveLength(2);
+    expect(links()[0]?.closest('.today__done')).toBe(card);
+    expect(links()[0]?.className).toBe('btn btn--secondary btn--md');
+    expect(links()[0]?.previousElementSibling).toBe(screen.getByRole('link', { name: zh.today.listen }));
+    expect(links()[1]?.closest('.today__actions')).not.toBeNull();
+    first.unmount();
+
+    await renderToday(today(items(2, 'review', 'mastered', 'master'), { goal_met: true })); // every word of the day has left the bank
+    expect(screen.queryByRole('link', { name: zh.today.listen })).toBeNull();
+    expect(links()[0]?.closest('.today__done')).not.toBeNull();
+  });
+
+  it('before a batch exists: among the links while the bank holds a word, absent while it is empty', async () => {
+    const first = await renderToday(today(null));
+    const link = await screen.findByRole('link', { name: zh.today.freeReview }); // after the bank probe
+    expect(link.getAttribute('href')).toBe('/bank/study?state=learning');
+    expect(link.closest('.today__links')).not.toBeNull();
+    expect(links()).toHaveLength(1);
+    first.unmount();
+
+    await renderToday(today(null), 0);
+    await screen.findByText(zh.today.emptyBank);
+    expect(links()).toHaveLength(0);
+  });
+
+  it('carries the router state `{ from: \'today\' }`, which the page turns into its exit', async () => {
+    function Landed() {
+      const location = useLocation();
+      return <output data-testid="landed">{`${location.pathname}${location.search}|${JSON.stringify(location.state)}`}</output>;
+    }
+    vi.mocked(getToday).mockResolvedValue(today(items(2, 'review', 'learning')));
+    render(
+      <MemoryRouter initialEntries={['/today']}>
+        <ToastProvider>
+          <Routes>
+            <Route path="/today" element={<TodayPage />} />
+            <Route path="/bank/study" element={<Landed />} />
+          </Routes>
+        </ToastProvider>
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole('link', { name: zh.today.freeReview }));
+    expect(screen.getByTestId('landed').textContent).toBe('/bank/study?state=learning|{"from":"today"}');
   });
 });
 

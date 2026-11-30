@@ -1,7 +1,8 @@
 // BankPage — `/bank` (FRONTEND §5.7): tabs new / learning / mastered / known / removed / attention with counts, search,
 // sort, rows with StateBadge · added N times · AttentionBadge, overflow actions mastered / remove / reset / note / view,
 // FAB add words, suggestions entry (badge from counters) and consolidate now. attention resolutions (edit / retry / keep / delete /
-// replace with) remove the row from the tab and call refreshCounters().
+// replace with) remove the row from the tab and call refreshCounters(). On the learning and known tabs the filter row carries the
+// entry of the free review (`/bank/study`, FRONTEND §5.10) while the tab holds a word and the user is onboarded (the route requires it).
 import { useCallback, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { errorMessage, isApiError } from '@/api/client';
@@ -106,7 +107,7 @@ export default function BankPage() {
   usePageTitle(zh.bank.title);
   const toast = useToast();
   const navigate = useNavigate();
-  const { counters, refreshCounters, settings } = useAuth();
+  const { counters, refreshCounters, settings, user } = useAuth();
   const [tabPref, setTabPref] = useLocalPref<string>('wd.bankTab', 'new');
   const tab: BankTab = isTab(tabPref) ? tabPref : 'new';
   const [q, setQ] = useState('');
@@ -294,6 +295,10 @@ export default function BankPage() {
 
   const suggestionsOpen = counters?.suggestions_open ?? 0;
   const total = list.total;
+  // the free review walks the whole set of the tab: its size is `counts[tab]`, never the total of a searched list; a link cannot
+  // be disabled, so it is rendered only when it leads somewhere
+  const studyState = tab === 'learning' || tab === 'known' ? tab : null;
+  const canStudy = studyState !== null && (counts?.[studyState] ?? 0) > 0 && user?.onboarding_state === 'done';
   const emptyBank = !list.loading && !list.error && list.data !== null && total === 0 && !q && (tab === 'new' || tab === 'learning');
 
   return (
@@ -328,6 +333,11 @@ export default function BankPage() {
           <span className="bank__count" aria-live="polite">
             {list.data ? zh.bank.counts(total) : null}
           </span>
+          {canStudy && (
+            <Link className="btn btn--primary btn--sm" to={routePaths.bankStudy(studyState)}>
+              <span className="btn__label">{zh.bank.study.title}</span>
+            </Link>
+          )}
         </div>
       </div>
 

@@ -5,6 +5,8 @@
 // "zh.today.continueYesterday(n)" card whenever previous_open_batch is set. `GET /api/today` is polled every
 // 30 s while content is pending and the tab is visible. While the batch holds a review / new / extra word that is
 // still in the bank the "zh.today.listen" entry (→ /listen, FRONTEND §5.9) sits under the study CTA and on the done card.
+// "zh.today.freeReview" (→ /bank/study, the learning deck; FRONTEND §5.10) is offered in the actions row, on the done card and,
+// before a batch exists, among the links while the bank is not empty; it carries the router state `{ from: 'today' }`.
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { errorMessage, isApiError } from '@/api/client';
@@ -26,6 +28,8 @@ import { formatMonthDay } from '@/utils/srsPreview';
 import './TodayPage.css';
 
 const PENDING_POLL_MS = 30_000;
+/** Router state of the free-review links: the page's exit leads back here instead of to the bank. */
+const FROM_TODAY = { from: 'today' } as const;
 
 type Chip = { key: keyof typeof zh.today.counts; label: string; done: number; total: number };
 
@@ -54,6 +58,7 @@ export default function TodayPage() {
   // the empty-bank state needs to know whether the bank has anything to push (FRONTEND §6.1)
   const probe = useApi((signal) => getBank({ state: 'active', page_size: 1 }, signal), [], { enabled: data?.status === 'none' });
   const bankEmpty = data?.status === 'none' && probe.data !== null && probe.data.total === 0;
+  const bankHasWords = data?.status === 'none' && probe.data !== null && probe.data.total > 0;
 
   // shell today-badge (WP7 AppLayout): mirror "ungraded items exist" from every TodayResponse we hold
   useEffect(() => {
@@ -162,6 +167,11 @@ export default function TodayPage() {
               <span className="btn__label">{zh.today.goVocab}</span>
             </Link>
           )}
+          {bankHasWords && (
+            <Link className="btn btn--secondary btn--md" to={routePaths.bankStudy('learning')} state={FROM_TODAY}>
+              <span className="btn__label">{zh.today.freeReview}</span>
+            </Link>
+          )}
           {data.suggestions_open > 0 && (
             <Link className="btn btn--ghost btn--md" to={routePaths.bankSuggestions}>
               <span className="btn__label">{zh.today.suggestions(data.suggestions_open)}</span>
@@ -242,6 +252,9 @@ export default function TodayPage() {
               <span className="btn__label">{zh.today.listen}</span>
             </Link>
           )}
+          <Link className="btn btn--secondary btn--md" to={routePaths.bankStudy('learning')} state={FROM_TODAY}>
+            <span className="btn__label">{zh.today.freeReview}</span>
+          </Link>
         </div>
       ) : (
         <>
@@ -268,6 +281,9 @@ export default function TodayPage() {
         </Link>
         <Link className="btn btn--ghost btn--md" to={routePaths.vocab}>
           <span className="btn__label">{zh.today.goVocab}</span>
+        </Link>
+        <Link className="btn btn--ghost btn--md" to={routePaths.bankStudy('learning')} state={FROM_TODAY}>
+          <span className="btn__label">{zh.today.freeReview}</span>
         </Link>
       </div>
     </section>

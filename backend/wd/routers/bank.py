@@ -1,7 +1,8 @@
-"""Bank routes (WP3): ``/api/bank*`` (API.md 33–38, 75).
+"""Bank routes (WP3): ``/api/bank*`` (API.md 33–38, 75) and 自由复习 ``/api/bank/study*`` (130–132, ``services/bank_study``).
 
 Static paths are registered before ``/api/bank/{word_id}`` (API.md §1 route order). Quotas: custom adds 200/day
-(``auth_throttle`` key ``custom:user:<id>``, shared with imports), consolidate-now once per 60 minutes.
+(``auth_throttle`` key ``custom:user:<id>``, shared with imports), consolidate-now once per 60 minutes. The three 自由复习
+routes are ``O`` endpoints like the daily study (409 ``onboarding_required`` before onboarding) — the only ones of this module.
 """
 
 from __future__ import annotations
@@ -16,10 +17,10 @@ from fastapi.responses import JSONResponse
 from .. import db, schemas
 from ..clock import Clock, parse_iso, to_iso
 from ..config import Settings
-from ..deps import current_user, get_clock, get_db, get_settings
+from ..deps import current_user, get_clock, get_db, get_settings, require_onboarded
 from ..errors import ApiError
 from ..jobs import queue
-from ..services import bank, words
+from ..services import bank, bank_study, words
 
 router = APIRouter()
 
@@ -185,6 +186,51 @@ def bank_import(
     result = bank.import_rows(conn, uid, body.format, body.data, now, bank.user_timezone(conn, uid))
     bank.quota_consume(conn, key, max(1, result.pending_ai_created), to_iso(now))
     return result.as_dict()
+
+
+# ------------------------------------------------------------------------------------- 自由复习 (130–132)
+@router.get("/api/bank/study", response_model=schemas.BankStudyDeck)
+def bank_study_deck(
+    request: Request,
+    me: dict[str, Any] = Depends(require_onboarded),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+) -> dict[str, Any]:
+    q = bank.query_model(schemas.BankStudyQuery, request.query_params)
+    return bank_study.deck(conn, int(me["id"]), q.state, now=clock.now_utc())
+
+
+@router.get("/api/bank/study/cards", response_model=schemas.BankStudyCards)
+def bank_study_cards(
+    request: Request,
+    me: dict[str, Any] = Depends(require_onboarded),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+    cfg: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    q = bank.query_model(schemas.BankStudyCardsQuery, request.query_params)
+    return {"items": bank_study.cards(conn, me, q.ids, now=clock.now_utc(), cfg=cfg)}
+
+
+@router.post("/api/bank/study/{word_id}/grade", response_model=schemas.BankStudyGrade)
+def bank_study_grade(
+    word_id: int,
+    body: schemas.BankStudyGradeRequest,
+    me: dict[str, Any] = Depends(require_onboarded),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+    cfg: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    return bank_study.grade(
+        conn,
+        me,
+        word_id,
+        body.grade,
+        client_event_id=body.client_event_id,
+        elapsed_ms=body.elapsed_ms,
+        now=clock.now_utc(),
+        cfg=cfg,
+    )
 
 
 # -------------------------------------------------------------------------------------------- patch (36)

@@ -53,9 +53,10 @@ vi.mock('@/api/endpoints', async (importOriginal) => ({
   getBank: vi.fn(() => Promise.resolve(bankResponse)),
   markWord: vi.fn(() => new Promise(() => undefined)),
 }));
+const auth = vi.hoisted(() => ({ user: { onboarding_state: 'done' } }));
 vi.mock('@/auth/AuthContext', () => {
-  // the rows narrow their stage chips to `settings.stages` (`onlyStages`, PLAN §6 S4)
-  const fake = { settings: { timezone: 'Asia/Shanghai', accent: 'en-US', stages: ['xs', 'cet6'] }, counters: { suggestions_open: 0, attention: 0 }, refreshCounters: vi.fn(() => Promise.resolve()) };
+  // the rows narrow their stage chips to `settings.stages` (`onlyStages`, PLAN §6 S4); `user.onboarding_state` gates the free-review entry
+  const fake = { user: auth.user, settings: { timezone: 'Asia/Shanghai', accent: 'en-US', stages: ['xs', 'cet6'] }, counters: { suggestions_open: 0, attention: 0 }, refreshCounters: vi.fn(() => Promise.resolve()) };
   return { useAuth: () => fake, useOptionalAuth: () => fake };
 });
 
@@ -100,6 +101,65 @@ describe('BankPage', () => {
     );
     const chips = within(await screen.findByRole('list', { name: zh.word.examTags })).getAllByRole('listitem');
     expect(chips.map((li) => li.textContent)).toEqual([zh.stages.zk, zh.stages.cet6]); // settings.stages = ['xs', 'cet6'] + the lowest stage zk; gk / cet4 hidden
+  });
+});
+
+describe('BankPage: the free-review entry (FRONTEND §5.7 / §5.10)', () => {
+  const entry = () => screen.queryByRole('link', { name: zh.bank.study.title });
+  const tab = (key: 'new' | 'learning' | 'mastered' | 'known' | 'removed' | 'attention') => screen.getByRole('tab', { name: new RegExp(`^${zh.bank.tabs[key]}`) });
+  const serve = (over: Partial<BankResponse>, counts: Partial<BankResponse['counts']>) =>
+    vi.mocked(getBank).mockImplementation(() => Promise.resolve({ ...bankResponse, ...over, counts: { ...bankResponse.counts, ...counts } }));
+  const renderBank = async () => {
+    render(
+      <MemoryRouter>
+        <BankPage />
+      </MemoryRouter>,
+    );
+    await screen.findByText(zh.bank.counts(1)); // the list — and with it the tab counts — has arrived
+  };
+  afterEach(() => {
+    vi.mocked(getBank).mockImplementation(() => Promise.resolve(bankResponse));
+    auth.user.onboarding_state = 'done';
+    window.localStorage.clear();
+  });
+
+  it('sits in the filter row of the learning and known tabs only and leads to that deck', async () => {
+    serve({}, { new: 4, learning: 1, mastered: 2, known: 9, removed: 1, attention: 1 });
+    await renderBank();
+    expect(entry()).toBeNull(); // the page opens on the new tab
+    fireEvent.click(tab('learning'));
+    const learning = entry();
+    expect(learning?.getAttribute('href')).toBe('/bank/study?state=learning');
+    expect(learning?.className).toBe('btn btn--primary btn--sm');
+    expect(learning?.closest('.bank__filters')).not.toBeNull();
+    fireEvent.click(tab('known'));
+    expect(entry()?.getAttribute('href')).toBe('/bank/study?state=known');
+    for (const other of ['new', 'mastered', 'removed', 'attention'] as const) {
+      fireEvent.click(tab(other));
+      expect(entry()).toBeNull();
+    }
+  });
+
+  it('is hidden while the tab holds no word, and goes by the tab\'s count — not by what a search left in the list', async () => {
+    serve({}, { learning: 0, known: 3 });
+    await renderBank();
+    fireEvent.click(tab('learning'));
+    expect(entry()).toBeNull(); // a link cannot be disabled: it is not rendered
+    serve({ items: [], total: 0 }, { learning: 0, known: 3 }); // a search that matches nothing
+    fireEvent.click(tab('known'));
+    await screen.findByText(zh.bank.counts(0));
+    expect(entry()?.getAttribute('href')).toBe('/bank/study?state=known');
+  });
+
+  it('is not offered before onboarding: the route would send the user to /welcome', async () => {
+    auth.user.onboarding_state = 'screen';
+    serve({}, { learning: 1, known: 9 });
+    await renderBank();
+    fireEvent.click(tab('learning'));
+    expect(screen.getByRole('tab', { selected: true }).textContent).toContain(zh.bank.tabs.learning);
+    expect(entry()).toBeNull();
+    fireEvent.click(tab('known'));
+    expect(entry()).toBeNull();
   });
 });
 

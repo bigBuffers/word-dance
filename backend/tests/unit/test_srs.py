@@ -1,10 +1,12 @@
 """services/srs.py (WP4): the pinned trajectory of tests/fixtures/srs_trajectory.json (fuzz disabled), the lapse case,
-the hard path, overdue credit, deterministic fuzz, ease bounds and the never-shortens / never-above-180 properties."""
+the hard path, overdue credit, deterministic fuzz, ease bounds and the never-shortens / never-above-180 properties; the
+review-ahead rule of 自由复习 (``grade_ahead``): growth by the time really elapsed, same-day repeats, what it leaves to ``grade``."""
 
 from __future__ import annotations
 
 import json
 import random
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -201,3 +203,148 @@ def test_grade_is_pure_and_validates_input():
     st = srs.SrsState.from_row(row)
     assert st.due_at == datetime(2026, 10, 14, 16, 0, tzinfo=UTC) and st.to_row()["due_at"] == "2026-10-14T16:00:00Z"
     assert srs.rnd(2.5) == 3 and srs.rnd(0.5) == 1 and srs.rnd(7.49) == 7 and srs.clamp(400) == 180 and srs.clamp(0) == 1
+
+
+# ------------------------------------------------------------------- review ahead (自由复习, grade_ahead)
+TODAY = date(2026, 10, 14)  # the local date of START
+
+
+def early(interval: int, due_in: int, **fields) -> srs.SrsState:
+    """A word in the review phase whose due date lies ``due_in`` days after TODAY."""
+    fields = {"ease": 2.5, "repetitions": 5, "consecutive_good": 1, **fields}
+    return srs.SrsState(state="learning", interval_days=interval, step=0, due_at=day_start(TODAY + timedelta(days=due_in), TZ), **fields)
+
+
+def ahead(s: srs.SrsState, g: str, *, now: datetime = START, fuzz: bool = False, uw_id: int = 1):
+    return srs.grade_ahead(uw_id, s, g, now, TZ, local_date(now, TZ), fuzz_enabled=fuzz)
+
+
+def due_in(s: srs.SrsState, now: datetime = START) -> int:
+    assert s.due_at is not None
+    return (local_date(s.due_at, TZ) - local_date(now, TZ)).days
+
+
+@pytest.mark.parametrize(
+    ("interval", "days_left", "new_interval", "new_days_left", "zh"),
+    [
+        (8, 7, 8, 7, "7 天后"),  # one day elapsed: rnd(1 × 2.5) = 3 is no growth — nothing moves, the label is what remains
+        (8, 5, 8, 5, "5 天后"),  # rnd(3 × 2.5) = 8 is not more than 8
+        (8, 4, 10, 10, "10 天后"),  # rnd(4 × 2.5) = 10: grows by the time really elapsed (on time it would be 20)
+        (8, 1, 18, 18, "18 天后"),  # due tomorrow: rnd(7 × 2.5) = 18, still below the on-time 20
+        (20, 1, 48, 48, "48 天后"),
+        (60, 30, 75, 75, "约 3 个月后"),
+        (1, 1, 1, 1, "明天"),  # graduated today
+        (5, 100, 5, 100, "约 3 个月后"),  # an imported row due further away than its interval: elapsed clamps to 0
+        (150, 2, 180, 180, "约 6 个月后"),  # the cap
+        (180, 90, 180, 180, "约 6 个月后"),  # at the cap the interval stays and the due date still moves on, never back
+    ],
+)
+def test_an_early_good_grows_by_the_time_elapsed_and_never_brings_the_due_date_forward(interval, days_left, new_interval, new_days_left, zh):
+    s = early(interval, days_left, consecutive_good=2)
+    s2, requeue, suggested, label = ahead(s, "good")
+    assert (s2.interval_days, due_in(s2), label) == (new_interval, new_days_left, zh)
+    assert s2.due_at is not None and s.due_at is not None and s2.due_at >= s.due_at
+    if new_days_left != days_left:  # a moved due date is local midnight of today + interval, as grade() writes it
+        assert s2.due_at == day_start(TODAY + timedelta(days=new_interval), TZ) and label == srs.humanize(s2)
+    assert requeue is None and suggested is False  # always final; an early 记住了 is never the third consecutive one
+    assert (s2.ease, s2.consecutive_good, s2.lapses, s2.step, s2.state) == (2.5, 2, 0, 0, "learning")
+    assert (s2.repetitions, s2.last_graded_at) == (6, START)
+    assert s.repetitions == 5 and s.last_graded_at is None  # the input is not mutated
+    on_time = srs.grade(1, replace(s, due_at=day_start(TODAY, TZ)), "good", START, TZ, TODAY, fuzz_enabled=False)[0]
+    assert s2.interval_days <= on_time.interval_days  # reviewing ahead never pays more than waiting for the due date
+
+
+def test_an_early_good_counts_nothing_towards_the_mastery_suggestion():
+    s = early(60, 30, consecutive_good=2)
+    by_grade = srs.grade(1, s, "good", START, TZ, TODAY, fuzz_enabled=False)  # what the daily rule would make of it
+    assert (by_grade[0].interval_days, by_grade[0].consecutive_good, by_grade[0].ease, by_grade[2]) == (153, 3, 2.55, True)  # rnd(60 × 2.55)
+    s2, _, suggested, _ = ahead(s, "good")
+    assert (s2.interval_days, s2.consecutive_good, s2.ease, suggested) == (75, 2, 2.5, False)
+
+
+def test_a_second_good_or_hard_the_same_day_changes_nothing_but_the_counters():
+    first, *_ = ahead(early(8, 1), "good")
+    assert (first.interval_days, due_in(first)) == (18, 18)
+    again_today = first
+    for n in range(1, 4):
+        again_today, requeue, _, zh = ahead(again_today, "good", now=START + timedelta(hours=n))
+        assert (again_today.interval_days, again_today.due_at, again_today.ease, again_today.consecutive_good) == (18, first.due_at, 2.5, 1)
+        assert (again_today.repetitions, requeue, zh) == (6 + n, None, "18 天后")
+    # a word the daily list graded on time this morning is early in the afternoon: nothing to grow from
+    on_time, *_ = srs.grade(1, early(8, 0), "good", START, TZ, TODAY, fuzz_enabled=False)
+    later, _, _, zh = ahead(on_time, "good", now=START + timedelta(hours=5))
+    assert (later.interval_days, later.due_at, later.consecutive_good, zh) == (20, on_time.due_at, on_time.consecutive_good, "20 天后")
+    # 模糊 costs its ease once a day
+    hard, *_ = ahead(early(20, 18, consecutive_good=2), "hard")
+    assert (hard.ease, hard.consecutive_good) == (2.35, 0)
+    for n in range(1, 10):
+        hard, *_ = ahead(hard, "hard", now=START + timedelta(minutes=n))
+        assert (hard.ease, hard.interval_days, due_in(hard), hard.repetitions) == (2.35, 20, 18, 6 + n)
+    hard, *_ = ahead(hard, "hard", now=START + timedelta(days=1))  # the next day it costs again
+    assert hard.ease == 2.2
+
+
+def test_an_early_hard_keeps_interval_and_due_date_and_goes_by_the_local_day():
+    s = early(20, 12, consecutive_good=4)
+    s2, requeue, suggested, zh = ahead(s, "hard")
+    assert (s2.ease, s2.consecutive_good, s2.interval_days, s2.due_at) == (2.35, 0, 20, s.due_at)
+    assert (requeue, suggested, zh, s2.repetitions, s2.last_graded_at, s2.lapses) == (None, False, "12 天后", 6, START, 0)
+    assert ahead(early(20, 1), "hard")[3] == "明天"
+    # 01:00 Shanghai today (17:00 UTC of the 13th) is today, 23:00 Shanghai (15:00 UTC) was yesterday
+    today_local = replace(s, last_graded_at=datetime(2026, 10, 13, 17, 0, tzinfo=UTC))
+    yesterday_local = replace(s, last_graded_at=datetime(2026, 10, 13, 15, 0, tzinfo=UTC))
+    assert (ahead(today_local, "hard")[0].ease, ahead(today_local, "hard")[0].consecutive_good) == (2.5, 4)
+    assert (ahead(yesterday_local, "hard")[0].ease, ahead(yesterday_local, "hard")[0].consecutive_good) == (2.35, 0)
+    assert ahead(early(20, 12, ease=1.3), "hard")[0].ease == srs.EASE_MIN
+
+
+@pytest.mark.parametrize(("every", "interval", "after_a_year"), [(1, 3, 65), (3, 8, 113), (7, 20, 158), (14, 50, 180)])
+def test_walking_the_deck_regularly_does_not_freeze_the_intervals(every, interval, after_a_year):
+    """Re-anchoring the due date on every early grade would pin a word walked every N days at about N × ease for ever."""
+    s = early(interval, interval)
+    for day in range(every, 365, every):
+        now = START + timedelta(days=day)
+        s2, *_ = ahead(s, "good", now=now)
+        assert s2.interval_days >= s.interval_days and s2.due_at is not None and s.due_at is not None and s2.due_at >= s.due_at
+        s = s2
+    assert s.interval_days == after_a_year > interval
+
+
+def test_what_is_not_early_and_every_again_is_the_ordinary_grade():
+    not_early = {
+        "due today": early(8, 0),
+        "overdue": early(10, -5),
+        "relearning step": replace(early(20, 0), step=1, due_at=START + timedelta(minutes=10)),
+        "never graded": srs.SrsState(),
+        "interval 0": early(0, 30),  # an imported learning row: step 0, no interval yet
+        "no due date": replace(early(5, 3), due_at=None),
+        "known": replace(early(5, 3), state="known"),  # the service never passes one; the rule itself leaves it to grade()
+    }
+    for name, s in not_early.items():
+        for g in srs.GRADES:
+            for fuzz in (False, True):
+                assert srs.grade_ahead(7, s, g, START, TZ, TODAY, fuzz_enabled=fuzz) == srs.grade(7, s, g, START, TZ, TODAY, fuzz_enabled=fuzz), (name, g, fuzz)
+    for s in (early(8, 4), early(150, 100), early(1, 1)):  # an early 不熟悉 is the ordinary lapse
+        assert srs.grade_ahead(7, s, "again", START, TZ, TODAY) == srs.grade(7, s, "again", START, TZ, TODAY)
+        lapsed = srs.grade_ahead(7, s, "again", START, TZ, TODAY)
+        assert (lapsed[0].lapses, lapsed[0].step, lapsed[0].ease, lapsed[1], lapsed[3]) == (1, 1, 2.3, 10, "10 分钟后")
+    assert ahead(early(8, 4), "good")[0] != srs.grade(1, early(8, 4), "good", START, TZ, TODAY, fuzz_enabled=False)[0]  # … and an early 记住了 is not
+    with pytest.raises(ValueError):
+        srs.grade_ahead(1, early(8, 4), "master", START, TZ, TODAY)
+    with pytest.raises(ValueError):
+        srs.grade_ahead(1, srs.SrsState(), "skip", START, TZ, TODAY)
+
+
+def test_grade_ahead_jitters_like_grade_and_never_below_the_interval_it_had():
+    for uw_id in range(1, 60):
+        s = early(20, 1, repetitions=uw_id % 7)
+        fuzzy, *_ = ahead(s, "good", fuzz=True, uw_id=uw_id)
+        assert fuzzy == ahead(s, "good", fuzz=True, uw_id=uw_id)[0]  # same row, same count of grades → same value
+        assert fuzzy.interval_days == srs.fuzz(uw_id, s.repetitions, 48) and 45 <= fuzzy.interval_days <= 51
+        assert fuzzy.due_at == day_start(TODAY + timedelta(days=fuzzy.interval_days), TZ)
+        assert ahead(s, "good", fuzz=False, uw_id=uw_id)[0].interval_days == 48
+        # rnd(17 × 1.3) = 22 is growth over 21, its jitter may fall back to 21 or below: the interval never shrinks
+        tight, *_ = ahead(early(21, 4, ease=1.3, repetitions=uw_id % 7), "good", fuzz=True, uw_id=uw_id)
+        assert 21 <= tight.interval_days <= 23 and due_in(tight) == tight.interval_days
+        capped, *_ = ahead(early(120, 3), "good", fuzz=True, uw_id=uw_id)
+        assert capped.interval_days == srs.MAX_INTERVAL

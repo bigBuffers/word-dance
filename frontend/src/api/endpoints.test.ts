@@ -8,10 +8,10 @@ describe('endpoints.ts', () => {
     vi.unstubAllGlobals();
   });
 
-  it('declares a numbered wrapper for every catalogue entry 1–129 exactly once (76 GET /media/audio has none; 52 / 53 / 78 are URL builders; 114 is an <img src>, 118–122 are navigation links)', () => {
+  it('declares a numbered wrapper for every catalogue entry 1–132 exactly once (76 GET /media/audio has none; 52 / 53 / 78 are URL builders; 114 is an <img src>, 118–122 are navigation links)', () => {
     const numbers = [...source.matchAll(/^\/\/ #(\d+) (GET|POST|PUT|PATCH|DELETE) (\/\S+)/gm)].map((m) => Number(m[1]));
     const withoutWrapper = new Set([76, 114, 118, 119, 120, 121, 122]);
-    const expected = Array.from({ length: 129 }, (_, i) => i + 1).filter((n) => !withoutWrapper.has(n));
+    const expected = Array.from({ length: 132 }, (_, i) => i + 1).filter((n) => !withoutWrapper.has(n));
     expect([...numbers].sort((a, b) => a - b)).toEqual(expected);
     expect(new Set(numbers).size).toBe(numbers.length);
     // the wrapper-less entries stay visible under `// #N —` comments so the numbering has no gaps
@@ -75,6 +75,10 @@ describe('endpoints.ts', () => {
     await endpoints.confirmWechatTicket({ mp_token: 'tok', ticket: 'abcdefghijklmnopqrstuvwxyz', accept: true });
     // the listen page's playlist (API.md 123) — last, so the indexed body assertions below keep their positions
     await endpoints.getListenPlaylist();
+    // 自由复习 (API.md 130–132): the deck's state and the comma-separated ids travel in the query, the grade in the body
+    await endpoints.getBankStudyDeck('known');
+    await endpoints.getBankStudyCards([7, 12, 3]);
+    await endpoints.gradeBankStudy(12, { client_event_id: 'uuid', grade: 'hard', elapsed_ms: 900 });
 
     const probeBodies = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/api/admin/ai/probe')).map(([, init]) => init?.body);
     expect(probeBodies).toEqual([JSON.stringify({ provider: 'claude' }), JSON.stringify({ provider: 'fallback' })]);
@@ -130,6 +134,9 @@ describe('endpoints.ts', () => {
       'POST /api/auth/wechat/scan',
       'POST /api/auth/wechat/confirm',
       'GET /api/today/playlist',
+      'GET /api/bank/study?state=known',
+      'GET /api/bank/study/cards?ids=7%2C12%2C3',
+      'POST /api/bank/study/12/grade',
     ]);
     expect(fetchMock.mock.calls[13]?.[1]?.body).toBe(JSON.stringify({ paused: true }));
     expect(fetchMock.mock.calls[11]?.[1]?.body).toBe(JSON.stringify({ password: 'pw' }));
@@ -140,6 +147,8 @@ describe('endpoints.ts', () => {
     expect(fetchMock.mock.calls[44]?.[1]?.body).toBe(JSON.stringify({ kind: 'login', invite_code: 'INV-2026' })); // #112
     expect(fetchMock.mock.calls[45]?.[1]?.credentials).toBe('same-origin'); // #113 rides on the wd_wxt cookie like every call
     expect(fetchMock.mock.calls[46]?.[1]?.body).toBe(JSON.stringify({ password: 'pw' })); // #117 the endpoint-87 one-of
+    expect(fetchMock.mock.calls[52]?.[1]?.body).toBe(JSON.stringify({ client_event_id: 'uuid', grade: 'hard', elapsed_ms: 900 })); // #132
+    expect(fetchMock.mock.calls[52]?.[1]?.headers).toMatchObject({ 'X-WD-Request': '1' });
   });
 
   it('builds media and export URLs', () => {

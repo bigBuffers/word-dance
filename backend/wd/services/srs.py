@@ -8,6 +8,10 @@ the ``requeue_min`` hint (10 while the card sits in the learning step), ``master
 
 ``master`` and ``skip`` are not grades of the SRS: the state machine (``services/bank.apply_action``) and
 ``batches.grade_item`` handle them (DESIGN §7 "Grade → effect on push items").
+
+:func:`grade_ahead` is the rule of 自由复习 (``services/bank_study``, API.md 130–132) for a word graded outside the daily
+list: :func:`grade` itself for every word that is due, and the review-ahead rule of DESIGN §7 for one whose due date
+lies after today — an early grade never shortens an interval and never moves a due date earlier.
 """
 
 from __future__ import annotations
@@ -38,7 +42,8 @@ NEXT_DUE_MASTER = "已掌握"
 NEXT_DUE_SKIP = "已跳过"
 NEXT_DUE_TOMORROW = "明天"
 NEXT_DUE_TODAY = "今天"  # a 推荐词 graded 不熟悉 whose study card was appended to today's queue
-NEXT_DUE_KNOWN = "已认识"  # a 推荐词 graded 认识
+NEXT_DUE_KNOWN = "已认识"  # a 推荐词 graded 认识; 自由复习: a 已认识 word graded 记住了 (it stays 已认识)
+NEXT_DUE_TO_LEARNING = "转入学习中"  # 自由复习: what 不熟悉 / 模糊 would do to a 已认识 word (the preview of endpoints 131 / 132)
 
 
 @dataclass
@@ -201,6 +206,65 @@ def grade(
     return s, requeue_min, mastery_suggested(s), humanize(s)
 
 
+def grade_ahead(
+    uw_id: int,
+    s: SrsState,
+    g: str,
+    now: datetime,
+    tz: str,
+    today: date,
+    *,
+    fuzz_enabled: bool = True,
+) -> tuple[SrsState, int | None, bool, str]:
+    """:func:`grade` for a word met outside the daily list (自由复习), with the review-ahead rule of DESIGN §7; same return.
+
+    A word is *early* when it sits in the review phase (``state == 'learning'``, ``step == 0``, ``interval_days >= 1``) and
+    its due date lies after ``today``. Every other word, and every ``again`` (an early 不熟悉 is the ordinary lapse), is
+    :func:`grade` verbatim. :func:`grade` gives an early review no discount (``delay = max(0, elapsed)``): walking the words
+    that are not due with 记住了 would multiply every interval by its ease, and meeting a word twice the same day would jump
+    two levels. So for an early ``hard`` / ``good``, with ``remaining`` = the days left until the due date and ``elapsed`` =
+    ``interval_days - remaining`` (never below 0 — an imported row may be due further away than its interval):
+
+    * ``hard`` costs its ease and resets ``consecutive_good`` once a day (not when the word was already graded today);
+      ``interval_days`` and ``due_at`` stay.
+    * ``good`` lets the interval grow only in proportion to the time really elapsed: ``grown = rnd(elapsed × ease)`` replaces
+      it when it is larger (jittered and clamped like :func:`grade`) and the due date moves to ``today + interval_days``,
+      never earlier than it was; otherwise nothing moves. ``consecutive_good`` and ``ease`` are never touched — only an
+      on-time 记住了 counts towards 建议掌握.
+
+    Either way ``repetitions`` and ``last_graded_at`` are written and ``requeue_min`` is None (the grade is final).
+    ``next_due_zh`` is :func:`humanize` when the due date moved and otherwise the same wording for the days that remain.
+    A second 记住了 / 模糊 the same day therefore changes nothing but the counters.
+    """
+    if g not in GRADES:
+        raise ValueError(f"unknown grade {g!r}")
+    early = s.state == "learning" and s.step == 0 and s.interval_days >= 1 and s.due_at is not None and local_date(s.due_at, tz) > today
+    if not early or g == "again":
+        return grade(uw_id, s, g, now, tz, today, fuzz_enabled=fuzz_enabled)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=UTC)
+    s = replace(s)
+    due = s.due_at
+    assert due is not None
+    remaining = (local_date(due, tz) - today).days  # ≥ 1
+    if g == "hard":
+        if s.last_graded_at is None or local_date(s.last_graded_at, tz) != today:
+            s.ease = q2(s.ease + HARD_EASE_DELTA)
+            s.consecutive_good = 0
+    else:
+        elapsed = max(0, s.interval_days - remaining)
+        grown = rnd(elapsed * s.ease)
+        if grown > s.interval_days:
+            s.interval_days = clamp(max(s.interval_days, fuzz(uw_id, s.repetitions, grown) if fuzz_enabled else grown))
+            s.due_at = max(due, day_start(today + timedelta(days=s.interval_days), tz))
+
+    s.repetitions += 1
+    s.last_graded_at = now
+    s.state = "learning"
+    next_due = humanize(s) if s.due_at != due else humanize(replace(s, interval_days=remaining))
+    return s, None, mastery_suggested(s), next_due
+
+
 def is_final(s: SrsState) -> bool:
     """DESIGN §7: an again/hard/good grade is final iff it leaves the card out of the 10-minute step."""
     return s.step == 0
@@ -229,10 +293,12 @@ __all__ = [
     "NEXT_DUE_SKIP",
     "NEXT_DUE_TODAY",
     "NEXT_DUE_TOMORROW",
+    "NEXT_DUE_TO_LEARNING",
     "SrsState",
     "clamp",
     "fuzz",
     "grade",
+    "grade_ahead",
     "humanize",
     "is_final",
     "mastery_suggested",

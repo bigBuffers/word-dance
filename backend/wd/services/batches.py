@@ -952,22 +952,45 @@ def _grade_master(*, conn, uid, item, batch, context, today, tz, now_dt, now_s, 
     return response
 
 
-def _grade_srs(grade: str, *, conn, uid, item, batch, context, today, tz, now_dt, now_s, client_event_id, elapsed_ms, cfg, uw) -> dict[str, Any]:
-    state = srs.SrsState.from_row(uw)
-    new_state, requeue_min, suggested, next_due = srs.grade(int(uw["id"]), state, grade, now_dt, tz, _date(today))
-    final = requeue_min is None
+def apply_srs_grade(
+    conn: sqlite3.Connection,
+    uid: int,
+    uw: Mapping[str, Any],
+    grade: str,
+    *,
+    context: str,
+    today: str,
+    tz: str,
+    now_dt: datetime,
+    now_s: str,
+    client_event_id: str | None,
+    elapsed_ms: int | None,
+    batch_id: int | None = None,
+    push_item_id: int | None = None,
+    item_kind: str | None = None,
+    ahead: bool = False,
+) -> tuple[dict[str, Any], int | None, bool, str]:
+    """One ``again`` / ``hard`` / ``good`` on the ``user_words`` row ``uw``: the SRS, the row, its ``review_logs`` row, ``daily_stats``.
+
+    Returns ``(new user_words row, requeue_min, mastery_suggested, next_due_zh)``. The grader of a daily item (:func:`_grade_srs`)
+    passes its batch, item and kind; 自由复习 (``services/bank_study``, API.md 132) grades a word outside any batch — ``context='bank'``,
+    no ids, no kind — and passes ``ahead=True``, which picks ``srs.grade_ahead`` over ``srs.grade`` (DESIGN §7: a grade ahead of the
+    due date). Joins the caller's transaction.
+    """
+    rule = srs.grade_ahead if ahead else srs.grade
+    new_state, requeue_min, suggested, next_due = rule(int(uw["id"]), srs.SrsState.from_row(uw), grade, now_dt, tz, _date(today))
     values = new_state.to_row()
     conn.execute(
         "UPDATE user_words SET state = :state, ease = :ease, interval_days = :interval_days, step = :step, repetitions = :repetitions, "
         "lapses = :lapses, consecutive_good = :consecutive_good, due_at = :due_at, last_graded_at = :last_graded_at, updated_at = :now WHERE id = :id",
         {**values, "now": now_s, "id": uw["id"]},
     )
-    new_row = bank.my_row(conn, uid, int(item["word_id"]))
+    new_row = bank.my_row(conn, uid, int(uw["word_id"]))
     assert new_row is not None
     bank.write_log(
         conn,
         user_id=uid,
-        word_id=int(item["word_id"]),
+        word_id=int(uw["word_id"]),
         action=grade,
         context=context,
         local_date=today,
@@ -977,12 +1000,33 @@ def _grade_srs(grade: str, *, conn, uid, item, batch, context, today, tz, now_dt
         new_row=new_row,
         prev_state=str(uw["state"]),
         new_state="learning",
-        batch_id=int(item["batch_id"]),
-        push_item_id=int(item["id"]),
+        batch_id=batch_id,
+        push_item_id=push_item_id,
         client_event_id=client_event_id,
         elapsed_ms=elapsed_ms,
     )
-    stats_core.on_action(conn, uid, today, action=grade, context=context, new_state="learning", item_kind=str(item["kind"]), elapsed_ms=elapsed_ms, prev_state=str(uw["state"]))
+    stats_core.on_action(conn, uid, today, action=grade, context=context, new_state="learning", item_kind=item_kind, elapsed_ms=elapsed_ms, prev_state=str(uw["state"]))
+    return new_row, requeue_min, suggested, next_due
+
+
+def _grade_srs(grade: str, *, conn, uid, item, batch, context, today, tz, now_dt, now_s, client_event_id, elapsed_ms, cfg, uw) -> dict[str, Any]:
+    new_row, requeue_min, suggested, next_due = apply_srs_grade(
+        conn,
+        uid,
+        uw,
+        grade,
+        context=context,
+        today=today,
+        tz=tz,
+        now_dt=now_dt,
+        now_s=now_s,
+        client_event_id=client_event_id,
+        elapsed_ms=elapsed_ms,
+        batch_id=int(item["batch_id"]),
+        push_item_id=int(item["id"]),
+        item_kind=str(item["kind"]),
+    )
+    final = requeue_min is None
     if final:
         conn.execute("UPDATE push_items SET result = ?, graded_at = ?, user_word_id = ? WHERE id = ?", (grade, now_s, uw["id"], item["id"]))
     else:
@@ -1164,6 +1208,7 @@ __all__ = [
     "Selection",
     "add_more",
     "append_to_today",
+    "apply_srs_grade",
     "batch_items",
     "batch_progress",
     "batch_row",

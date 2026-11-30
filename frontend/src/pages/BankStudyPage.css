@@ -1,0 +1,49 @@
+/* BankStudyPage (the free review of the bank, FRONTEND §5.10) — the start and end screens and the card-fetch error strip;
+   the session itself is laid out by the .study-page* rules of StudyPage.css. Tokens only; dark mode comes with them. */
+.bank-study__title {
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+.bank-study__start {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.bank-study__summary {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.bank-study__hint {
+  margin: 0;
+}
+
+.bank-study__error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--again-soft);
+  color: var(--again-ink);
+  font-size: var(--text-sm);
+}
+
+.bank-study__end-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+.bank-study__end-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}

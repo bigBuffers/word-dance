@@ -211,6 +211,19 @@ export interface ImportResponse extends AddResponse { rows: number; skipped: num
 export interface BankItem extends WordBrief { mine: UserWord }
 export interface BankCounts { new: number; learning: number; mastered: number; known: number; removed: number; attention: number; due_today: number }
 export interface BankResponse extends Page<BankItem> { counts: BankCounts }
+export type BankStudyState = 'learning' | 'known';
+export interface BankStudyDeck { state: BankStudyState; total: number; pending: number; due: number; ids: number[] }   // endpoint 130: every word of the set — due first (the words still in their 10-minute step ahead of the rest), then longest-unreviewed first, the words graded today last; the first `pending` ids are not graded today (local day) or still in the step, the first `due` of them are due
+export interface BankStudyCard {
+  word: WordBrief & { definition: string | null; translation: string | null; pos: string | null; forms: string[]; confusables: string[]; dance: DanceSpec | null };
+  mine: UserWord; content: Content | null; content_state: ContentState; content_deferred_until: string | null; image: ImageMeta;
+  requeue_at: string | null;                                  // set while the word sits in the 10-minute step
+  preview: Record<Grade, string>;                             // what each grade would do, from the server (the review-ahead rule is not mirrored on the client)
+}
+export interface BankStudyCards { items: BankStudyCard[] }
+export interface BankStudyGrade {
+  word_id: number; state: UserState; mine: UserWord; requeue_at: string | null; next_due_zh: string; mastery_suggested: boolean;
+  preview: Record<Grade, string>; via: 'today' | 'bank'; duplicate: boolean;
+}
 export interface Suggestion {
   id: number; type: 'fix_spelling' | 'lemmatize' | 'merge_duplicate' | 'invalid_word' | 'split_phrase' | 'confusable_group' | 'fill_data' | 'difficulty';
   status: 'open' | 'accepted' | 'rejected' | 'expired' | 'auto' | 'undone';
