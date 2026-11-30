@@ -87,6 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return true;
     } catch (e) {
       if (isApiError(e) && e.status === 401) {
+        setServerAudio(false); // nobody is signed in: GET /media/audio would answer 401 — the login page's demo card speaks with the device again
         setState((s) => ({ ...s, ...signedOut }));
         return false;
       }
@@ -117,6 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const onExpired = () => {
       if (!hasSession.current) return;
       hasSession.current = false;
+      setServerAudio(false);
       setState((s) => ({ ...s, ...signedOut }));
       void refreshHealth();
     };
@@ -140,6 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await endpoints.logout();
     } finally {
+      setServerAudio(false); // the clips need a session: without this an iPhone / iPad (the server's clip first, hooks/useSpeech.ts) is mute on the login page until a reload
       setState((s) => ({ ...s, ...signedOut }));
       window.dispatchEvent(new Event(AUTH_SIGNED_OUT_EVENT)); // an explicit sign-out (the native shell cancels its reminder on it)
       void refreshHealth();

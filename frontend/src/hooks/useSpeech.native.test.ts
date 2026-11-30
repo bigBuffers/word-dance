@@ -42,6 +42,19 @@ describe('useSpeech in the native shell', () => {
     expect(native.speakNative).toHaveBeenCalledWith('abandon', 'en-GB', 0.92);
   });
 
+  it("the iOS shell keeps the plugin: the browser rule for an iPhone (the server's clip first) does not reach into the shell", () => {
+    Object.defineProperty(window.navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148', configurable: true });
+    try {
+      server.enabled = true;
+      expect(speechRoute('en-US')).toBe('native');
+      expect(speak('abandon', 'en-US')).toBe(true);
+      expect(native.speakNative).toHaveBeenCalledWith('abandon', 'en-US', 0.92);
+      expect(server.play).not.toHaveBeenCalled();
+    } finally {
+      delete (window.navigator as unknown as Record<string, unknown>)['userAgent'];
+    }
+  });
+
   it('the hook is supported, has voices and tracks speaking across the plugin promise', async () => {
     let finish!: () => void;
     native.speakNative.mockImplementationOnce(() => new Promise<undefined>((resolve) => (finish = () => resolve(undefined))));

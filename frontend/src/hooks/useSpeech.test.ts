@@ -1,6 +1,7 @@
 // useSpeech in a browser (FRONTEND §6.4): voice choice, the route chosen per call — the Web Speech API with an English voice (or no
 // voice list yet), else the server's clips when the server has a provider, else the browser default —, the hook's `supported` flag,
-// the copy per failure, and one voice at a time across routes and taps.
+// the copy per failure, one voice at a time across routes and taps, and the iPhone / iPad exception: the server's clip first there,
+// because the ring/silent switch mutes the Web Speech API on iOS and not a media element.
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -16,7 +17,7 @@ vi.mock('@/audio/serverAudio', async (importOriginal) => ({
 
 import { ServerAudioError } from '@/audio/serverAudio';
 import { zh } from '@/i18n/zh';
-import { pickVoice, speak, speechAvailable, speechFailureCopy, speechRoute, speechSupported, useSpeech } from './useSpeech';
+import { iosBrowser, pickVoice, speak, speechAvailable, speechFailureCopy, speechRoute, speechSupported, useSpeech } from './useSpeech';
 
 const voice = (name: string, lang: string) => ({ name, lang }) as SpeechSynthesisVoice;
 
@@ -49,6 +50,22 @@ async function settle() {
   await act(async () => {
     for (let i = 0; i < 4; i += 1) await Promise.resolve();
   });
+}
+
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1';
+const IPAD = 'Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+const MAC_SAFARI = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15'; // also what an iPad in desktop mode sends
+const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
+
+/** Makes jsdom's navigator answer as that device; the returned function puts jsdom's own values back. */
+function device(userAgent: string, maxTouchPoints: number) {
+  Object.defineProperty(window.navigator, 'userAgent', { value: userAgent, configurable: true });
+  Object.defineProperty(window.navigator, 'maxTouchPoints', { value: maxTouchPoints, configurable: true });
+  return () => {
+    const own = window.navigator as unknown as Record<string, unknown>;
+    delete own['userAgent'];
+    delete own['maxTouchPoints'];
+  };
 }
 
 afterEach(() => {
@@ -176,6 +193,72 @@ describe('speechRoute with the Web Speech API present', () => {
       expect(speech.synth.speak).toHaveBeenCalledTimes(1);
       expect(toastApi.error).not.toHaveBeenCalled();
     } finally {
+      speech.remove();
+    }
+  });
+});
+
+describe('speechRoute on an iPhone / iPad', () => {
+  it("takes the server's clip although the phone lists an English voice, and the phone's voice while the server has no provider", async () => {
+    const speech = installSpeech([voice('Samantha', 'en-US'), voice('Daniel', 'en-GB')]);
+    const restore = device(IPHONE, 5);
+    try {
+      expect(iosBrowser()).toBe(true);
+      expect(speechRoute('en-US')).toBe('synth'); // no provider: nothing but the phone's own voice, as before
+      server.enabled = true;
+      expect(speechRoute('en-US')).toBe('server'); // silent mode mutes the Web Speech API on iOS, not the clip's media element
+      expect(speechRoute('en-GB')).toBe('server');
+      expect(speak('abandon', 'en-US')).toBe(true);
+      await settle();
+      expect(server.play).toHaveBeenCalledWith('abandon', 'en-US', 0.92);
+      expect(speech.synth.speak).not.toHaveBeenCalled();
+    } finally {
+      restore();
+      speech.remove();
+    }
+  });
+
+  it('knows an iPad by its name or — in desktop mode, where it calls itself a Mac — by its touch points; a Mac and an Android phone keep their own voice', () => {
+    const speech = installSpeech([voice('Samantha', 'en-US')]);
+    server.enabled = true;
+    const routeOf = (userAgent: string, touchPoints: number) => {
+      const restore = device(userAgent, touchPoints);
+      try {
+        return [iosBrowser(), speechRoute('en-US')];
+      } finally {
+        restore();
+      }
+    };
+    try {
+      expect(routeOf(IPAD, 5)).toEqual([true, 'server']);
+      expect(routeOf(MAC_SAFARI, 5)).toEqual([true, 'server']); // iPadOS in desktop mode
+      expect(routeOf(MAC_SAFARI, 0)).toEqual([false, 'synth']); // a Mac
+      expect(routeOf(ANDROID, 5)).toEqual([false, 'synth']);
+      expect([iosBrowser(), speechRoute('en-US')]).toEqual([false, 'synth']); // jsdom's own navigator
+    } finally {
+      speech.remove();
+    }
+  });
+
+  it("a clip the server's read-only cache lacks, or a server that turns out to be off, is read by the phone's voice instead", async () => {
+    const speech = installSpeech([voice('Samantha', 'en-US')]);
+    const restore = device(IPHONE, 5);
+    try {
+      server.enabled = true;
+      for (const reason of ['missing', 'off'] as const) {
+        server.play.mockImplementationOnce(() => Promise.reject(new ServerAudioError(reason)));
+        const { result, unmount } = renderHook(() => useSpeech('en-US'));
+        act(() => {
+          result.current.speak('zebra');
+        });
+        await settle();
+        unmount();
+      }
+      expect(server.play).toHaveBeenCalledTimes(2);
+      expect(speech.synth.speak).toHaveBeenCalledTimes(2);
+      expect(toastApi.error).not.toHaveBeenCalled();
+    } finally {
+      restore();
       speech.remove();
     }
   });

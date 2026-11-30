@@ -1,6 +1,6 @@
 // AuthContext bootstrap + route guards (FRONTEND §2/§3).
 import { act } from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AUTH_EXPIRED_EVENT } from '@/api/client';
@@ -77,8 +77,15 @@ function LocationProbe() {
 }
 
 function CountersProbe() {
-  const { counters, health: flags } = useAuth();
-  return <div data-testid="probe">{`${counters?.suggestions_open ?? '-'}/${counters?.attention ?? '-'}/${flags?.needs_setup ?? '-'}`}</div>;
+  const { counters, health: flags, logout } = useAuth();
+  return (
+    <div>
+      <div data-testid="probe">{`${counters?.suggestions_open ?? '-'}/${counters?.attention ?? '-'}/${flags?.needs_setup ?? '-'}`}</div>
+      <button type="button" onClick={() => void logout()}>
+        sign-out
+      </button>
+    </div>
+  );
 }
 
 function renderAt(path: string) {
@@ -142,6 +149,33 @@ describe('guards', () => {
     setServerAudio(false);
     expect(clipUrl('farmer', 'en-US')).not.toContain('v=');
     expect(serverAudioSpeaks('zh-CN')).toBe(false);
+  });
+
+  it('switches the server-audio flag off again whenever nobody is signed in: a guest, a sign-out, an expired session (the clips need a session — an iPhone, which plays the clip first, would be mute on the login page)', async () => {
+    setServerAudio(true);
+    mockFetch({ '/api/auth/me': unauthorized, '/api/health': health });
+    const guest = renderAt('/today');
+    expect(await screen.findByText('login-page')).toBeTruthy();
+    expect(serverAudioEnabled()).toBe(false); // /api/auth/me answered 401
+    guest.unmount();
+
+    mockFetch({ '/api/auth/me': () => json(200, me()), '/api/health': health, '/api/auth/logout': () => json(200, { ok: true }) });
+    const signedIn = renderAt('/today');
+    expect(await screen.findByText('today-page')).toBeTruthy();
+    expect(serverAudioEnabled()).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'sign-out' }));
+    expect(await screen.findByText('login-page')).toBeTruthy();
+    expect(serverAudioEnabled()).toBe(false);
+    signedIn.unmount();
+
+    renderAt('/today');
+    expect(await screen.findByText('today-page')).toBeTruthy();
+    expect(serverAudioEnabled()).toBe(true);
+    act(() => {
+      window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT, { detail: { path: '/api/today' } }));
+    });
+    expect(await screen.findByText('login-page')).toBeTruthy();
+    expect(serverAudioEnabled()).toBe(false);
   });
 
   it('RequireAdmin sends non-admins to /today and lets admins through', async () => {

@@ -1,6 +1,6 @@
 // utter — "read this aloud and tell me when you are done", the awaitable primitive 磨耳朵 chains (FRONTEND.md §6.4;
 // docs/LISTEN_MODE_DESIGN.md §6.1). `useSpeech` cannot be chained: its browser route returns at once and it prefers the device's
-// voice. A playlist wants the opposite order and an ending, so `utter(text, lang, rate)` tries, per call:
+// voice (except on an iPhone / iPad, where it too takes the server's clip first). A playlist wants the opposite order and an ending, so `utter(text, lang, rate)` tries, per call:
 //   server  the clip of `GET /media/audio` whenever the server reads this language (`serverAudioSpeaks`: English with a provider,
 //           Chinese with `ServerFlags.audio_zh`) — one <audio> element chained clip after clip, the same voice on every device, and
 //           the only Chinese the HarmonyOS tablet has. `busy` (the synthesis slots, the per-minute budget) is asked once more after

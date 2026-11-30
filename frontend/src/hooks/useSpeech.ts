@@ -4,7 +4,9 @@
 //           empty the browser default speaks, as before clips existed; the first user gesture unlocks audio on iOS, naturally
 //           satisfied because speak() is always triggered from a click/key handler),
 //   server  a clip from `GET /media/audio` (audio/serverAudio.ts) when the server has a provider (`ServerFlags.audio`) and the
-//           device lists no English voice — and the fallback when the native plugin rejects (no TTS engine, no English voice).
+//           device lists no English voice, or is an iPhone / iPad browser (`iosBrowser`: iOS plays the Web Speech API on the
+//           channel the ring/silent switch mutes — a phone in silent mode says nothing and reports no error — while a media
+//           element plays) — and the fallback when the native plugin rejects (no TTS engine, no English voice).
 //           A server that is off, or whose read-only cache misses this one text (`missing`), yields to the browser default voice.
 // One voice at a time: every call silences the other routes first. The hook reports a failure through the toast (unless a later
 // call superseded the failing one); the module-level speak() (auto-pronounce, key P) stays silent.
@@ -44,13 +46,25 @@ export function pickVoice(voices: readonly SpeechSynthesisVoice[], accent: Accen
 }
 
 /**
- * The route that pronounces right now: the shell's plugin; the Web Speech API when it lists an English voice — or no voice yet
- * (Chrome fills the list asynchronously; the browser default speaks meanwhile, as before clips existed); the server's clips when
- * the list has no English voice and the server has a provider; else the Web Speech API with the browser default; null when
- * nothing can speak (the SpeakButton is disabled).
+ * A browser on an iPhone / iPad (every one of them is WebKit). iPadOS in desktop mode calls itself a Mac; its touch points tell
+ * it apart (no Mac has a touch screen).
+ */
+export function iosBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent;
+  return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
+
+/**
+ * The route that pronounces right now: the shell's plugin; on an iPhone / iPad the server's clips when the server has a provider
+ * (the ring/silent switch mutes the Web Speech API there, not a media element); the Web Speech API when it lists an English voice
+ * — or no voice yet (Chrome fills the list asynchronously; the browser default speaks meanwhile, as before clips existed); the
+ * server's clips when the list has no English voice and the server has a provider; else the Web Speech API with the browser
+ * default; null when nothing can speak (the SpeakButton is disabled).
  */
 export function speechRoute(accent: Accent): SpeechRoute | null {
   if (isNative()) return 'native';
+  if (iosBrowser() && serverAudioEnabled()) return 'server';
   const synth = speechSupported();
   if (synth) {
     const voices = window.speechSynthesis.getVoices();
