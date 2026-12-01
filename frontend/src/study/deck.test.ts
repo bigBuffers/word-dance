@@ -1,26 +1,36 @@
-// FRONTEND §5.10 / §7 — the pure session logic of 自由复习: the scope of a session, the provisional park between a tap and
-// the server's answer, a parked card returning when its time has come (never under the card on screen), the waiting screen
-// and what 现在就复习 may release, skip, drop, cancel / restore to the front, a withdrawn 已掌握 kept off screen until its
-// restore, the held grade of a 已认识 card, retries, the progress numbers and the paging of endpoint 131.
+// FRONTEND §5.10 / §7 — the pure session logic of 自由复习: the scope of a session (uncut: everything pending), its size
+// and the ids held back for their step (a cut session, counted for itself), the provisional park between a tap and the
+// server's answer, a parked card returning when its time has come (never under the card on screen), waiting and what
+// 现在就复习 may release, skip, drop, cancel / restore to the front, a withdrawn 已掌握 kept off screen until its restore,
+// the held grade of a 已认识 card, retries, the progress numbers, the answers the summary counts, when the summary may
+// show, and the paging of endpoint 131.
 import { describe, expect, it } from 'vitest';
 import { backoffMs } from './queue';
 import {
+  DEFAULT_SESSION_SIZE,
   PREFETCH_AHEAD,
   PREFETCH_PAGE,
+  SESSION_SIZES,
   deckReducer,
   isDone,
   isSettling,
+  isSummary,
   isWaiting,
   maybeRecorded,
+  sanitizeSize,
+  selectAnswered,
   selectDone,
   selectDueEvents,
   selectEvent,
   selectFinished,
   selectHeld,
+  selectPaceMs,
   selectPosition,
+  selectTally,
   selectToFetch,
   selectTotal,
   selectWaiting,
+  sessionLimit,
   sessionScope,
   startSession,
   type DeckAction,
@@ -57,17 +67,22 @@ const grade = (s: DeckSession, id: string, requeueAt: string | null = null, now 
   if (s.current === null) throw new Error('no card on screen');
   return run(s, { type: 'submit', event: ev(id, s.current), now }, { type: 'confirm', clientEventId: id, requeueAt, now });
 };
+/** The same with a grade and a time on the card of one's choice. */
+const answer = (s: DeckSession, id: string, g: DeckGrade, elapsedMs: number | null, requeueAt: string | null = null) => {
+  if (s.current === null) throw new Error('no card on screen');
+  return run(s, { type: 'submit', event: ev(id, s.current, g, { elapsed_ms: elapsedMs }), now: T0 }, { type: 'confirm', clientEventId: id, requeueAt, now: T0 });
+};
 
 describe('sessionScope / startSession', () => {
   it('walks the words not graded today and counts the ones graded today as the base', () => {
-    expect(sessionScope({ ids: [5, 6, 7, 8, 9], pending: 3, total: 5 })).toEqual({ order: [5, 6, 7], base: 2 });
+    expect(sessionScope({ ids: [5, 6, 7, 8, 9], pending: 3, total: 5 })).toEqual({ order: [5, 6, 7], base: 2, cut: false });
     const s = start([5, 6, 7, 8, 9], 3);
-    expect(s).toMatchObject({ current: 5, queue: [6, 7], base: 2, total: 5, dropped: 0, revealed: false });
+    expect(s).toMatchObject({ current: 5, queue: [6, 7], base: 2, total: 5, cut: false, dropped: 0, revealed: false });
     expect([selectPosition(s), selectTotal(s), selectDone(s), selectFinished(s)]).toEqual([3, 5, 2, 0]);
   });
 
   it('nothing pending → another round over the whole deck, counted from 1', () => {
-    expect(sessionScope({ ids: [5, 6, 7], pending: 0, total: 3 })).toEqual({ order: [5, 6, 7], base: 0 });
+    expect(sessionScope({ ids: [5, 6, 7], pending: 0, total: 3 })).toEqual({ order: [5, 6, 7], base: 0, cut: false });
     const s = start([5, 6, 7], 0);
     expect(s).toMatchObject({ current: 5, queue: [6, 7], base: 0 });
     expect([selectPosition(s), selectTotal(s)]).toEqual([1, 3]);
@@ -79,6 +94,73 @@ describe('sessionScope / startSession', () => {
     expect(isDone(empty)).toBe(true);
     expect([selectPosition(empty), selectTotal(empty)]).toEqual([0, 0]);
     expect(start([1, 2, 1])).toMatchObject({ current: 1, queue: [2] });
+  });
+});
+
+describe('the size of a session', () => {
+  it('sanitizeSize takes the stored form and the string of the size control; anything else is 50', () => {
+    expect([SESSION_SIZES, DEFAULT_SESSION_SIZE]).toEqual([[50, 100, 'all'], 50]);
+    expect([50, 100, 'all'].map(sanitizeSize)).toEqual([50, 100, 'all']);
+    expect(SESSION_SIZES.map((size) => sanitizeSize(String(size)))).toEqual([50, 100, 'all']); // the control's values come back as sizes
+    expect([0, 75, '', 'ALL', '100 ', null, undefined, {}, [100], true].map(sanitizeSize)).toEqual(Array(10).fill(50));
+  });
+
+  it('sessionLimit: the number itself; all = the due words while there are any — without the ones held back —, else everything', () => {
+    const d = { ids: range(1, 10), due: 3 };
+    expect([sessionLimit(d, 50), sessionLimit(d, 100), sessionLimit(d, 'all')]).toEqual([50, 100, 3]);
+    expect(sessionLimit({ ...d, due: 0 }, 'all')).toBeNull(); // nothing due, and every known deck
+    expect(sessionLimit(d, 'all', new Set([2, 9]))).toBe(2); // 9 is not among the due words
+    expect(sessionLimit(d, 'all', new Set([1, 2, 3]))).toBe(0);
+    expect(sessionLimit(d, 50, new Set([1, 2, 3]))).toBe(50);
+  });
+
+  it('sessionScope with a limit below the scope is the first ids, counted from 1; at or above it nothing changes', () => {
+    const d = { ids: range(1, 10), pending: 6, total: 10 };
+    expect(sessionScope(d, 4)).toEqual({ order: [1, 2, 3, 4], base: 0, cut: true });
+    expect(sessionScope(d, 6)).toEqual({ order: range(1, 6), base: 4, cut: false });
+    expect(sessionScope(d, 50)).toEqual(sessionScope(d));
+    expect(sessionScope(d, null)).toEqual(sessionScope(d));
+    // everything reviewed today: the limit cuts the second round over the whole deck
+    expect(sessionScope({ ...d, pending: 0 }, 4)).toEqual({ order: [1, 2, 3, 4], base: 0, cut: true });
+    expect(sessionScope({ ...d, pending: 0 }, 10)).toEqual({ order: range(1, 10), base: 0, cut: false });
+  });
+
+  it('sessionScope leaves the held ids out before it cuts; a scope that lost one is cut, one that lost none is not', () => {
+    const d = { ids: range(1, 10), pending: 6, total: 10 };
+    expect(sessionScope(d, 3, new Set([1, 3]))).toEqual({ order: [2, 4, 5], base: 0, cut: true }); // three real cards, not one
+    expect(sessionScope(d, null, new Set([1, 3]))).toEqual({ order: [2, 4, 5, 6], base: 0, cut: true });
+    expect(sessionScope(d, 50, new Set([1, 3]))).toEqual({ order: [2, 4, 5, 6], base: 0, cut: true });
+    expect(sessionScope(d, 50, new Set(range(1, 6)))).toEqual({ order: [], base: 0, cut: true });
+    expect(sessionScope(d, null, new Set([8, 99]))).toEqual(sessionScope(d)); // held ids outside the scope change nothing
+    expect(sessionScope(d, null, new Set())).toEqual(sessionScope(d));
+  });
+
+  it('a cut session counts the answered cards from 1 and ends at N — also when cards went into the step', () => {
+    let s = startSession(deck(range(1, 10)), T0, 3);
+    expect(s).toMatchObject({ current: 1, queue: [2, 3], base: 0, total: 3, cut: true });
+    expect([selectPosition(s), selectTotal(s), selectDone(s)]).toEqual([1, 3, 0]);
+    s = grade(s, 'a', at(10 * MIN)); // answered into the step: not finished, but the head moves
+    expect([selectPosition(s), selectDone(s), selectFinished(s), selectAnswered(s)]).toEqual([2, 1, 0, 1]);
+    s = grade(s, 'b');
+    s = grade(s, 'c', at(10 * MIN));
+    expect([s.current, s.queue, selectPosition(s), selectTotal(s), selectDone(s), selectAnswered(s)]).toEqual([null, [], 3, 3, 3, 3]);
+    expect([isSummary(s), isWaiting(s), isDone(s)]).toEqual([true, true, false]); // the step does not hold the summary back
+    const back = deckReducer(s, { type: 'tick', now: at(10 * MIN) });
+    expect([back.current, isSummary(back)]).toEqual([1, false]); // … and the card still returns by itself
+    expect([selectPosition(grade(back, 'd', null, at(10 * MIN))), selectAnswered(grade(back, 'd', null, at(10 * MIN)))]).toEqual([3, 3]); // a second grade counts nothing
+  });
+
+  it('a cut session: a dropped id is not replaced (N − 1); held ids cut it as a limit does; an uncut one keeps the deck numbers', () => {
+    let s = startSession(deck(range(1, 10)), T0, 3);
+    s = deckReducer(s, { type: 'drop', wordId: 2, now: T0 });
+    expect([s.queue, selectTotal(s)]).toEqual([[3], 2]);
+    s = grade(grade(s, 'a'), 'b');
+    expect([s.current, isSummary(s), selectPosition(s)]).toEqual([null, true, 2]); // no fourth card
+    const held = startSession(deck(range(1, 10), 6), T0, 50, new Set([1]));
+    expect(held).toMatchObject({ current: 2, queue: [3, 4, 5, 6], base: 0, total: 5, cut: true });
+    const whole = grade(startSession(deck(range(1, 10), 6), T0, 50), 'a', at(10 * MIN));
+    expect(whole).toMatchObject({ base: 4, total: 10, cut: false });
+    expect([selectPosition(whole), selectDone(whole), selectAnswered(whole)]).toEqual([5, 4, 1]); // the step card is not counted by the head
   });
 });
 
@@ -422,6 +504,100 @@ describe('progress numbers', () => {
     s = deckReducer(s, { type: 'tick', now: at(10 * MIN) });
     s = grade(s, 'c', null, at(10 * MIN));
     expect([s.finished, selectFinished(s), selectPosition(s), isDone(s)]).toEqual([[2, 1], 2, 2, true]);
+  });
+});
+
+describe('answers: what the summary counts', () => {
+  it('logs the first answered grade of a card with its time, once: a second grade after the step changes nothing', () => {
+    let s = answer(start([1, 2, 3]), 'a', 'hard', 4000, at(10 * MIN));
+    expect(s.answers).toEqual([{ id: 1, grade: 'hard', elapsed_ms: 4000 }]);
+    s = answer(s, 'b', 'good', 2000);
+    s = answer(s, 'c', 'again', null, at(10 * MIN));
+    s = deckReducer(s, { type: 'reviewNow' });
+    s = answer(s, 'd', 'good', 900); // card 1 again
+    expect(s.answers).toEqual([
+      { id: 1, grade: 'hard', elapsed_ms: 4000 },
+      { id: 2, grade: 'good', elapsed_ms: 2000 },
+      { id: 3, grade: 'again', elapsed_ms: null },
+    ]);
+    expect([selectAnswered(s), selectFinished(s)]).toEqual([3, 2]);
+    expect(selectTally(s)).toEqual({ again: 1, hard: 1, good: 1, master: 0 });
+  });
+
+  it('a grade that was never answered logs nothing: held, in flight, failed, cancelled, withdrawn, dropped; a resent one logs once', () => {
+    const tapped = run(start([1, 2]), { type: 'submit', event: ev('a', 1, 'hard', { held: true }), now: T0 });
+    expect(tapped.answers).toEqual([]);
+    expect(run(tapped, { type: 'release', clientEventId: 'a' }, { type: 'fail', clientEventId: 'a', now: T0 }).answers).toEqual([]);
+    expect(deckReducer(tapped, { type: 'cancel', clientEventId: 'a' }).answers).toEqual([]);
+    expect(deckReducer(tapped, { type: 'withdraw', clientEventId: 'a' }).answers).toEqual([]);
+    expect(deckReducer(tapped, { type: 'drop', wordId: 1, now: T0 }).answers).toEqual([]);
+    expect(deckReducer(tapped, { type: 'confirm', clientEventId: 'zzz', requeueAt: null, now: T0 }).answers).toEqual([]);
+    const resent = run(tapped, { type: 'resend', clientEventId: 'a', event: ev('a2', 1, 'hard') }, { type: 'confirm', clientEventId: 'a2', requeueAt: null, now: T0 });
+    expect(resent.answers).toEqual([{ id: 1, grade: 'hard', elapsed_ms: 1200 }]);
+    expect(deckReducer(resent, { type: 'confirm', clientEventId: 'a2', requeueAt: null, now: T0 })).toBe(resent); // a repeated confirmation
+  });
+
+  it('restore takes the answer back only when it is the mastered mark itself; an earlier first grade of the card stays', () => {
+    const mastered = answer(start([1, 2]), 'a', 'master', 1500);
+    expect(selectTally(mastered).master).toBe(1);
+    const back = deckReducer(mastered, { type: 'restore', wordId: 1 });
+    expect([back.current, back.answers]).toEqual([1, []]);
+    expect(answer(back, 'b', 'good', 700).answers).toEqual([{ id: 1, grade: 'good', elapsed_ms: 700 }]); // the next grade is the first
+
+    // hard, back after its step, mastered, undone: the hard grade is what the server holds and what the summary keeps
+    let s = answer(start([1, 2]), 'a', 'hard', 4000, at(10 * MIN));
+    s = answer(s, 'b', 'good', 2000);
+    s = deckReducer(s, { type: 'tick', now: at(10 * MIN) });
+    s = answer(s, 'c', 'master', 800);
+    expect([s.finished, isDone(s)]).toEqual([[2, 1], true]);
+    s = deckReducer(s, { type: 'restore', wordId: 1 });
+    expect([s.current, s.finished]).toEqual([1, [2]]);
+    expect(s.answers).toEqual([{ id: 1, grade: 'hard', elapsed_ms: 4000 }, { id: 2, grade: 'good', elapsed_ms: 2000 }]);
+    expect(answer(s, 'd', 'good', 300).answers).toHaveLength(2);
+  });
+
+  it('selectPaceMs is the median of the answered times: odd and even counts, nulls left out, none → null', () => {
+    const paced = (...times: (number | null)[]) => times.reduce((s, t, i) => answer(s, `e${i}`, 'good', t), start(range(1, 9)));
+    expect(selectPaceMs(start([1]))).toBeNull();
+    expect(selectPaceMs(paced(null, null))).toBeNull();
+    expect(selectPaceMs(paced(4400))).toBe(4400);
+    expect(selectPaceMs(paced(9000, 1000, 5000))).toBe(5000);
+    expect(selectPaceMs(paced(600_000, 1000, 5000, 3000))).toBe(4000); // one card left open for minutes does not move it
+    expect(selectPaceMs(paced(2000, null, 4000))).toBe(3000);
+  });
+});
+
+describe('isSummary: every grade answered', () => {
+  it('is the end of a session — and not while a card is on screen or one is left in the order', () => {
+    const s = start([1, 2]);
+    expect(isSummary(s)).toBe(false);
+    expect(isSummary(grade(s, 'a'))).toBe(false);
+    const end = grade(grade(s, 'a'), 'b');
+    expect([isSummary(end), isDone(end)]).toEqual([true, true]);
+    expect([isSummary(start([])), isDone(start([]))]).toEqual([true, true]);
+  });
+
+  it('cards in their 10-minute step do not hold it back; a held grade does, although the session is waiting', () => {
+    let s = grade(start([1, 2]), 'a', at(10 * MIN)); // card 1 in its step
+    s = deckReducer(s, { type: 'submit', event: ev('b', 2, 'hard', { held: true }), now: T0 }); // the last card: held behind its undo
+    expect([s.current, isWaiting(s), isSummary(s)]).toEqual([null, true, false]);
+    s = deckReducer(s, { type: 'release', clientEventId: 'b' });
+    expect(isSummary(s)).toBe(false); // in flight
+    s = deckReducer(s, { type: 'confirm', clientEventId: 'b', requeueAt: at(10 * MIN), now: T0 });
+    expect([isWaiting(s), isSummary(s), selectAnswered(s)]).toEqual([true, true, 2]);
+    expect(isSummary(deckReducer(s, { type: 'reviewNow' }))).toBe(false);
+  });
+
+  it('a grade waiting for its retry holds it back, with or without a card in the step; so does a withdrawn card', () => {
+    let s = grade(start([1, 2]), 'a', at(10 * MIN));
+    s = run(s, { type: 'submit', event: ev('b', 2), now: T0 }, { type: 'fail', clientEventId: 'b', now: T0 });
+    expect([isWaiting(s), isSettling(s), isSummary(s)]).toEqual([true, false, false]);
+    expect(isSummary(deckReducer(s, { type: 'confirm', clientEventId: 'b', requeueAt: null, now: at(2000) }))).toBe(true);
+    const failed = run(start([1]), { type: 'submit', event: ev('a', 1, 'master'), now: T0 }, { type: 'fail', clientEventId: 'a', now: T0 });
+    expect(isSummary(failed)).toBe(false);
+    const withdrawn = deckReducer(failed, { type: 'withdraw', clientEventId: 'a' });
+    expect([withdrawn.events, isSummary(withdrawn)]).toEqual([[], false]); // no event left, but its card is not accounted for
+    expect(isSummary(deckReducer(withdrawn, { type: 'restore', wordId: 1 }))).toBe(false); // on screen again
   });
 });
 

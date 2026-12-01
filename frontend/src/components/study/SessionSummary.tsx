@@ -1,5 +1,6 @@
 // SessionSummary — end-of-session card (FRONTEND §5.1.7): completed ring, counts, unfamiliar words as chips
-// to the detail page, streak, buttons moreNew / moreScreen (while `can_request_more`) / goScreen / backToToday.
+// to the detail page, streak, the load line (what one more group of new words costs) above the buttons
+// moreNew / moreScreen (while `can_request_more`) / goScreen / backToToday.
 import { Link } from 'react-router';
 import type { SessionSummary as SessionSummaryDto, WordBrief } from '@/api/types';
 import { ProgressRing } from '@/components/stats/ProgressRing';
@@ -15,11 +16,13 @@ export interface SessionSummaryProps {
   unfamiliarWords?: readonly WordBrief[];
   onMoreNew?: () => void;
   onMoreScreen?: () => void;
+  /** The waiting and due counts with the cost of one more group, shown above the buttons; omitted while unknown. */
+  loadLine?: string;
   busy?: boolean;
   className?: string;
 }
 
-export function SessionSummary({ summary, unfamiliarWords = [], onMoreNew, onMoreScreen, busy = false, className }: SessionSummaryProps) {
+export function SessionSummary({ summary, unfamiliarWords = [], onMoreNew, onMoreScreen, loadLine, busy = false, className }: SessionSummaryProps) {
   const cards = summary.review + summary.new + summary.extra + summary.screen;
   const total = cards > 0 ? cards : 1;
   const hasGrades = summary.again + summary.hard + summary.good + summary.mastered > 0;
@@ -81,6 +84,7 @@ export function SessionSummary({ summary, unfamiliarWords = [], onMoreNew, onMor
           </ul>
         </div>
       )}
+      {loadLine && <p className="summary__meta muted">{loadLine}</p>}
       <div className="summary__actions">
         {summary.can_request_more && onMoreNew && (
           <Button variant="primary" loading={busy} onClick={onMoreNew}>

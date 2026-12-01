@@ -19,11 +19,14 @@
 //   event is forgotten — never retried — but its card stays provisionally parked, off screen, while the page asks the server
 //   to take the grade back; only `restore` puts it in front. A card that could be graded during that round trip would race it.
 // * Next card (`advance`): the earliest parked card whose time has come, else the head of `queue`; neither → `current` stays
-//   null and the page shows the waiting screen (timed parks), a busy placeholder (unconfirmed grades, a withdrawn card) or
-//   the end screen.
+//   null and the page shows a busy placeholder (unconfirmed grades, a withdrawn card) or the summary (`isSummary`: every
+//   grade answered — cards parked for their 10-minute step do not hold it back, the summary names them).
 // * Progress: `N = total − dropped`, `i = min(N, base + finished + 1)`; `base` = the words of the deck done for today before
 //   this session (graded today and out of the 10-minute step), `finished` = the cards the server answered with
-//   `requeue_at === null`.
+//   `requeue_at === null`. A *cut* session — one that walks fewer ids than its deck has in scope, because of the size chosen
+//   on the start screen or of ids held back for their step — counts for itself: `N` = its own ids, `i = min(N, answers + 1)`.
+// * `answers` is the first grade the server answered for each card of the session, with its `elapsed_ms`: what the summary
+//   counts (a card answered into the step is answered, not finished).
 // No clock is stored: every action that may pick the next card carries `now`, so the reducer stays pure.
 import type { BankStudyDeck, Grade } from '@/api/types';
 import { backoffMs } from './queue';
@@ -58,6 +61,13 @@ export interface ParkedCard {
   at: string | null;
 }
 
+/** The first grade the server answered for a card in this session. */
+export interface DeckAnswer {
+  id: number;
+  grade: DeckGrade;
+  elapsed_ms: number | null;
+}
+
 export interface DeckSession {
   current: number | null;
   queue: number[];
@@ -65,12 +75,16 @@ export interface DeckSession {
   events: DeckEvent[];
   /** Cards the server answered with `requeue_at === null` (or whose state left the deck), in that order. */
   finished: number[];
+  /** One entry per answered card, in the order of the answers; a later grade of the same card changes nothing. */
+  answers: DeckAnswer[];
   /** Ids taken out of the session: left out by endpoint 131, or refused with 409 `invalid_transition`. */
   dropped: number;
   /** Words of the deck done for today (graded, and out of the 10-minute step) before this session started; 0 for a second round. */
   base: number;
-  /** `BankStudyDeck.total` when the session started. */
+  /** `BankStudyDeck.total` when the session started; in a cut session the number of ids it walks. */
   total: number;
+  /** The session walks fewer ids than its deck has in scope: the head counts answered cards, from 1. */
+  cut: boolean;
   revealed: boolean;
 }
 
@@ -94,19 +108,51 @@ const ms = (iso: string): number => {
   return Number.isNaN(t) ? 0 : t;
 };
 
+/** How many cards one session takes: the choice of the start screen, kept in `localStorage['wd.bankStudySize']` in this form. */
+export type SessionSize = 50 | 100 | 'all';
+export const SESSION_SIZES: readonly SessionSize[] = [50, 100, 'all'];
+export const DEFAULT_SESSION_SIZE: SessionSize = 50;
+
+/** The stored value, or the string value of the size control (`String(size)`), as a size; anything else is the default. */
+export function sanitizeSize(raw: unknown): SessionSize {
+  const text = typeof raw === 'number' || typeof raw === 'string' ? String(raw) : '';
+  return SESSION_SIZES.find((size) => String(size) === text) ?? DEFAULT_SESSION_SIZE;
+}
+
+/**
+ * The size as a number of ids, null = everything in scope. `all` stops at the due words while there are any — without
+ * the ones in `hold`, which the session leaves out anyway — and takes everything once nothing is due (a known deck never
+ * has a due word).
+ */
+export function sessionLimit(deck: Pick<BankStudyDeck, 'ids' | 'due'>, size: SessionSize, hold?: ReadonlySet<number>): number | null {
+  if (size !== 'all') return size;
+  if (deck.due <= 0) return null;
+  return hold ? deck.ids.slice(0, deck.due).filter((id) => !hold.has(id)).length : deck.due;
+}
+
 /**
  * The ids one session walks (FRONTEND §5.10): the pending words while there are any — the ones not graded today and, in
  * front of them, the ones a grade left in the 10-minute step (`base` = the rest: done for today) —, else — everything was
- * reviewed today — the whole deck again from the top (`base` 0).
+ * reviewed today — the whole deck again from the top (`base` 0). `hold` (the ids whose step time is still ahead, for a
+ * group that follows another) is left out first, then `limit` cuts what remains; a scope that lost an id either way is
+ * `cut` and counts from 1 (`base` 0).
  */
-export function sessionScope(deck: Pick<BankStudyDeck, 'ids' | 'pending' | 'total'>): { order: number[]; base: number } {
-  if (deck.pending > 0) return { order: deck.ids.slice(0, deck.pending), base: Math.max(0, deck.total - deck.pending) };
-  return { order: deck.ids.slice(), base: 0 };
+export function sessionScope(
+  deck: Pick<BankStudyDeck, 'ids' | 'pending' | 'total'>,
+  limit: number | null = null,
+  hold?: ReadonlySet<number>,
+): { order: number[]; base: number; cut: boolean } {
+  const scope = deck.pending > 0 ? deck.ids.slice(0, deck.pending) : deck.ids.slice();
+  const free = hold ? scope.filter((id) => !hold.has(id)) : scope;
+  const order = limit !== null && limit < free.length ? free.slice(0, limit) : free;
+  if (order.length < scope.length) return { order, base: 0, cut: true };
+  return { order, base: deck.pending > 0 ? Math.max(0, deck.total - deck.pending) : 0, cut: false };
 }
 
-export function startSession(deck: Pick<BankStudyDeck, 'ids' | 'pending' | 'total'>, now: string): DeckSession {
-  const { order, base } = sessionScope(deck);
-  return advance({ current: null, queue: Array.from(new Set(order)), parked: [], events: [], finished: [], dropped: 0, base, total: deck.total, revealed: false }, now);
+export function startSession(deck: Pick<BankStudyDeck, 'ids' | 'pending' | 'total'>, now: string, limit: number | null = null, hold?: ReadonlySet<number>): DeckSession {
+  const { order, base, cut } = sessionScope(deck, limit, hold);
+  const queue = Array.from(new Set(order));
+  return advance({ current: null, queue, parked: [], events: [], finished: [], answers: [], dropped: 0, base, total: cut ? queue.length : deck.total, cut, revealed: false }, now);
 }
 
 /** Fills an empty `current`: the earliest parked card whose time has come, else the next id of the order. */
@@ -158,11 +204,13 @@ export function deckReducer(state: DeckSession, action: DeckAction): DeckSession
       const id = event.word_id;
       const events = state.events.filter((e) => e !== event);
       const parked = state.parked.filter((p) => p.id !== id);
+      // the first answer of a card is the one the summary counts, whether it finished the card or sent it to the step
+      const answers = state.answers.some((a) => a.id === id) ? state.answers : [...state.answers, { id, grade: event.grade, elapsed_ms: event.elapsed_ms }];
       if (action.requeueAt === null) {
         const finished = state.finished.includes(id) ? state.finished : [...state.finished, id];
-        return advance({ ...state, events, parked, finished }, action.now);
+        return advance({ ...state, events, parked, finished, answers }, action.now);
       }
-      return advance({ ...state, events, parked: [...parked, { id, at: action.requeueAt }] }, action.now);
+      return advance({ ...state, events, parked: [...parked, { id, at: action.requeueAt }], answers }, action.now);
     }
 
     case 'fail': {
@@ -217,9 +265,13 @@ export function deckReducer(state: DeckSession, action: DeckAction): DeckSession
     }
 
     case 'restore': {
-      // after the server took a 已掌握 back: out of `finished`, on screen again
+      // after the server took a 已掌握 back: out of `finished`, on screen again — and out of `answers` when that mark was the
+      // card's first answer (an earlier grade of the card, given before its step, stays the one that counts)
       const id = action.wordId;
-      if (state.finished.includes(id)) return toFront({ ...state, finished: state.finished.filter((x) => x !== id) }, id);
+      if (state.finished.includes(id)) {
+        const answers = state.answers.filter((a) => a.id !== id || a.grade !== 'master');
+        return toFront({ ...state, finished: state.finished.filter((x) => x !== id), answers }, id);
+      }
       // … or was asked to, for a withdrawn one: out of its park. A card whose grade is still on its way stays parked (a second
       // grade could overtake the first), and so does one parked for its 10-minute step
       const withdrawn = state.parked.some((p) => p.id === id && p.at === null) && !state.events.some((e) => e.word_id === id);
@@ -246,24 +298,45 @@ export function deckReducer(state: DeckSession, action: DeckAction): DeckSession
 
 // ---- selectors --------------------------------------------------------------------------------------
 
-/** N of 「第 i/N」: the deck's size minus every id dropped from the session. */
+/** N of 「第 i/N」: the deck's size — in a cut session its own — minus every id dropped from the session. */
 export function selectTotal(s: DeckSession): number {
   return Math.max(0, s.total - s.dropped);
 }
 
-/** Cards finished in this session (the n of the end screen). */
+/** Cards finished in this session. */
 export function selectFinished(s: DeckSession): number {
   return s.finished.length;
 }
 
-/** Words of the deck reviewed today, this session's included (the meter's value). */
+/** Cards the server answered in this session, each once (the n of the summary). */
+export function selectAnswered(s: DeckSession): number {
+  return s.answers.length;
+}
+
+/** The answered cards by their first grade. */
+export function selectTally(s: DeckSession): Record<DeckGrade, number> {
+  const tally: Record<DeckGrade, number> = { again: 0, hard: 0, good: 0, master: 0 };
+  for (const a of s.answers) tally[a.grade] += 1;
+  return tally;
+}
+
+/** Median time of the answered cards, card on screen to grade tap; null when no answer carries one. */
+export function selectPaceMs(s: DeckSession): number | null {
+  const times = s.answers.flatMap((a) => (a.elapsed_ms === null ? [] : [a.elapsed_ms])).sort((a, b) => a - b);
+  if (times.length === 0) return null;
+  const mid = Math.floor(times.length / 2);
+  const upper = times[mid] ?? 0;
+  return times.length % 2 === 1 ? upper : ((times[mid - 1] ?? upper) + upper) / 2;
+}
+
+/** Words of the deck reviewed today, this session's included (the meter's value); in a cut session the cards answered. */
 export function selectDone(s: DeckSession): number {
-  return Math.min(selectTotal(s), s.base + s.finished.length);
+  return Math.min(selectTotal(s), s.cut ? s.answers.length : s.base + s.finished.length);
 }
 
 /** i of 「第 i/N」. */
 export function selectPosition(s: DeckSession): number {
-  return Math.min(selectTotal(s), s.base + s.finished.length + 1);
+  return Math.min(selectTotal(s), (s.cut ? s.answers.length : s.base + s.finished.length) + 1);
 }
 
 /** Parked cards with a known return time, soonest first (provisional parks have none). */
@@ -271,22 +344,31 @@ export function selectWaiting(s: DeckSession): ParkedCard[] {
   return s.parked.filter((p) => p.at !== null).sort((a, b) => ms(a.at ?? '') - ms(b.at ?? ''));
 }
 
-/** Nothing to show, but cards are parked until their time: the waiting screen. */
+/** Nothing to show, but cards are parked until their time. */
 export function isWaiting(s: DeckSession): boolean {
   return s.current === null && s.parked.some((p) => p.at !== null);
 }
 
 /**
- * Nothing to show and nothing timed, but a grade is still unconfirmed — or withdrawn, its restore not answered yet: neither
- * the waiting nor the end screen yet.
+ * Nothing to show and nothing timed, but a grade is still unconfirmed — or withdrawn, its restore not answered yet: not
+ * the end yet.
  */
 export function isSettling(s: DeckSession): boolean {
   return s.current === null && !isWaiting(s) && (s.events.length > 0 || s.parked.length > 0);
 }
 
-/** The end screen: no card left, nothing parked (a withdrawn card included), no unconfirmed grade. */
+/** No card left, nothing parked (a withdrawn card included), no unconfirmed grade. */
 export function isDone(s: DeckSession): boolean {
   return s.current === null && s.queue.length === 0 && s.parked.length === 0 && s.events.length === 0;
+}
+
+/**
+ * The summary: nothing on screen, the order used up, and every grade answered — none held, in flight, waiting for a retry
+ * or withdrawn. Cards parked for their 10-minute step do not hold it back. Whatever replaces the session (the next
+ * group, another round) is offered only here, so it can never drop a grade.
+ */
+export function isSummary(s: DeckSession): boolean {
+  return s.current === null && s.queue.length === 0 && s.events.length === 0 && s.parked.every((p) => p.at !== null);
 }
 
 /** The unconfirmed grade of a card, if any. */

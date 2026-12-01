@@ -1826,6 +1826,29 @@ class BankPlaylist(Model):
     items: list[ListenWord]
 
 
+class BankQuizQuery(Model):
+    state: BankStudyState
+
+
+class BankQuizQuestion(Model):
+    """One question of a spot check (endpoint 134, ``services/bank_quiz.py``): a word and four Chinese glosses without
+    part-of-speech labels, ``options[answer]`` being its own."""
+
+    word_id: int
+    display: str
+    phonetic: str | None
+    options: list[str] = Field(min_length=4, max_length=4)
+    answer: int = Field(ge=0, le=3)
+
+
+class BankQuiz(Model):
+    """Endpoint 134: at most 10 questions over the learner's 学习中 or 已认识 set, drawn at random; fewer — or none — when fewer
+    words can be asked. Nothing is stored for a quiz, which is why the answer travels with the question."""
+
+    state: BankStudyState
+    questions: list[BankQuizQuestion]
+
+
 # ------------------------------------------------------------------------------------------------ 布置词汇 (API.md 124–129)
 AssignMode = Literal["today", "spread"]
 

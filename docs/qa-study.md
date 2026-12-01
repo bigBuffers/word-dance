@@ -17,7 +17,21 @@ shows a requeued card 30 s after its intermediate grade instead of waiting for t
 - [ ] `status:'none'` before the push time: the card shows `today.notYet(push_time)` and 立即生成; 再来一组 is
       disabled; with an empty bank the `today.emptyBank` empty state appears with 去筛词 (and 去词库).
 - [ ] 立即生成 → `POST /api/today/build` → the batch renders at once (ring `done/total`, chips 复习 · 新词 ·
-      推荐词, 顺延 note when `deferred_reviews > 0`).
+      推荐词); the snapshot `deferred_reviews` is not shown on the page any more.
+- [ ] Due line: with more due than today's list still holds, the hero shows one link 「到期共 N 个 · 约 M 分钟 · 去自由复习」
+      → `/bank/study?state=learning` whose exit reads 回到今日; N equals the 到期 number of that start screen in the
+      ordinary case (a due word that was merged into another, or a card that entered its 10-minute step in the last ten
+      minutes before midnight, can make the two differ by a few), and
+      M = round(N × 5 / 60), at least 1; it stays on a finished day, is hidden when every due word waits in the list
+      or nothing is due, and before a batch exists shows only when N > 每日最多复习. Grade a few cards in 自由复习, come
+      back → N is lower; leave the tab on 今日, grade on another device, return to the tab → N follows without a reload.
+- [ ] Load note above the actions row: 「待学 X 个 · 到期 Y 个 · 再加一组（n 个），之后一个月约多 3n–7n 次复习」 (n = min(10, the 待学
+      words not yet in today's list)), or 「… · 没有可再加的待学词了」; the page is drawn once, with both lines (no jump
+      of 开始学习 after the first paint); with the bank read blocked (devtools) the page renders without either line,
+      and with a read that gets no answer at all it does so after 3 s (the lines come in when the answer does).
+      n is an upper bound — 待学 counts 待处理 / 待校验 / 仅收藏 words, which no group takes —: when 再来一组新词 answers
+      with nothing added (toast 「今天没有更多可加练的词了」) the note reads 「… · 没有可再加的待学词了」 from then on, until
+      a later 再来一组新词 adds a word, more words wait than at that answer, or the page is opened again.
 - [ ] While `building`: items are visible, 再来一组新词 / 再筛一组推荐词 work (`POST /api/today/more`); the
       「N 个词的例句生成中」 notice shows **only while** `counts.pending_content > 0` and disappears when every
       remaining item is budget-deferred or AI is paused; the page re-polls `/api/today` every 30 s only while
@@ -76,7 +90,10 @@ U = 撤销 the last 推荐词 verdict (while its toast is visible).
       stale mid-session → 409 `invalid_transition` → the card is dropped silently.
 - [ ] Summary: ring complete, counts (复习 N · 新词 N · 推荐词 N), grade breakdown, 不熟悉 words as chips → detail,
       「连续学习 N 天」, 再来一组新词 / 再筛一组推荐词 (while `can_request_more`, they continue the session) / 去筛词 /
-      回到今日; `POST /api/today/complete` was called once.
+      回到今日; `POST /api/today/complete` was called once. Above the buttons, while 再来一组 is offered, the same load
+      note as on 今日 (read again at every session end); 再来一组新词 is still the primary button. The card and its
+      buttons appear together with the note, so no button moves after it was drawn: the first card of a visit waits for
+      the bank read, 3 s at most (a read slower than that gives the card without the note, which then comes in late).
 - [ ] `/study?batch=<yesterday>` grades with the grade bar; its completion shows the summary without calling
       `/api/today/complete`; `/study?batch=<older>` is replay-only.
 - [ ] 360 px: no horizontal scroll; the grade bar stays at the bottom above the safe area; buttons ≥ 44 px.
@@ -84,7 +101,9 @@ U = 撤销 the last 推荐词 verdict (while its toast is visible).
 ## 3. 筛词 (`/screen`, `/screen/:stage`)
 
 - [ ] `/screen`: one card per stage with 「本阶段还剩 N 个未筛」, a progress bar and the last used stage highlighted
-      (`localStorage['wd.screenStage']`).
+      (`localStorage['wd.screenStage']`). Under the subtitle 「待学 X 个 · 到期 Y 个」 and, with X > 0,
+      「 · 按每天 Z 个新词，待学的要 D 天排完」 (每日新词 0: 「 · 每日新词设为 0，待学的词不会自动排进今日词汇」); no line for a
+      new account (0 / 0).
 - [ ] `/screen/cet4`: title 「筛词 · 四级」, headword + phonetic + 🔊 only; 认识 (1 / swipe right) · 不熟悉 (2 /
       swipe left) · 跳过 (S) · 显示释义 (Space) keeps the buttons.
 - [ ] Each verdict posts `POST /api/screen/verdict` with a `client_event_id` and the deck advances at once;
@@ -94,6 +113,9 @@ U = 撤销 the last 推荐词 verdict (while its toast is visible).
 - [ ] 撤销 (toast or U) within 5 s for **both** 认识 and 不熟悉 → `mark {action:'restore', context:'screen_page'}` →
       the card is re-inserted at the front, remaining +1, toast 「已撤销」; after 15 min → `errors.undoExpired`.
 - [ ] End of a 30-card deck: 再筛 30 个 fetches the next batch; a stage with nothing left shows 「这个阶段的词都筛完了 🎉」.
+      The card between two batches reads 「本次已筛 N 个」 / 「待学 X 个 · 到期 Y 个」 (X grows with every 不熟悉 of the visit,
+      an undo takes it back) / with K > 0 「本次新增待学 K 个，开始学后一个月约 3K–7K 次复习」; 再筛 30 个 is the first,
+      primary button as before, and only with 到期 > 每日最多复习 the link 「自由复习生词库」 sits under it.
 - [ ] Swipe on a phone: dragging shows the 认识 / 不熟悉 overlay, releasing past 80 px posts the verdict,
       releasing earlier springs back; vertical scrolling still works (`touch-action: pan-y`).
 
@@ -255,3 +277,11 @@ U = 撤销 the last 推荐词 verdict (while its toast is visible).
 - [ ] 平板和手机上图片清晰：字母边缘不发虚、没有锯齿，朵朵 / 乐乐 / 奶奶 / 团子的脸不糊；图是 16:10、完整显示，四边不被裁掉；横竖屏切换后仍然清晰。
 - [ ] 同一张图第二次打开是即时的（不可变缓存）；切换开关后，另一种取法第一次要重新下载一次，之后同样即时。
 - [ ] 手机 360px：图不溢出卡片，图里的单词在这个宽度下仍然读得清。
+
+## 10. 自由复习与抽查（`/bank/study`、`/bank/quiz`，FRONTEND §5.10、§5.11）
+
+- [ ] 自由复习开始页：「本次翻多少」有「50 个 / 100 个 / 到期的全部」（没有到期的词时、以及「已认识」上，第三项是「全部」），默认 50 个；选「100 个」后刷新页面，选中的仍是「100 个」。
+- [ ] 选「50 个」开始：页头是「第 i/50」，按已经答过的卡片计数；50 张答完出现小结：「本次复习了 50 个」、各档个数（不熟悉 · 模糊 · 记住了 · 已掌握）、「每张约 X 秒」、「还剩到期 N 个 · 约 M 分钟」（同一个 N 在今日页上是同一个 M）和「再来 n 个」。
+- [ ] 断网后答最后一张：小结不出现（占位和「有 1 个结果待同步」），联网、成绩送达后才出现；点「再来 n 个」开始的下一组里，没有 10 分钟还没到的卡片。
+- [ ] 抽查入口：自由复习开始页「开始复习」下面，以及生词库「学习中」「已认识」两个页签上的「抽查 10 个」；最多十题，每题四个选项，点了之后才显示对错；最后是「10 个里对 N 个」和「四选一，蒙也能对四分之一…」；只做题不写任何记录（做完后到期数、今日页都不变）。
+- [ ] 答错的词：学习中的点「记一次不熟悉」后这一行变成「已记不熟悉」，回到自由复习时这个词在「学习中」最前面的那几个词里；已认识的点「转入学习中」后变成「已转入学习中」，结果页多出去「自由复习 · 学习中」的链接。从今日页进自由复习、再进抽查，回来后左上角仍是「回到今日」。

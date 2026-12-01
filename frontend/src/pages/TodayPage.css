@@ -162,6 +162,25 @@
   filter: brightness(1.06);
 }
 
+/* 到期共 N 个 · 约 M 分钟 · 去自由复习: one link, in the hero under the chips or, before a batch exists, above the links; may wrap beside the ring */
+.today__due {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 4px 12px;
+  border-radius: var(--radius);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.today__due:hover {
+  text-decoration: none;
+  filter: brightness(0.98);
+}
+
 .today__cta {
   margin-top: var(--space-2);
 }

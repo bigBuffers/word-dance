@@ -4,6 +4,9 @@
 // the front of the deck (409 undo_expired → errors.undoExpired). Batches of 30 with zh.screen.another.
 // Title: `screening · cet4`. Button / swipe verdicts go through `useTapLock` so a double tap cannot judge
 // the card that advanced under the finger; keyboard verdicts are unlocked (`useKeyboard` drops auto-repeat).
+// The card between two batches also says what the visit did to the bank (`useBankLoad`, read once): the waiting and due
+// counts, the reviews the words added in this visit will ask for, and — while more is due than a day's list holds — a link
+// to the free review under the button, which stays as it is.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { errorMessage } from '@/api/client';
@@ -15,6 +18,7 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { isStage } from '@/components/word/StageChips';
+import { useBankLoad } from '@/hooks/useBankLoad';
 import { useKeyboard } from '@/hooks/useKeyboard';
 import { writePref } from '@/hooks/useLocalPref';
 import { usePageTitle } from '@/hooks/usePageTitle';
@@ -24,6 +28,7 @@ import { UNDO_LIST_MS, useToast } from '@/hooks/useToast';
 import { zh } from '@/i18n/zh';
 import { routePaths } from '@/routes';
 import { newClientEventId } from '@/study/queue';
+import { REVIEWS_30D, pileLarge } from '@/utils/load';
 import { SCREEN_STAGE_KEY } from './ScreenPage';
 import './ScreenRunPage.css';
 
@@ -44,6 +49,9 @@ export default function ScreenRunPage() {
   const [fetching, setFetching] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [screened, setScreened] = useState(0);
+  // the load as it was when the visit began, plus the words this visit put into the bank as waiting words
+  const { load } = useBankLoad();
+  const [added, setAdded] = useState(0);
   const [peeked, setPeeked] = useState(false);
   const lastUndo = useRef<(() => Promise<void>) | null>(null);
   const tapLock = useTapLock();
@@ -99,11 +107,14 @@ export default function ScreenRunPage() {
       try {
         const res = await postScreenVerdict({ client_event_id: newClientEventId(), word_id: word.id, verdict: v, context: 'screen_page' });
         if (!stored || res.duplicate) return;
+        const waiting = v === 'unfamiliar' && res.mine?.state === 'new';
+        if (waiting) setAdded((n) => n + 1);
         const message = v === 'known' ? zh.screen.markedKnown(word.display) : res.added_to_today ? zh.screen.addedToday : res.today ? zh.screen.addedTomorrow : zh.screen.addedBank;
         const undo = async () => {
           try {
             await markWord(word.id, { action: 'restore', context: 'screen_page' });
             putBack(word, true);
+            if (waiting) setAdded((n) => Math.max(0, n - 1));
             toast.success(zh.common.undone);
           } catch (e) {
             toast.error(errorMessage(e));
@@ -180,9 +191,16 @@ export default function ScreenRunPage() {
       ) : (
         <div className="screen-run__between card">
           <p className="screen-run__between-text">{zh.screen.screenedCount(screened)}</p>
+          {load && <p className="screen-run__between-text">{zh.load.counts(load.pending + added, load.due)}</p>}
+          {load && added > 0 && <p className="screen-run__between-text">{zh.load.addedCost(added, added * REVIEWS_30D.good, added * REVIEWS_30D.hard)}</p>}
           <Button variant="primary" size="lg" onClick={() => void fetchMore()}>
             {zh.screen.another}
           </Button>
+          {load && settings?.max_reviews !== undefined && pileLarge(load.due, settings.max_reviews) && (
+            <Link className="btn btn--secondary btn--md" to={routePaths.bankStudy('learning')}>
+              <span className="btn__label">{zh.today.freeReview}</span>
+            </Link>
+          )}
         </div>
       )}
     </section>

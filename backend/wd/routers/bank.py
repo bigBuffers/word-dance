@@ -1,10 +1,11 @@
-"""Bank routes (WP3): ``/api/bank*`` (API.md 33–38, 75), 自由复习 ``/api/bank/study*`` (130–132, ``services/bank_study``) and
-磨耳朵 for the same two sets, ``/api/bank/playlist`` (133, ``services/listen``).
+"""Bank routes (WP3): ``/api/bank*`` (API.md 33–38, 75), 自由复习 ``/api/bank/study*`` (130–132, ``services/bank_study``),
+磨耳朵 for the same two sets, ``/api/bank/playlist`` (133, ``services/listen``), and 抽查 over them, ``/api/bank/quiz`` (134,
+``services/bank_quiz``).
 
 Static paths are registered before ``/api/bank/{word_id}`` (API.md §1 route order). Quotas: custom adds 200/day
 (``auth_throttle`` key ``custom:user:<id>``, shared with imports), consolidate-now once per 60 minutes. The three 自由复习
-routes and the playlist are ``O`` endpoints like the daily study and its playlist (409 ``onboarding_required`` before
-onboarding) — the only ones of this module.
+routes, the playlist and the quiz are ``O`` endpoints like the daily study and its playlist (409 ``onboarding_required``
+before onboarding) — the only ones of this module.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from ..config import Settings
 from ..deps import current_user, get_clock, get_db, get_settings, require_onboarded
 from ..errors import ApiError
 from ..jobs import queue
-from ..services import bank, bank_study, listen, words
+from ..services import bank, bank_quiz, bank_study, listen, words
 
 router = APIRouter()
 
@@ -244,6 +245,18 @@ def bank_playlist(
 ) -> dict[str, Any]:
     q = bank.query_model(schemas.BankPlaylistQuery, request.query_params)
     return listen.bank_playlist(conn, int(me["id"]), q.state)
+
+
+# -------------------------------------------------------------------------------------------- 抽查 (134)
+@router.get("/api/bank/quiz", response_model=schemas.BankQuiz)
+def bank_quiz_get(
+    request: Request,
+    me: dict[str, Any] = Depends(require_onboarded),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+) -> dict[str, Any]:
+    q = bank.query_model(schemas.BankQuizQuery, request.query_params)
+    return bank_quiz.quiz(conn, int(me["id"]), q.state, now=clock.now_utc())
 
 
 # -------------------------------------------------------------------------------------------- patch (36)

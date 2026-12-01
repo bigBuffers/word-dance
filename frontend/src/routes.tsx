@@ -1,6 +1,6 @@
 // Route table (FRONTEND.md §2) — FROZEN CONTRACT (TASKS P0 step 8). Pages are lazy (per-route code
 // splitting); the guards come from auth/AuthContext. `RequireOnboarded` wraps ONLY `/`, `/today`,
-// `/study`, `/listen`, `/bank/study`, `/history` and `/history/:batchId`; vocab / bank / screen / word detail / settings are
+// `/study`, `/listen`, `/bank/study`, `/bank/quiz`, `/history` and `/history/:batchId`; vocab / bank / screen / word detail / settings are
 // browsable before onboarding (DESIGN §6.2). `<AppLayout/>` (components/layout, WP7) is the shell of every authenticated page.
 // Slice 1-B: `/children` (the guardian's children page, under the shell, no onboarding guard — the page itself sends non-guardians to
 // /settings) and the guest page `/child-login` (a child's device signs in with the 8-digit code of endpoint 99 → 107).
@@ -8,6 +8,8 @@
 // learning / known set, endpoint 133; a missing or unknown `source` means today) — onboarded like `/study` and bare like it (no shell).
 // Free review: `/bank/study?state=learning|known` (every word of the learning / known set as study cards, endpoints 130–132) — study,
 // so onboarded and bare like `/study`, unlike the rest of `/bank*`.
+// Spot check: `/bank/quiz?state=learning|known` (up to ten four-choice questions over the same two sets, endpoint 134) — onboarded
+// and bare like the free review it belongs to.
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import type { BankStudyState } from '@/api/types';
@@ -29,6 +31,7 @@ const VocabPage = lazy(() => import('@/pages/VocabPage'));
 const WordDetailPage = lazy(() => import('@/pages/WordDetailPage'));
 const BankPage = lazy(() => import('@/pages/BankPage'));
 const BankStudyPage = lazy(() => import('@/pages/BankStudyPage'));
+const BankQuizPage = lazy(() => import('@/pages/BankQuizPage'));
 const AddWordsPage = lazy(() => import('@/pages/AddWordsPage'));
 const SuggestionsPage = lazy(() => import('@/pages/SuggestionsPage'));
 const HistoryPage = lazy(() => import('@/pages/HistoryPage'));
@@ -62,6 +65,7 @@ export const routePaths = {
   bankAddPrefill: (text: string) => `/bank/add?prefill=${encodeURIComponent(text)}`,
   bankSuggestions: '/bank/suggestions',
   bankStudy: (state: BankStudyState) => `/bank/study?state=${state}`,
+  bankQuiz: (state: BankStudyState) => `/bank/quiz?state=${state}`,
   history: '/history',
   batch: (batchId: number) => `/history/${batchId}`,
   settings: '/settings',
@@ -112,6 +116,7 @@ export function AppRoutes() {
               <Route path="/study" element={<StudyPage />} />
               <Route path="/listen" element={<ListenPage />} />
               <Route path="/bank/study" element={<BankStudyPage />} />
+              <Route path="/bank/quiz" element={<BankQuizPage />} />
               <Route path="/history" element={<HistoryPage />} />
               <Route path="/history/:batchId" element={<BatchPage />} />
             </Route>

@@ -1,4 +1,4 @@
-// Shell: TopNav + TabBar with the counters badge and the today dot (FRONTEND 2/4; `invalidateTodayBadge` makes the next route change check it again), bare on /study, /listen and /bank/study; slice 1-B: the SwitchBar while
+// Shell: TopNav + TabBar with the counters badge and the today dot (FRONTEND 2/4; `invalidateTodayBadge` makes the next route change check it again), bare on /study, /listen, /bank/study and /bank/quiz; slice 1-B: the SwitchBar while
 // `session.guardian` is set (switch back → GateDialog → endpoint 105 → applyAuth → /children) and no password note for a child.
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Link, MemoryRouter, Route, Routes } from 'react-router';
@@ -91,6 +91,7 @@ function renderShell(path: string) {
             <Route path="/listen" element={<div>listen-page</div>} />
             <Route path="/bank" element={<div>bank-page</div>} />
             <Route path="/bank/study" element={<div>bank-study-page</div>} />
+            <Route path="/bank/quiz" element={<div>bank-quiz-page</div>} />
             <Route path="/admin" element={<div>admin-page</div>} />
             <Route path="/children" element={<div>children-page</div>} />
           </Route>
@@ -152,16 +153,21 @@ describe('AppLayout', () => {
     expect(document.documentElement.style.getPropertyValue('--tabbar-h')).toBe('');
   });
 
-  it('hides the shell on /bank/study as well — whatever its query — while /bank itself keeps it', async () => {
+  it('hides the shell on /bank/study and /bank/quiz as well — whatever their query — while /bank itself keeps it', async () => {
     mockFetch({ '/api/auth/me': () => json(200, me({ has_password: false }, undefined, { guardian: { id: 9, display_name: 'Parent' }, gate_until: null })), '/api/today': () => json(200, today(3, 10)) });
-    const bare = renderShell('/bank/study?state=known');
-    expect(await screen.findByText('bank-study-page')).toBeTruthy();
-    expect(document.querySelector('nav')).toBeNull();
-    expect(document.querySelector('.app-shell--bare')).not.toBeNull();
-    expect(screen.queryByText(zh.auth.passwordBanner)).toBeNull();
-    expect(screen.queryByText(zh.children.switchBack)).toBeNull();
-    expect(document.documentElement.style.getPropertyValue('--tabbar-h')).toBe('');
-    bare.unmount();
+    for (const [path, page] of [
+      ['/bank/study?state=known', 'bank-study-page'],
+      ['/bank/quiz?state=known', 'bank-quiz-page'],
+    ] as const) {
+      const bare = renderShell(path);
+      expect(await screen.findByText(page)).toBeTruthy();
+      expect(document.querySelector('nav')).toBeNull();
+      expect(document.querySelector('.app-shell--bare')).not.toBeNull();
+      expect(screen.queryByText(zh.auth.passwordBanner)).toBeNull();
+      expect(screen.queryByText(zh.children.switchBack)).toBeNull();
+      expect(document.documentElement.style.getPropertyValue('--tabbar-h')).toBe('');
+      bare.unmount();
+    }
 
     renderShell('/bank');
     expect(await screen.findByText('bank-page')).toBeTruthy();

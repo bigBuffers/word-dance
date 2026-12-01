@@ -273,6 +273,8 @@ export interface ListenWord {                                 // one word of a b
   sentence_en: string | null; sentence_zh: string | null;
 }
 export interface BankPlaylist { state: BankStudyState; total: number; items: ListenWord[] }   // endpoint 133: every word of the learner's 学习中 or 已认识 set, newest added first (the bank tab's default order); the page cuts it into groups
+export interface BankQuizQuestion { word_id: number; display: string; phonetic: string | null; options: string[]; answer: number }   // endpoint 134: `options` = exactly four Chinese glosses without part-of-speech labels, `answer` = the index (0–3) of the word's own
+export interface BankQuiz { state: BankStudyState; questions: BankQuizQuestion[] }   // endpoint 134: at most 10 questions over the set, drawn at random; fewer (or none) when fewer words can be asked
 export type AssignMode = 'today' | 'spread';                 // 布置词汇: today = every word goes into the learner's next batch (today's when it exists), whatever the quota; spread = the words take the daily new-word quota, a few per day
 export interface AssignLearner { id: number; name: string }   // endpoint 124: an account the caller may assign to
 export interface AssignPreviewItem {                          // endpoints 125 / 126: one typed token (lines and commas separate tokens, like 加词)

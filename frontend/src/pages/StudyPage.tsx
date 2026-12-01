@@ -25,6 +25,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useApi } from '@/hooks/useApi';
+import { useBankLoad } from '@/hooks/useBankLoad';
 import { useKeyboard } from '@/hooks/useKeyboard';
 import { readPref, removePref, useLocalPref, writePref } from '@/hooks/useLocalPref';
 import { usePageTitle } from '@/hooks/usePageTitle';
@@ -47,6 +48,7 @@ import {
   selectWaiting,
   type GradeEvent,
 } from '@/study/queue';
+import { REVIEWS_30D, moreGroup } from '@/utils/load';
 import { localDateOf, previewAll, snapshotOf } from '@/utils/srsPreview';
 import './StudyPage.css';
 
@@ -133,7 +135,15 @@ export default function StudyPage() {
   const [hint, setHint] = useState(false);
   const [confirmMaster, setConfirmMaster] = useState<StudyItem | null>(null);
   const [summary, setSummary] = useState<SessionSummaryDto | null>(null);
+  // the load line of the session-end card (FRONTEND §5.1.7), asked for again each time the card appears with its "more" buttons;
+  // the card's first appearance waits for `settled` (sticky, LOAD_SETTLE_MS at most), so the line comes with the buttons
+  // instead of moving them afterwards (only an answer later than that limit still does)
+  const { load, settled } = useBankLoad({ enabled: summary !== null && summary.can_request_more });
   const [moreBusy, setMoreBusy] = useState(false);
+  // the last "more new words" request of this session added nothing (the waiting count includes words no group takes): how
+  // many words waited then. The line offers no group while no more than that wait — words screened into the bank afterwards
+  // make it offer one again — and a later such request that adds a word clears it; kept across the cards of the session
+  const [exhaustedAt, setExhaustedAt] = useState<number | null>(null);
   const [requestingContent, setRequestingContent] = useState(false);
   const [replayIndex, setReplayIndex] = useState(0);
   const [now, setNow] = useState(() => Date.now());
@@ -491,6 +501,7 @@ export default function StudyPage() {
       try {
         const res = await requestMore({ source });
         setData(res);
+        if (source === 'new') setExhaustedAt((res.added ?? 0) === 0 && load ? load.pending : null); // nothing to remember while the load is unknown
         if ((res.added ?? 0) === 0) toast.toast(zh.today.nothingMore);
       } catch (e) {
         if (isApiError(e) && e.code === 'batch_not_ready') toast.error(zh.today.buildFirst);
@@ -499,7 +510,7 @@ export default function StudyPage() {
         setMoreBusy(false);
       }
     },
-    [setData, toast],
+    [load, setData, toast],
   );
 
   const build = useCallback(async () => {
@@ -672,9 +683,21 @@ export default function StudyPage() {
   }
 
   const unfamiliarWords = Array.from(unfamiliarRef.current.values());
+  // `items` rather than the batch as loaded: a word graded in this session has left the waiting state
+  const group = load && (exhaustedAt === null || load.pending > exhaustedAt) ? moreGroup(load.pending, Object.values(items)) : 0;
+  const loadLine =
+    load && summary?.can_request_more
+      ? `${zh.load.counts(load.pending, load.due)} · ${group > 0 ? zh.load.moreCost(group, group * REVIEWS_30D.good, group * REVIEWS_30D.hard) : zh.load.nothingToAdd}`
+      : undefined;
   const waitingEntries = selectWaiting(queue);
   const nextAt = waitingEntries[0] ? Date.parse(waitingEntries[0].at) : null;
   const waitMinutes = nextAt !== null ? Math.max(1, Math.ceil((nextAt - now) / 60_000)) : 1;
+  // shown while the day is being completed and while the finished card waits for its load line
+  const finishing = (
+    <div className="study-page__waiting" role="status" aria-busy="true">
+      <Skeleton lines={3} />
+    </div>
+  );
 
   return (
     <section className="page study-page">
@@ -694,8 +717,10 @@ export default function StudyPage() {
         </p>
       )}
 
-      {summary ? (
-        <SessionSummary summary={summary} unfamiliarWords={unfamiliarWords} onMoreNew={() => void more('new')} onMoreScreen={() => void more('screen')} busy={moreBusy} />
+      {summary && (!summary.can_request_more || settled) ? (
+        <SessionSummary summary={summary} unfamiliarWords={unfamiliarWords} onMoreNew={() => void more('new')} onMoreScreen={() => void more('screen')} loadLine={loadLine} busy={moreBusy} />
+      ) : summary ? (
+        finishing
       ) : current ? (
         <StudyCard
           key={current.item_id}
@@ -731,9 +756,7 @@ export default function StudyPage() {
           </Button>
         </div>
       ) : complete ? (
-        <div className="study-page__waiting" role="status" aria-busy="true">
-          <Skeleton lines={3} />
-        </div>
+        finishing
       ) : (
         <EmptyState title={zh.today.done} action={{ label: zh.common.backToToday, to: routePaths.today }} />
       )}

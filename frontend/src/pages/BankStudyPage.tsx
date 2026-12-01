@@ -2,8 +2,11 @@
 // every word of the learner's learning or known set as the study card of the daily study, one after another, with no daily cap,
 // and every grade is recorded. The route is bare (no shell), so every screen renders the head with its exit link.
 //
-// The page is a shell around the pure session of study/deck.ts: it loads both decks (endpoint 130), walks the chosen one, fetches
-// the cards by pages of 20 ahead of the current card (131; never evicted during the session) and posts the grades (132).
+// The page is a shell around the pure session of study/deck.ts: it loads both decks (endpoint 130), walks the chosen one — as
+// many cards as the size chosen on the start screen says —, fetches the cards by pages of 20 ahead of the current card (131;
+// never evicted during the session) and posts the grades (132). A session ends on the summary (`isSummary`: every grade
+// answered), which asks endpoint 130 again for what is left — once more on every return to the tab — and starts the next
+// group from that answer.
 // A graded card leaves the screen at once and stays provisionally parked until the server answers; an answer with `requeue_at`
 // parks it for the 10-minute step, any other finishes it. Unacknowledged grades retry with the daily study's backoff, in memory
 // only — on exit they are dropped (the word is simply first again next time). Two things differ from the daily study:
@@ -15,7 +18,7 @@
 // restore is asked all the same, best effort; the card stays off screen until that has an outcome, so no grade of it can race
 // the restore. The page holds no TodayResponse, so after a grade that went to the daily list (`via: 'today'`, also when the
 // answer comes after the page is gone) and after a restore it tells the shell to check the today dot again (`invalidateTodayBadge`).
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { errorMessage, isAbortError, isApiError } from '@/api/client';
 import { getBankStudyCards, getBankStudyDeck, getWordContent, gradeBankStudy, markWord, requestWordContent } from '@/api/endpoints';
@@ -27,6 +30,7 @@ import { StudyCard } from '@/components/study/StudyCard';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Segmented } from '@/components/ui/Segmented';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Tabs } from '@/components/ui/Tabs';
 import { useApi } from '@/hooks/useApi';
@@ -39,20 +43,25 @@ import { UNDO_LIST_MS, UNDO_MASTER_MS, useToast } from '@/hooks/useToast';
 import { zh } from '@/i18n/zh';
 import { routePaths } from '@/routes';
 import {
+  DEFAULT_SESSION_SIZE,
+  SESSION_SIZES,
   deckReducer,
-  isDone,
-  isSettling,
-  isWaiting,
+  isSummary,
   maybeRecorded,
+  sanitizeSize,
+  selectAnswered,
   selectDone,
   selectDueEvents,
   selectEvent,
-  selectFinished,
   selectHeld,
+  selectPaceMs,
   selectPosition,
+  selectTally,
   selectToFetch,
   selectTotal,
   selectWaiting,
+  sessionLimit,
+  sessionScope,
   startSession,
   type DeckAction,
   type DeckEvent,
@@ -60,12 +69,15 @@ import {
   type DeckSession,
 } from '@/study/deck';
 import { backoffMs, newClientEventId } from '@/study/queue';
+import { estimateMinutes } from '@/utils/load';
 import './StudyPage.css';
 import './BankStudyPage.css';
 
 const DECK_STATES: readonly BankStudyState[] = ['learning', 'known'];
 /** The same per-viewer toggle as the daily study (FRONTEND §3). */
 const ZH_TOGGLE_KEY = 'wd.zhToggle';
+/** How many cards one session takes (FRONTEND §3): 50, 100 or 'all', one value per device for both decks. */
+const SIZE_KEY = 'wd.bankStudySize';
 const CONTENT_POLL_MS = 5_000;
 const CONTENT_POLL_MAX = 24;
 /** "zh.study.pendingSync(n)" appears when more than one event waits for longer than this. */
@@ -92,6 +104,20 @@ function deferredFrom(res: ContentResponse, nowIso: string): string | null {
   if (res.deferred_until) return res.deferred_until;
   if (res.state === 'queued' && res.eta_s === null) return nowIso;
   return null;
+}
+
+/** The summary's seconds per card: one decimal below 10 s, whole seconds from there. */
+function paceSeconds(ms: number): string {
+  const tenths = Math.round(ms / 100);
+  return tenths < 100 ? (tenths / 10).toFixed(1) : String(Math.round(ms / 1000));
+}
+
+/** What the summary says is left, from the deck as it is after the session. */
+function remainingLine(deck: BankStudyDeck): string {
+  if (deck.pending === 0) return zh.bank.study.allReviewed;
+  if (deck.state === 'known') return zh.bank.study.pendingLeft(deck.pending);
+  // the minutes of the today page's due line: one due count gives one number on every screen
+  return deck.due > 0 ? zh.bank.study.dueLeft(deck.due, estimateMinutes(deck.due)) : zh.bank.study.dueDone;
 }
 
 /** The card as the `StudyItem` StudyCard takes: the item-level fields are synthetic (the page's head is the only counter). */
@@ -135,6 +161,13 @@ export default function BankStudyPage() {
     setSession(next);
   }, []);
   const [cards, setCards] = useState<Record<number, BankStudyCard>>({});
+  const [sizePref, setSizePref] = useLocalPref<unknown>(SIZE_KEY, DEFAULT_SESSION_SIZE);
+  const size = sanitizeSize(sizePref);
+  const sizeLabel = useId();
+  /** The deck as it is after the session, for the summary: null while it is asked for (and whenever no summary shows). */
+  const [after, setAfter] = useState<BankStudyDeck | 'failed' | null>(null);
+  /** Counts the returns to the tab while the summary shows: each one asks for `after` again. */
+  const [afterTick, setAfterTick] = useState(0);
   const [zhForced, setZhForced] = useLocalPref<boolean>(ZH_TOGGLE_KEY, false);
   const [hint, setHint] = useState(false);
   const [confirmMaster, setConfirmMaster] = useState<BankStudyCard | null>(null);
@@ -151,6 +184,8 @@ export default function BankStudyPage() {
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** The mastered undo toasts of this session (they go with it — `dismissUndoToasts`). */
   const masterToasts = useRef(new Set<string>());
+  /** Word id → the end of its 10-minute step, as the last answer of the word gave it: the next group leaves these out until then. */
+  const stepUntil = useRef(new Map<number, string>());
   const fetchSeq = useRef(0);
   const fetching = useRef(false);
   const fetchAttempts = useRef(0);
@@ -162,6 +197,7 @@ export default function BankStudyPage() {
   const current = currentId !== null ? (cards[currentId] ?? null) : null;
   const revealed = session?.revealed ?? false;
   const running = session !== null;
+  const summary = session !== null && isSummary(session);
 
   const patchCard = useCallback((wordId: number, patch: Partial<BankStudyCard>) => {
     setCards((prev) => {
@@ -211,7 +247,8 @@ export default function BankStudyPage() {
       const d = new Date();
       dispatch({ type: 'tick', now: d.toISOString() });
       const s = sessionRef.current;
-      if (s && (s.parked.length > 0 || s.events.length > 0)) setNow(d.getTime());
+      // … and keeps the summary's next group current: a held-back card joins it when its step is over
+      if (s && (s.parked.length > 0 || s.events.length > 0 || isSummary(s))) setNow(d.getTime());
     }, 1000);
     return () => clearInterval(timer);
   }, [running, dispatch]);
@@ -313,6 +350,8 @@ export default function BankStudyPage() {
       // a word whose state left the deck (mastered) is finished whatever else the answer says
       const requeueAt = res.state === 'learning' || res.state === 'known' ? res.requeue_at : null;
       patchCard(ev.word_id, { mine: res.mine, preview: res.preview, requeue_at: res.requeue_at });
+      if (requeueAt !== null) stepUntil.current.set(ev.word_id, requeueAt);
+      else stepUntil.current.delete(ev.word_id);
       dispatch({ type: 'confirm', clientEventId: ev.client_event_id, requeueAt, now: new Date().toISOString() });
       if (!res.duplicate && requeueAt !== null) toast.toast(zh.study.requeue, { id: 'requeue' });
     },
@@ -560,10 +599,11 @@ export default function BankStudyPage() {
     [patchCard, toast],
   );
 
+  /** `hold`: ids left out of the session (the group after a summary skips the cards whose step is not over). */
   const begin = useCallback(
-    (deck: BankStudyDeck) => {
+    (deck: BankStudyDeck, limit: number | null, hold?: ReadonlySet<number>) => {
       stopFetching();
-      const started = startSession(deck, new Date().toISOString());
+      const started = startSession(deck, new Date().toISOString(), limit, hold);
       sessionRef.current = started;
       setSession(started);
       setCards({});
@@ -571,6 +611,15 @@ export default function BankStudyPage() {
       setNow(Date.now());
     },
     [stopFetching],
+  );
+
+  /** The next group, straight from the summary: the deck it asked for, without the start screen. */
+  const beginNext = useCallback(
+    (deck: BankStudyDeck, hold: ReadonlySet<number>) => {
+      dismissUndoToasts();
+      begin(deck, sessionLimit(deck, size, hold), hold);
+    },
+    [begin, dismissUndoToasts, size],
   );
 
   /** Another round: both decks are fetched again (what was graded is at the back now) and the start screen shows them. */
@@ -584,6 +633,37 @@ export default function BankStudyPage() {
     setDecks(null);
     void reloadDecks();
   }, [stopFetching, dismissUndoToasts, setDecks, reloadDecks]);
+
+  // ---- the summary's deck (endpoint 130 again): asked for each time the summary comes on screen and forgotten when it
+  //      goes — a card released by "review now", or back by itself, changes what is left —, and forgotten and asked for
+  //      once more on every return to the tab while the summary stays up (`afterTick`) ----
+  useEffect(() => {
+    setAfter(null);
+    if (!summary) return;
+    setNow(Date.now());
+    const controller = new AbortController();
+    getBankStudyDeck(state, controller.signal).then(
+      (deck) => {
+        if (!controller.signal.aborted) setAfter(deck);
+      },
+      () => {
+        if (!controller.signal.aborted) setAfter('failed');
+      },
+    );
+    return () => controller.abort();
+  }, [summary, state, afterTick]);
+
+  // live on return, as on the today page: a summary left open (over night, say) must not show an old count, nor start a
+  // group from an old order — the listener is there only while the summary shows
+  useEffect(() => {
+    if (!summary) return;
+    const onVisibility = () => {
+      if (document.visibilityState !== 'visible') return;
+      setAfterTick((t) => t + 1);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [summary]);
 
   const onState = (next: BankStudyState) => {
     const query = new URLSearchParams(params);
@@ -654,9 +734,28 @@ export default function BankStudyPage() {
             <p className="bank-study__summary">{zh.bank.study.summary(deck.total, state === 'learning' ? deck.due : 0, deck.total - deck.pending)}</p>
             <p className="bank-study__hint muted">{zh.bank.study.hint[state]}</p>
             {deck.pending === 0 && <p className="bank-study__hint">{zh.bank.study.allReviewed}</p>}
-            <Button variant="primary" size="lg" block onClick={() => begin(deck)}>
+            <div className="bank-study__size">
+              <span id={sizeLabel} className="bank-study__size-label">
+                {zh.bank.study.size}
+              </span>
+              <Segmented
+                block
+                options={SESSION_SIZES.map((option) => ({
+                  value: String(option),
+                  label: option !== 'all' ? zh.bank.study.sizes.count(option) : deck.due > 0 ? zh.bank.study.sizes.due : zh.bank.study.sizes.all,
+                }))}
+                value={String(size)}
+                onChange={(value) => setSizePref(sanitizeSize(value))}
+                aria-labelledby={sizeLabel}
+              />
+            </div>
+            <Button variant="primary" size="lg" block onClick={() => begin(deck, sessionLimit(deck, size))}>
               {deck.pending > 0 ? zh.bank.study.start : zh.bank.study.again}
             </Button>
+            {/* the spot check of this set; it hands the state this page was entered with back on its way out, so the exit above stays what it is */}
+            <Link className="btn btn--secondary btn--md btn--block" to={routePaths.bankQuiz(state)} state={{ from: 'study', back: location.state }}>
+              <span className="btn__label">{zh.bank.quiz.entry}</span>
+            </Link>
           </div>
         )}
       </section>
@@ -665,8 +764,6 @@ export default function BankStudyPage() {
 
   const total = selectTotal(session);
   const done = selectDone(session);
-  const ended = isDone(session);
-  const waiting = isWaiting(session);
   const waitingEntries = selectWaiting(session);
   const nextAt = waitingEntries[0]?.at ? Date.parse(waitingEntries[0].at) : null;
   const waitMinutes = nextAt !== null ? Math.max(1, Math.ceil((nextAt - now) / 60_000)) : 1;
@@ -676,15 +773,33 @@ export default function BankStudyPage() {
     const t = Date.parse(e.created_at);
     return Number.isNaN(t) ? acc : acc === null ? t : Math.min(acc, t);
   }, null);
-  // the banner of the daily study — and, with nothing left to show but a grade that failed, the reason the end is not there yet
-  const stalled = isSettling(session) && unsent.some((e) => e.attempts > 0);
+  // the banner of the daily study — and, with nothing left to show but a grade that failed, the reason the summary is not there yet
+  const stalled = currentId === null && !summary && unsent.some((e) => e.attempts > 0);
   const showSyncBanner = stalled || (unsent.length > 1 && oldestUnsent !== null && now - oldestUnsent > SYNC_BANNER_AFTER_MS);
+
+  // ---- the summary: what was answered, and the group its primary button starts ----
+  const tally = selectTally(session);
+  const grades = [
+    { label: zh.study.again, value: tally.again },
+    { label: zh.study.hard, value: tally.hard },
+    { label: zh.study.good, value: tally.good },
+    { label: zh.study.master, value: tally.master },
+  ].filter((c) => c.value > 0);
+  const paceMs = selectPaceMs(session);
+  const left = after !== null && after !== 'failed' ? after : null;
+  // the cards whose 10-minute step is not over stay out of the next group: they lead the first one begun after their time
+  const hold = new Set<number>();
+  for (const [id, until] of stepUntil.current) if (Date.parse(until) > now) hold.add(id);
+  // the next group is more of the same kind — due words of the learning deck, words not walked today of the known one —;
+  // without any (or without an answer) the button is another round, through the start screen
+  const more = left !== null && (left.state === 'known' ? left.pending > 0 : left.due > 0);
+  const nextSize = left !== null && more ? sessionScope(left, sessionLimit(left, size, hold), hold).order.length : 0;
 
   return (
     <section className="page study-page bank-study">
       <header className="study-page__head">
         {exit}
-        {!ended && (
+        {!summary && (
           <>
             <div className="study-page__meter" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={zh.bank.study.title}>
               <span className="study-page__meter-fill" style={{ width: total > 0 ? `${(done / total) * 100}%` : '0%' }} />
@@ -699,7 +814,7 @@ export default function BankStudyPage() {
           {zh.study.pendingSync(unsent.length)}
         </p>
       )}
-      {fetchError && !ended && (
+      {fetchError && !summary && (
         <div className="bank-study__error" role="alert">
           <span>{fetchError}</span>
           <Button size="sm" onClick={retryFetch}>
@@ -708,15 +823,42 @@ export default function BankStudyPage() {
         </div>
       )}
 
-      {ended ? (
+      {summary ? (
         <div className="study-page__waiting">
-          <p className="bank-study__end-title" role="status">
-            {zh.bank.study.finished(selectFinished(session))}
-          </p>
+          <div className="bank-study__end-stats">
+            <p className="bank-study__end-title" role="status">
+              {zh.bank.study.finished(selectAnswered(session))}
+            </p>
+            {grades.length > 0 && (
+              <p className="summary__grades muted">
+                {grades.map((c, i) => (
+                  <span key={c.label}>
+                    {i > 0 && <span className="summary__sep"> · </span>}
+                    {c.label} {c.value}
+                  </span>
+                ))}
+              </p>
+            )}
+            {paceMs !== null && <p className="bank-study__end-line muted">{zh.bank.study.pace(paceSeconds(paceMs))}</p>}
+            {left && <p className="bank-study__end-line">{remainingLine(left)}</p>}
+          </div>
+          {waitingEntries.length > 0 && (
+            <div className="bank-study__end-step">
+              <p className="study-page__waiting-text">{zh.study.waiting(waitingEntries.length, waitMinutes)}</p>
+              <Button onClick={() => dispatch({ type: 'reviewNow' })}>{zh.study.reviewNow}</Button>
+            </div>
+          )}
           <div className="bank-study__end-actions">
-            <Button variant="primary" size="lg" onClick={restart}>
-              {zh.bank.study.again}
-            </Button>
+            {left && nextSize > 0 ? (
+              <Button variant="primary" size="lg" onClick={() => beginNext(left, hold)}>
+                {zh.bank.study.next(nextSize)}
+              </Button>
+            ) : (
+              // while the deck is asked for the button waits (disabled): its action must not change under the thumb
+              <Button variant="primary" size="lg" loading={after === null} onClick={restart}>
+                {zh.bank.study.again}
+              </Button>
+            )}
             <Link className="btn btn--secondary btn--lg" to={exitTo}>
               <span className="btn__label">{exitLabel}</span>
             </Link>
@@ -755,15 +897,8 @@ export default function BankStudyPage() {
           <Skeleton height={160} className="study-page__skeleton" />
           <Skeleton lines={4} />
         </div>
-      ) : waiting ? (
-        <div className="study-page__waiting" role="status">
-          <p className="study-page__waiting-text">{zh.study.waiting(waitingEntries.length, waitMinutes)}</p>
-          <Button variant="primary" onClick={() => dispatch({ type: 'reviewNow' })}>
-            {zh.study.reviewNow}
-          </Button>
-        </div>
       ) : (
-        // nothing left to show, but a grade is still unanswered: neither the waiting screen nor the end yet
+        // nothing left to show, but a grade is still held, unanswered or withdrawn: not the summary yet
         <div className="study-page__waiting" role="status" aria-busy="true">
           <Skeleton lines={3} />
         </div>

@@ -1,0 +1,226 @@
+/* BankQuizPage (the spot check of the bank, FRONTEND §5.11) — the question with its four options and the result with the
+   list of wrong words; the head and the loading skeleton are laid out by the .study-page* rules of StudyPage.css. One column
+   inside .page, nothing fixed to the bottom. Tokens only; dark mode comes with them. */
+.bank-quiz__position {
+  margin-left: auto;
+}
+
+.bank-quiz__question {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: calc(var(--space-5) + var(--safe-bottom));
+}
+
+.bank-quiz__few {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.bank-quiz__prompt {
+  margin: var(--space-2) 0 0;
+}
+
+.bank-quiz__options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* a full-width row per meaning: 52 px at least, the text left-aligned and free to wrap */
+.bank-quiz__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: var(--text-lg);
+  text-align: left;
+}
+
+/* only where a pointer hovers: on a touch screen the highlight would stay on the row the last tap hit */
+@media (hover: hover) {
+  .bank-quiz__option:hover:not(:disabled) {
+    border-color: var(--brand);
+    background: var(--bg-2);
+  }
+}
+
+.bank-quiz__option:disabled {
+  cursor: default;
+  color: var(--muted);
+}
+
+/* after the tap: the word's own meaning and a wrong choice keep their ink, and each carries a mark besides its colour */
+.bank-quiz__option--right {
+  border-color: var(--good);
+  background: var(--good-soft);
+}
+
+.bank-quiz__option--wrong {
+  border-color: var(--again);
+  background: var(--again-soft);
+}
+
+.bank-quiz__option--right:disabled {
+  color: var(--good-ink);
+}
+
+.bank-quiz__option--wrong:disabled {
+  color: var(--again-ink);
+}
+
+.bank-quiz__key {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.bank-quiz__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bank-quiz__mark {
+  flex: none;
+}
+
+/* the line is there before the tap (a live region), so the button under it does not move when it fills */
+.bank-quiz__verdict {
+  margin: 0;
+  min-height: 1.5em;
+  font-weight: 600;
+  text-align: center;
+}
+
+.bank-quiz__verdict--right {
+  color: var(--good-ink);
+}
+
+.bank-quiz__verdict--wrong {
+  color: var(--again-ink);
+}
+
+.bank-quiz__result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) 0 calc(var(--space-5) + var(--safe-bottom));
+}
+
+.bank-quiz__score {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-variant-numeric: tabular-nums;
+}
+
+/* the score takes the focus the last question's button dropped (announced, Tab goes on from there): no control, so no ring */
+.bank-quiz__score:focus-visible {
+  box-shadow: none;
+}
+
+.bank-quiz__line {
+  margin: 0;
+}
+
+.bank-quiz__alarm {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--hard-soft);
+  color: var(--hard-ink);
+}
+
+.bank-quiz__wrong {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.bank-quiz__wrong-title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.bank-quiz__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+/* the word, its meaning and the choice made on the left, the one button — or what became of it — on the right */
+.bank-quiz__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.bank-quiz__row-text {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* the word heads its row as plain text: no link, so nothing here may look like a tap target */
+.bank-quiz__row-word {
+  font-family: var(--font-word);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.bank-quiz__row-action {
+  flex: none;
+}
+
+.bank-quiz__row-note {
+  flex: 0 1 auto;
+  max-width: 45%;
+  font-size: var(--text-sm);
+  text-align: right;
+}
+
+.bank-quiz__hint {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+/* up to three actions: the two that are always there side by side where they fit, each as wide as its line lets it */
+.bank-quiz__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.bank-quiz__actions > * {
+  flex: 1 1 auto;
+}
+
+/* the third one appears while the result is on screen (a word was sent back): it takes a line of its own at every width, so
+   the two before it stay where they were under the finger */
+.bank-quiz__actions > :nth-child(n + 3) {
+  flex-basis: 100%;
+}

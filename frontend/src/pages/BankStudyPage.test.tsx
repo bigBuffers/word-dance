@@ -1,9 +1,15 @@
 // BankStudyPage render tests (FRONTEND §5.10, API.md 130–132) — the free review of the bank:
 //  * both decks are loaded; the start screen shows each one's size, the chosen one's counts, and another round when nothing is pending;
-//  * the route is bare, so every screen (loading, error, start, empty, card, card skeleton, waiting, settling, end) carries the exit;
+//  * the size of a session (50 / 100 / all that is due) is chosen on the start screen and kept on the device; a cut group
+//    counts its answered cards, fetches nothing beyond its last id and ends on the summary;
+//  * the summary — title, grades line, seconds per card, what is left (endpoint 130 asked again, each time it shows and on
+//    every return to the tab while it stays up), the step line with "review now", the next group — shows only once every
+//    grade is answered: not while one is held or unsent;
+//  * the next group leaves out the cards whose 10-minute step is not over, and takes the undo toasts of the last one with it;
+//  * the route is bare, so every screen (loading, error, start, empty, card, card skeleton, settling, summary) carries the exit;
 //  * cards are fetched by pages of 20 ahead of the current one; an id the server leaves out is dropped from the session;
 //  * a grade posts `{client_event_id, grade, elapsed_ms}` for the word, the next card shows at once, and nothing counts as
-//    finished — nor does the end screen appear — before the server answered; a card answered with `requeue_at` is parked and returns;
+//    finished — nor does the summary appear — before the server answered; a card answered with `requeue_at` is parked and returns;
 //  * a card of the known set: no mastered button, key 4 inert, no SRS line; unfamiliar / hard are held 5 s behind an undo toast;
 //  * mastered + undo, for a confirmed grade (server restore + a fresh card) and for an unacknowledged one after a failed attempt
 //    (the answer may be all that was lost: the event is withdrawn — never re-sent — and the card stays off screen until the
@@ -167,9 +173,23 @@ const gradeByKey = (k: '1' | '2' | '3') => {
   key(k);
 };
 const exits = (name: string = zh.bank.study.backToBank) => screen.queryAllByRole('link', { name });
+const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+/** The options of the size control on the start screen. */
+const sizes = () => within(screen.getByRole('radiogroup', { name: zh.bank.study.size })).getAllByRole('radio');
+/** The grades line of the summary, as one string. */
+const gradesLine = () => document.querySelector('.summary__grades')?.textContent ?? null;
+/** The ids endpoint 131 was asked for, in order. */
+const fetchedIds = () => vi.mocked(getBankStudyCards).mock.calls.flatMap((c) => [...c[0]]);
 const gradeCalls = () => vi.mocked(gradeBankStudy).mock.calls.map(([id, body]) => [id, body.grade]);
 /** The messages of the toasts on screen (the viewport shows three and queues the rest). */
 const toasts = () => Array.from(document.querySelectorAll('.toast__msg')).map((m) => m.textContent);
+/** The tab goes to the background (`hidden`) or comes back to the front (`visible`). */
+const setVisibility = (state: DocumentVisibilityState) => {
+  Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+};
 
 /** Serves the two decks and the cards of `library` (an id without a card is left out, as the server does). */
 function serve(decks: { learning?: BankStudyDeck; known?: BankStudyDeck }, library: BankStudyCard[]) {
@@ -230,6 +250,7 @@ describe('BankStudyPage', () => {
   afterEach(() => {
     vi.useRealTimers();
     window.localStorage.clear();
+    Reflect.deleteProperty(document, 'visibilityState'); // what `setVisibility` put on the document: back to its own answer
   });
 
   // ---- start screen ---------------------------------------------------------------------------------
@@ -247,6 +268,10 @@ describe('BankStudyPage', () => {
     expect(screen.getByText(zh.bank.study.hint.learning)).toBeTruthy();
     expect(screen.queryByText(zh.bank.study.allReviewed)).toBeNull();
     expect(button(zh.bank.study.start)).toBeTruthy();
+    // the size of a session: three options, 50 unless the device remembers another; the third names the due words while there are any
+    expect(sizes().map((r) => r.textContent)).toEqual([zh.bank.study.sizes.count(50), zh.bank.study.sizes.count(100), zh.bank.study.sizes.due]);
+    expect(sizes().map((r) => r.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false']);
+    expect(screen.getByText(zh.bank.study.size)).toBeTruthy(); // the label is on screen, not only the group's name
     expect(exits().map((a) => a.getAttribute('href'))).toEqual(['/bank']);
     expect(getBankStudyCards).not.toHaveBeenCalled(); // nothing is fetched before the learner starts
 
@@ -255,6 +280,8 @@ describe('BankStudyPage', () => {
     expect(screen.getByText(zh.bank.study.summary(3, 0, 0))).toBeTruthy();
     expect(zh.bank.study.summary(3, 0, 0)).not.toBe(zh.bank.study.summary(3, 1, 0));
     expect(screen.getByText(zh.bank.study.hint.known)).toBeTruthy();
+    expect(sizes().map((r) => r.textContent)).toEqual([zh.bank.study.sizes.count(50), zh.bank.study.sizes.count(100), zh.bank.study.sizes.all]); // a known word is never due
+    expect(screen.getAllByRole('tab')).toHaveLength(2); // the size control is radios, not more tabs
     expect(screen.getByTestId('location').textContent).toBe('/bank/study?state=known|null');
     expect(getBankStudyDeck).toHaveBeenCalledTimes(2); // switching asks for nothing
   });
@@ -265,6 +292,7 @@ describe('BankStudyPage', () => {
     await vi.waitFor(() => screen.getByText(zh.bank.study.allReviewed));
     expect(screen.getByText(zh.bank.study.summary(2, 0, 2))).toBeTruthy();
     expect(queryButton(zh.bank.study.start)).toBeNull();
+    expect(sizes()[2]?.textContent).toBe(zh.bank.study.sizes.all); // nothing due on the learning deck either
 
     fireEvent.click(screen.getAllByRole('tab')[1]!);
     expect(screen.getByText(zh.bank.study.empty.known)).toBeTruthy();
@@ -291,7 +319,7 @@ describe('BankStudyPage', () => {
   });
 
   // ---- the exit on every screen ----------------------------------------------------------------------
-  it('carries the exit on every screen: loading, start, card skeleton, card, waiting, settling, end', async () => {
+  it('carries the exit on every screen: loading, start, card skeleton, card, settling, and the summary with a card in its step and without', async () => {
     const decks = { learning: deferred<BankStudyDeck>(), known: deferred<BankStudyDeck>() };
     const cards = deferred<{ items: BankStudyCard[] }>();
     vi.mocked(getBankStudyDeck).mockImplementation((state: BankStudyState) => decks[state].promise);
@@ -320,8 +348,8 @@ describe('BankStudyPage', () => {
 
     vi.mocked(gradeBankStudy).mockResolvedValueOnce(stepped(1, at(10 * MIN)));
     gradeByKey('1');
-    await vi.waitFor(() => screen.getByText(zh.study.waiting(1, 10))); // waiting
-    expect(exits()).toHaveLength(1);
+    await vi.waitFor(() => screen.getByText(zh.study.waiting(1, 10))); // the summary, with the card waiting for its step
+    expect(exits().map((a) => a.getAttribute('href'))).toEqual(['/bank', '/bank']); // the head's exit and the summary's link back
 
     const last = deferred<BankStudyGrade>();
     vi.mocked(gradeBankStudy).mockImplementationOnce(() => last.promise);
@@ -334,8 +362,9 @@ describe('BankStudyPage', () => {
     expect(exits()).toHaveLength(1);
 
     await act(async () => last.resolve(answer(1)));
-    await vi.waitFor(() => screen.getByText(zh.bank.study.finished(1))); // end
-    expect(exits().map((a) => a.getAttribute('href'))).toEqual(['/bank', '/bank']); // the head's exit and the end screen's link back
+    await vi.waitFor(() => screen.getByText(zh.bank.study.finished(1))); // the summary again, nothing waiting
+    expect(queryButton(zh.study.reviewNow)).toBeNull();
+    expect(exits().map((a) => a.getAttribute('href'))).toEqual(['/bank', '/bank']);
   });
 
   it('a failed load of the decks shows the error with retry — and the exit', async () => {
@@ -454,7 +483,7 @@ describe('BankStudyPage', () => {
     expect(screen.getByText(zh.study.position(1, 3))).toBeTruthy();
   });
 
-  it('a card answered with requeue_at is parked (toast), the session waits when the order is used up, and the card returns when its time has come', async () => {
+  it('a card answered with requeue_at is parked (toast), the summary names it when the order is used up, and the card returns when its time has come', async () => {
     serve({ learning: deckOf('learning', [1, 2]) }, [card(1), card(2)]);
     vi.mocked(gradeBankStudy).mockImplementation(async (id: number, body) => (body.grade === 'again' ? stepped(id, at(10 * MIN)) : answer(id)));
     await startSession();
@@ -465,8 +494,10 @@ describe('BankStudyPage', () => {
     expect(screen.getByText(zh.study.position(1, 2))).toBeTruthy(); // parked, not finished
     gradeByKey('3');
     await vi.waitFor(() => screen.getByText(zh.study.waiting(1, 10)));
-    await vi.waitFor(() => screen.getByText(zh.study.position(2, 2))); // card 2 is finished, card 1 is not
-    expect(screen.queryByText(zh.bank.study.finished(1))).toBeNull();
+    expect(screen.getByText(zh.bank.study.finished(2))).toBeTruthy(); // both cards were answered: the step does not hold the summary back
+    expect(gradesLine()).toBe(`${zh.study.again} 1 · ${zh.study.good} 1`);
+    expect(screen.queryByText(zh.study.position(2, 2))).toBeNull(); // the head's counter goes with the cards
+    expect(screen.queryByRole('progressbar')).toBeNull();
     key('z'); // no card on screen: the keyboard is off, the per-viewer toggle stays as it is
     expect(window.localStorage.getItem('wd.zhToggle')).toBeNull();
 
@@ -474,8 +505,12 @@ describe('BankStudyPage', () => {
     expect(screen.getByText(zh.study.waiting(1, 6))).toBeTruthy(); // the countdown runs
     await advance(6 * MIN + 2_000);
     await waitForCard(1); // back by itself
+    expect(screen.queryByText(zh.bank.study.finished(2))).toBeNull();
+    expect(screen.getByText(zh.study.position(2, 2))).toBeTruthy(); // card 2 is finished, card 1 is not
     gradeByKey('3');
     await vi.waitFor(() => screen.getByText(zh.bank.study.finished(2)));
+    expect(screen.queryByText(zh.study.waiting(1, 10))).toBeNull();
+    expect(gradesLine()).toBe(`${zh.study.again} 1 · ${zh.study.good} 1`); // each card once, by its first grade
     expect(gradeCalls()).toEqual([[1, 'again'], [2, 'good'], [1, 'good']]);
     const ids = vi.mocked(gradeBankStudy).mock.calls.map(([, body]) => body.client_event_id);
     expect(new Set(ids).size).toBe(3); // every grade is its own event
@@ -561,7 +596,7 @@ describe('BankStudyPage', () => {
     expect(invalidateTodayBadge).toHaveBeenCalledTimes(1);
   });
 
-  it('the end screen waits for the server: a grade that failed keeps the sync note up and is retried; then the end, and another round reloads the decks', async () => {
+  it('the summary waits for the server: a grade that failed keeps the sync note up and is retried; then the summary, and another round reloads the decks', async () => {
     serve({ learning: deckOf('learning', [1]) }, [card(1)]);
     vi.mocked(gradeBankStudy).mockRejectedValueOnce(new ApiError('network', 0, ''));
     await startSession();
@@ -580,12 +615,16 @@ describe('BankStudyPage', () => {
     expect(a).toBe(b); // the retry is the same event
     expect(screen.queryByText(zh.study.pendingSync(1))).toBeNull();
 
-    // another round: both decks again (what was graded is at the back now) → the start screen
+    // nothing due is left (the summary asked the deck again) → another round: both decks again (what was graded is at the
+    // back now) → the start screen
+    await vi.waitFor(() => screen.getByText(zh.bank.study.dueDone));
+    expect(getBankStudyDeck).toHaveBeenCalledTimes(3);
     serve({ learning: deckOf('learning', [1], 0) }, [card(1)]);
     fireEvent.click(button(zh.bank.study.again));
     await vi.waitFor(() => screen.getByText(zh.bank.study.allReviewed));
-    expect(getBankStudyDeck).toHaveBeenCalledTimes(4);
+    expect(getBankStudyDeck).toHaveBeenCalledTimes(5);
     expect(screen.queryByText(zh.bank.study.finished(1))).toBeNull();
+    expect(sizes()).toHaveLength(3); // the start screen
   });
 
   it('a transient failure does not hold the session up: the next cards go on and the retry finishes the card', async () => {
@@ -644,6 +683,427 @@ describe('BankStudyPage', () => {
     await vi.waitFor(() => screen.getByText('ALREADY'));
     expect(gradeBankStudy).toHaveBeenCalledTimes(4); // one resend, not a loop
     await waitForCard(2);
+  });
+
+  // ---- the size of a session and the summary ------------------------------------------------------------
+  it('the chosen size is kept on the device: 100, the page gone and back → 100 is selected and a deck of 120 starts as a group of 100; a stored value that is no size means 50', async () => {
+    const ids = range(1, 120);
+    serve({ learning: deckOf('learning', ids, 120, 120) }, ids.map((id) => card(id)));
+    const first = renderPage();
+    await vi.waitFor(() => button(zh.bank.study.start));
+    fireEvent.click(screen.getByRole('radio', { name: zh.bank.study.sizes.count(100) }));
+    expect(sizes().map((r) => r.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false']);
+    expect(JSON.parse(window.localStorage.getItem('wd.bankStudySize') ?? 'null')).toBe(100); // the number, not the control's string
+    first.unmount();
+
+    const second = renderPage();
+    await vi.waitFor(() => button(zh.bank.study.start));
+    expect(sizes().map((r) => r.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false']);
+    fireEvent.click(button(zh.bank.study.start));
+    await waitForCard(1);
+    expect(screen.getByText(zh.study.position(1, 100))).toBeTruthy();
+    second.unmount();
+
+    for (const stored of ['"huge"', '75', '{"size":100}', '{broken']) {
+      window.localStorage.setItem('wd.bankStudySize', stored);
+      const view = renderPage();
+      await vi.waitFor(() => button(zh.bank.study.start));
+      expect(sizes().map((r) => r.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false']);
+      view.unmount();
+    }
+  });
+
+  it('a group of 50 out of 120: the head counts the answered cards of the group, nothing beyond the 50th id is fetched, and the summary follows the 50th answer', async () => {
+    const ids = range(1, 120);
+    serve({ learning: deckOf('learning', ids, 120, 120) }, ids.map((id) => card(id)));
+    vi.mocked(gradeBankStudy).mockImplementation(async (id: number, body) => (body.grade === 'again' ? stepped(id, at(10 * MIN)) : answer(id)));
+    await startSession();
+    await waitForCard(1);
+    expect(screen.getByText(zh.study.position(1, 50))).toBeTruthy();
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuemax')).toBe('50');
+    gradeByKey('1'); // into its 10-minute step: answered, not finished — the head of a group counts it all the same
+    await vi.waitFor(() => screen.getByText(zh.study.position(2, 50)));
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('1');
+
+    // what endpoint 130 answers after the group: word 1 still in its step, in front, and the 70 words not walked
+    serve({ learning: deckOf('learning', [1, ...range(51, 120), ...range(2, 50)], 71, 71) }, ids.map((id) => card(id)));
+    for (const id of range(2, 50)) {
+      await waitForCard(id);
+      gradeByKey('3');
+      await flush();
+    }
+    await vi.waitFor(() => screen.getByText(zh.bank.study.finished(50)));
+    expect(Math.max(...fetchedIds())).toBe(50);
+    expect(gradeBankStudy).toHaveBeenCalledTimes(50);
+    expect(screen.queryByRole('progressbar')).toBeNull(); // no head counter above the summary
+    expect(screen.queryByText(zh.study.position(50, 50))).toBeNull();
+    expect(gradesLine()).toBe(`${zh.study.again} 1 · ${zh.study.good} 49`);
+    expect(screen.getByText(zh.study.waiting(1, 10))).toBeTruthy();
+    expect(queryButton(zh.study.reviewNow)).not.toBeNull();
+    await vi.waitFor(() => screen.getByText(zh.bank.study.dueLeft(71, 6))); // 71 × 5 s: the minutes of the today page
+    expect(button(zh.bank.study.next(50))).toBeTruthy();
+    expect(queryButton(zh.bank.study.again)).toBeNull();
+  });
+
+  it('all that is due — 3 of 5 pending — is a group of 3; its summary: the title, the grades by first answer, the median seconds, nothing due left, another round', async () => {
+    serve({ learning: deckOf('learning', [1, 2, 3, 4, 5], 5, 3) }, range(1, 5).map((id) => card(id)));
+    renderPage();
+    await vi.waitFor(() => button(zh.bank.study.start));
+    fireEvent.click(screen.getByRole('radio', { name: zh.bank.study.sizes.due }));
+    expect(JSON.parse(window.localStorage.getItem('wd.bankStudySize') ?? 'null')).toBe('all');
+    fireEvent.click(button(zh.bank.study.start));
+    await waitForCard(1);
+    expect(screen.getByText(zh.study.position(1, 3))).toBeTruthy();
+    await advance(4_400);
+    gradeByKey('2');
+    await waitForCard(2);
+    await advance(2_000);
+    gradeByKey('3');
+    await waitForCard(3);
+    serve({ learning: deckOf('learning', [4, 5, 1, 2, 3], 2, 0) }, []);
+    await advance(9_000);
+    gradeByKey('1');
+    await vi.waitFor(() => screen.getByText(zh.bank.study.finished(3)));
+    expect(fetchedIds()).toEqual([1, 2, 3]);
+    expect(gradesLine()).toBe(`${zh.study.again} 1 · ${zh.study.hard} 1 · ${zh.study.good} 1`); // the order of the daily session end
+    // about 4.4 s, 2 s and 9 s on the cards: the median of what was posted, with one decimal — not the mean (5.1 s)
+    const posted = vi.mocked(gradeBankStudy).mock.calls.map(([, body]) => body.elapsed_ms ?? 0).sort((a, b) => a - b);
+    const median = posted[1] ?? 0;
+    expect(median).toBeGreaterThanOrEqual(4_400);
+    expect(median).toBeLessThan(4_600);
+    expect(screen.getByText(zh.bank.study.pace((Math.round(median / 100) / 10).toFixed(1)))).toBeTruthy();
+    await vi.waitFor(() => screen.getByText(zh.bank.study.dueDone));
+    expect(screen.queryByText(zh.study.waiting(1, 10))).toBeNull();
+    expect(queryButton(zh.study.reviewNow)).toBeNull();
+    expect((button(zh.bank.study.again) as HTMLButtonElement).disabled).toBe(false); // nothing due is left: no next group of due words
+  });
+
+  it('with "all that is due" kept on the device the next group is cut by it too: 4 pending, 3 of them due → the button says 3 and starts a group of 3', async () => {
+    window.localStorage.setItem('wd.bankStudySize', JSON.stringify('all'));
+    const library = range(1, 6).map((id) => card(id));
+    serve({ learning: deckOf('learning', [1, 2], 2, 2) }, library);
+    await startSession();
+    await waitForCard(1);
+    gradeByKey('3');
+    await waitForCard(2);
+    serve({ learning: deckOf('learning', [3, 4, 5, 6, 1, 2], 4, 3) }, library); // after the group: word 6 is pending but not due
+    gradeByKey('3');
+    await vi.waitFor(() => screen.getByText(zh.bank.study.dueLeft(3, 1)));
+    fireEvent.click(button(zh.bank.study.next(3))); // the default 50 would say 4 …
+    await waitForCard(3);
+    expect(screen.getByText(zh.study.position(1, 3))).toBeTruthy(); // … and walk the four as the rest of the deck, uncut
+    expect(fetchedIds()).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('the summary of the known deck says how many were not walked today, without minutes, and its button starts the next group at once; with nothing left it says so and offers another round', async () => {
+    const library = range(1, 5).map((id) => knownCard(id));
+    serve({ known: deckOf('known', [1, 2, 3]) }, library);
+    vi.mocked(gradeBankStudy).mockImplementation(async (id: number) => answer(id, { state: 'known', mine: knownMine(id), preview: KNOWN_PREVIEW }));
+    await startSession('/bank/study?state=known');
+    await waitForCard(1);
+    gradeByKey('3');
+    expect(shown(2)).not.toBeNull(); // on screen with the tap, so its time runs from here to the millisecond
+    await advance(9_960);
+    gradeByKey('3');
+    expect(shown(3)).not.toBeNull();
+    serve({ known: deckOf('known', [4, 5, 1, 2, 3], 2) }, library);
+    await advance(9_960);
+    gradeByKey('3');
+    await vi.waitFor(() => screen.getByText(zh.bank.study.finished(3)));
+    expect(vi.mocked(gradeBankStudy).mock.calls.map(([, body]) => body.elapsed_ms).slice(1)).toEqual([9_960, 9_960]);
+    expect(screen.getByText(zh.bank.study.pace('10'))).toBeTruthy(); // the median, 9.96 s: whole seconds from 10 s on, not "10.0"
+    const left = await vi.waitFor(() => screen.getByText(zh.bank.study.pendingLeft(2)));
+    expect(left.textContent).toBe(zh.bank.study.pendingLeft(2)); // the count alone: these words have no schedule
+    expect(getBankStudyDeck).toHaveBeenLastCalledWith('known', expect.anything());
+
+    fireEvent.click(button(zh.bank.study.next(2)));
+    await waitForCard(4); // no start screen in between
+    expect(queryButton(zh.bank.study.start)).toBeNull();
+    expect(fetchedIds()).toEqual([1, 2, 3, 4, 5]);
+    expect(screen.getByText(zh.study.position(4, 5))).toBeTruthy(); // the whole rest of the deck: the deck's own numbers
+    expect(getBankStudyDeck).toHaveBeenCalledTimes(3); // the next group starts from the summary's answer
+
+    serve({ known: deckOf('known', [1, 2, 3, 4, 5], 0) }, library);
+    gradeByKey('3');
+    await waitForCard(5);
+    gradeByKey('3');
+    await vi.waitFor(() => screen.getByText(zh.bank.study.allReviewed)); // on the summary, as on the start screen
+    expect(screen.getByText(zh.bank.study.finished(2))).toBeTruthy();
+    expect(screen.queryByText(zh.bank.study.pendingLeft(0))).toBeNull();
+    expect((button(zh.bank.study.again) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('while the summary asks for the deck its primary button waits, disabled; a failed request leaves no line and another round, through the start screen', async () => {
+    serve({ learning: deckOf('learning', [1], 1, 1) }, [card(1)]);
+    await startSession();
+    await waitForCard(1);
+    const later = deferred<BankStudyDeck>();
+    vi.mocked(getBankStudyDeck).mockImplementation(() => later.promise);
+    gradeByKey('3');
+    await vi.waitFor(() => screen.getByText(zh.bank.study.finished(1)));
+    const waitingButton = button(zh.bank.study.again) as HTMLButtonElement;
+    expect([waitingButton.disabled, waitingButton.getAttribute('aria-busy')]).toEqual([true, 'true']);
+    fireEvent.click(waitingButton);
+    expect(screen.getByText(zh.bank.study.finished(1))).toBeTruthy(); // nothing happened
+    expect(exits()).toHaveLength(2); // the way out does not wait
+
+    await act(async () => later.reject(new ApiError('network', 0, '')));
+    expect((button(zh.bank.study.again) as HTMLButtonElement).disabled).toBe(false);
+    for (const line of [zh.bank.study.dueDone, zh.bank.study.allReviewed, zh.bank.study.dueLeft(1, 1)]) expect(screen.queryByText(line)).toBeNull();
+    expect(screen.queryByText(zh.errors.network)).toBeNull(); // the summary stands without the line
+    serve({ learning: deckOf('learning', [1], 0) }, [card(1)]);
+    fireEvent.click(button(zh.bank.study.again));
+    await vi.waitFor(() => screen.getByText(zh.bank.study.allReviewed));
+    expect(sizes()).toHaveLength(3);
+  });
+
+  it('the next group leaves out the cards whose 10-minute step is not over, shows its real size, and offers them once their time has come', async () => {
+    const library = range(1, 5).map((id) => card(id));
+    serve({ learning: deckOf('learning', [1, 2, 3], 3, 3) }, library);
+    vi.mocked(gradeBankStudy).mockImplementation(async (id: number, body) => (body.grade === 'again' ? stepped(id, at(10 * MIN)) : answer(id)));
+    await startSession();
+    await waitForCard(1);
+    gradeByKey('1'); // word 1 goes into its step
+    await waitForCard(2);
+    gradeByKey('3');
+    await waitForCard(3);
+    serve({ learning: deckOf('learning', [1, 4, 5, 2, 3], 3, 3) }, library); // the step word leads the deck; 4 and 5 are due
+    gradeByKey('3');
+    await vi.waitFor(() => screen.getByText(zh.bank.study.dueLeft(3, 1))); // word 1 is still due
+    expect(screen.getByText(zh.study.waiting(1, 10))).toBeTruthy();
+    expect(queryButton(zh.bank.study.next(3))).toBeNull();
+    fireEvent.click(button(zh.bank.study.next(2))); // … but not in the group
+
+    await waitForCard(4);
+    expect(fetchedIds()).toEqual([1, 2, 3, 4, 5]);
+    expect(screen.getByText(zh.study.position(1, 2))).toBeTruthy();
+    gradeByKey('3');
+    await waitForCard(5);
+    serve({ learning: deckOf('learning', [1, 2, 3, 4, 5], 1, 1) }, library); // only the step word is left
+    gradeByKey('3');
+    await vi.waitFor(() => screen.getByText(zh.bank.study.dueLeft(1, 1)));
+    expect(shown(1)).toBeNull(); // the group ended without it
+    expect(screen.getByText(zh.bank.study.finished(2))).toBeTruthy();
+    expect(queryButton(zh.bank.study.next(1))).toBeNull(); // a group of nothing is not offered
+    expect((button(zh.bank.study.again) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByText(zh.study.waiting(1, 10))).toBeNull(); // this group parked nothing
+
+    await advance(10 * MIN + 1_000); // the step is over while the summary is open
+    expect(queryButton(zh.bank.study.again)).toBeNull();
+    fireEvent.click(button(zh.bank.study.next(1)));
+    await waitForCard(1);
+  });
+
+  it('a step that ended while the next group was walked frees its word at once on that group\'s summary', async () => {
+    const library = range(1, 4).map((id) => card(id));
+    serve({ learning: deckOf('learning', [1, 2], 2, 2) }, library);
+    vi.mocked(gradeBankStudy).mockImplementation(async (id: number, body) => (body.grade === 'again' ? stepped(id, at(10 * MIN)) : answer(id)));
+    await startSession();
+    await waitForCard(1);
+    gradeByKey('1');
+    await waitForCard(2);
+    serve({ learning: deckOf('learning', [1, 3, 4, 2], 3, 3) }, library);
+    gradeByKey('3');
+    fireEvent.click(await vi.waitFor(() => button(zh.bank.study.next(2))));
+    await waitForCard(3);
+    gradeByKey('3');
+    await waitForCard(4);
+    await advance(11 * MIN); // a slow card: the step of word 1 runs out meanwhile
+    serve({ learning: deckOf('learning', [1, 2, 3, 4], 1, 1) }, library);
+    gradeByKey('3');
+    await vi.waitFor(() => screen.getByText(zh.bank.study.dueLeft(1, 1)));
+    expect(button(zh.bank.study.next(1))).toBeTruthy(); // not held back by a clock that stood still during the group
+    expect(queryButton(zh.bank.study.again)).toBeNull();
+  });
+
+  it('with every due word in its step the summary offers another round, not a group of nothing, and "review now" stays', async () => {
+    serve({ learning: deckOf('learning', [1], 1, 1) }, [card(1)]);
+    vi.mocked(gradeBankStudy).mockImplementation(async (id: number) => stepped(id, at(10 * MIN)));
+    await startSession();
+    await waitForCard(1);
+    gradeByKey('1');
+    await vi.waitFor(() => screen.getByText(zh.bank.study.dueLeft(1, 1)));
+    expect(screen.getByText(zh.study.waiting(1, 10))).toBeTruthy();
+    expect(queryButton(zh.bank.study.next(1))).toBeNull();
+    expect((button(zh.bank.study.again) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(button(zh.study.reviewNow));
+    await waitForCard(1);
+  });
+
+  it('the summary asks for the deck each time it shows and forgets the answer when it goes: a late answer to an abandoned request is ignored, an old answer never starts a group', async () => {
+    const library = range(1, 5).map((id) => card(id));
+    serve({ learning: deckOf('learning', [1, 2], 2, 2) }, library);
+    vi.mocked(gradeBankStudy).mockImplementation(async (id: number, body) => (body.grade === 'again' ? stepped(id, at(10 * MIN)) : answer(id)));
+    await startSession();
+    await waitForCard(1);
+    gradeByKey('1');
+    await waitForCard(2);
+    const first = deferred<BankStudyDeck>();
+    serve({ learning: deckOf('learning', [1, 3, 4, 2], 3, 3) }, library); // what the second request will get
+    vi.mocked(getBankStudyDeck).mockImplementationOnce(() => first.promise); // the summary's first request hangs
+    gradeByKey('3');
+    await vi.waitFor(() => screen.getByText(zh.study.waiting(1, 10)));
+    expect(getBankStudyDeck).toHaveBeenCalledTimes(3);
+    expect((button(zh.bank.study.again) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(button(zh.study.reviewNow)); // the summary goes: its request is abandoned
+    await waitForCard(1);
+    gradeByKey('1'); // into the step once more
+    await vi.waitFor(() => screen.getByText(zh.bank.study.dueLeft(3, 1)));
+    expect(getBankStudyDeck).toHaveBeenCalledTimes(4);
+    expect(button(zh.bank.study.next(2))).toBeTruthy(); // 3 and 4; word 1 is in its step
+    await act(async () => first.resolve(deckOf('learning', [1, 3, 4, 5, 2], 4, 4))); // the answer nobody waits for any more
+    expect(screen.queryByText(zh.bank.study.dueLeft(4, 1))).toBeNull();
+    expect(screen.getByText(zh.bank.study.dueLeft(3, 1))).toBeTruthy();
+    expect(button(zh.bank.study.next(2))).toBeTruthy();
+
+    const third = deferred<BankStudyDeck>();
+    vi.mocked(getBankStudyDeck).mockImplementationOnce(() => third.promise);
+    fireEvent.click(button(zh.study.reviewNow));
+    await waitForCard(1);
+    gradeByKey('3'); // out of the step
+    await vi.waitFor(() => screen.getByText(zh.bank.study.finished(2)));
+    expect(getBankStudyDeck).toHaveBeenCalledTimes(5);
+    // the second answer went with the summary it was asked for: no line and no group from it while the third is on its way
+    expect(screen.queryByText(zh.bank.study.dueLeft(3, 1))).toBeNull();
+    expect(queryButton(zh.bank.study.next(2))).toBeNull();
+    expect((button(zh.bank.study.again) as HTMLButtonElement).disabled).toBe(true);
+    // a deck that still lists word 1 as due (graded elsewhere, say): its last answer had no step, so nothing holds it back
+    await act(async () => third.resolve(deckOf('learning', [1, 3, 4, 2], 3, 3)));
+    expect(screen.getByText(zh.bank.study.dueLeft(3, 1))).toBeTruthy();
+    fireEvent.click(button(zh.bank.study.next(3)));
+    await waitForCard(1);
+    expect(fetchedIds()).toEqual([1, 2, 1, 3, 4]); // the next group's cards are fetched afresh
+  });
+
+  it('a summary left open asks for the deck again when the tab comes back to the front, not when it goes to the background: the button waits meanwhile, the line and the next group follow the new answer; the listener is there only under the summary', async () => {
+    const added = vi.spyOn(document, 'addEventListener');
+    const removed = vi.spyOn(document, 'removeEventListener');
+    const count = (calls: unknown[][]) => calls.filter(([type]) => type === 'visibilitychange').length;
+    /** The visibilitychange listeners on the document right now. */
+    const listening = () => count(added.mock.calls) - count(removed.mock.calls);
+    const library = range(1, 5).map((id) => card(id));
+    serve({ learning: deckOf('learning', [1], 1, 1) }, library);
+    const view = await startSession();
+    await waitForCard(1);
+    expect(listening()).toBe(0);
+    serve({ learning: deckOf('learning', [2, 3, 4, 1], 3, 3) }, library);
+    gradeByKey('3');
+    await vi.waitFor(() => screen.getByText(zh.bank.study.dueLeft(3, 1)));
+    expect(button(zh.bank.study.next(3))).toBeTruthy();
+    expect(getBankStudyDeck).toHaveBeenCalledTimes(3);
+    expect(listening()).toBe(1);
+
+    setVisibility('hidden'); // to the background: nothing is asked, nothing changes
+    await advance(5_000);
+    expect(getBankStudyDeck).toHaveBeenCalledTimes(3);
+    expect(button(zh.bank.study.next(3))).toBeTruthy();
+
+    // back later: words 2 and 3 were graded elsewhere meanwhile, word 5 came due
+    const fresh = deferred<BankStudyDeck>();
+    vi.mocked(getBankStudyDeck).mockImplementation(() => fresh.promise);
+    setVisibility('visible');
+    expect(getBankStudyDeck).toHaveBeenCalledTimes(4);
+    expect(getBankStudyDeck).toHaveBeenLastCalledWith('learning', expect.anything());
+    // the old answer is forgotten while the new one is on its way: no line, and the button waits — no group from the old order
+    expect(screen.queryByText(zh.bank.study.dueLeft(3, 1))).toBeNull();
+    expect(queryButton(zh.bank.study.next(3))).toBeNull();
+    const waitingButton = button(zh.bank.study.again) as HTMLButtonElement;
+    expect([waitingButton.disabled, waitingButton.getAttribute('aria-busy')]).toEqual([true, 'true']);
+    expect(listening()).toBe(1); // still the one listener
+    await act(async () => fresh.resolve(deckOf('learning', [4, 5, 1, 2, 3], 2, 2)));
+    expect(screen.getByText(zh.bank.study.dueLeft(2, 1))).toBeTruthy();
+    fireEvent.click(button(zh.bank.study.next(2)));
+    await waitForCard(4); // the first word of the new order, not word 2
+    expect(fetchedIds()).toEqual([1, 4, 5]);
+
+    // the summary is gone and its listener with it: a return to the tab asks for nothing
+    expect(listening()).toBe(0);
+    setVisibility('hidden');
+    setVisibility('visible');
+    expect(getBankStudyDeck).toHaveBeenCalledTimes(4);
+
+    serve({ learning: deckOf('learning', [1, 2, 3, 4, 5], 0) }, library);
+    gradeByKey('3');
+    await waitForCard(5);
+    gradeByKey('3');
+    await vi.waitFor(() => screen.getByText(zh.bank.study.allReviewed)); // nothing pending on the learning deck: this line, not "nothing due is left"
+    expect(screen.queryByText(zh.bank.study.dueDone)).toBeNull();
+    expect(listening()).toBe(1);
+    view.unmount(); // … and the listener goes with the page
+    expect(listening()).toBe(0);
+  });
+
+  it('no summary while the last grade is held behind its undo, although an earlier card is in its step: nothing can replace the session before the grade went out', async () => {
+    serve({ known: deckOf('known', [1, 2]) }, [knownCard(1), knownCard(2)]);
+    vi.mocked(gradeBankStudy).mockImplementation(async (id: number) => stepped(id, at(10 * MIN)));
+    const { container } = await startSession('/bank/study?state=known');
+    await waitForCard(1);
+    gradeByKey('2');
+    await advance(5_100); // sent, answered: word 1 is in its step
+    expect(gradeCalls()).toEqual([[1, 'hard']]);
+    await waitForCard(2);
+    gradeByKey('1'); // the last card: held for 5 s
+    expect(screen.getByText(zh.bank.study.toLearning)).toBeTruthy();
+    for (const wait of [0, 4_000]) {
+      await advance(wait);
+      expect(container.querySelector('.study-page__waiting[aria-busy="true"]')).not.toBeNull();
+      expect(screen.queryByText(zh.bank.study.finished(1))).toBeNull();
+      expect(screen.queryByText(zh.study.waiting(1, 10))).toBeNull();
+      for (const name of [zh.bank.study.again, zh.study.reviewNow]) expect(queryButton(name)).toBeNull();
+      expect(getBankStudyDeck).toHaveBeenCalledTimes(2); // the summary's request waits with it
+      expect(gradeBankStudy).toHaveBeenCalledTimes(1);
+    }
+    await advance(1_200);
+    expect(gradeCalls()).toEqual([[1, 'hard'], [2, 'again']]); // the held grade went out
+    await vi.waitFor(() => screen.getByText(zh.bank.study.finished(2)));
+    expect(gradesLine()).toBe(`${zh.study.again} 1 · ${zh.study.hard} 1`);
+    expect(queryButton(zh.study.reviewNow)).not.toBeNull();
+    expect(getBankStudyDeck).toHaveBeenCalledTimes(3);
+  });
+
+  it('no summary while the last grade waits for its retry, although an earlier card is in its step: the sync note shows, and the summary counts the card once it is answered', async () => {
+    serve({ learning: deckOf('learning', [1, 2]) }, [card(1), card(2)]);
+    vi.mocked(gradeBankStudy).mockResolvedValueOnce(stepped(1, at(10 * MIN))).mockRejectedValueOnce(new ApiError('network', 0, ''));
+    const { container } = await startSession();
+    await waitForCard(1);
+    gradeByKey('1');
+    await waitForCard(2);
+    gradeByKey('3');
+    await vi.waitFor(() => screen.getByText(zh.study.pendingSync(1)));
+    expect(container.querySelector('.study-page__waiting[aria-busy="true"]')).not.toBeNull();
+    expect(screen.queryByText(zh.bank.study.finished(1))).toBeNull();
+    for (const name of [zh.bank.study.again, zh.study.reviewNow]) expect(queryButton(name)).toBeNull();
+    expect(getBankStudyDeck).toHaveBeenCalledTimes(2);
+
+    await advance(2_000); // the retry
+    await vi.waitFor(() => screen.getByText(zh.bank.study.finished(2)));
+    expect(gradesLine()).toBe(`${zh.study.again} 1 · ${zh.study.good} 1`);
+    expect(screen.queryByText(zh.study.pendingSync(1))).toBeNull();
+    expect(gradeCalls()).toEqual([[1, 'again'], [2, 'good'], [2, 'good']]);
+  });
+
+  it('the next group takes the mastered undo toast of the last one with it', async () => {
+    const suggested = (id: number) => card(id, { mine: mine(id, { srs: { ...mine(id).srs, mastery_suggested: true } }) });
+    const library = [card(1), suggested(2), card(3), card(4)];
+    serve({ learning: deckOf('learning', [1, 2], 2, 2) }, library);
+    vi.mocked(gradeBankStudy).mockImplementation(async (id: number, body) =>
+      body.grade === 'master' ? answer(id, { state: 'mastered', mine: mine(id, { state: 'mastered', mastered_at: T0 }) }) : answer(id),
+    );
+    await startSession();
+    await waitForCard(1);
+    gradeByKey('3');
+    await waitForCard(2);
+    serve({ learning: deckOf('learning', [3, 4, 1], 2, 2) }, library);
+    key(' ');
+    key('4');
+    await vi.waitFor(() => screen.getByText(zh.bank.study.finished(2)));
+    expect(gradesLine()).toBe(`${zh.study.good} 1 · ${zh.study.master} 1`);
+    expect(toasts()).toContain(zh.study.mastered);
+    fireEvent.click(await vi.waitFor(() => button(zh.bank.study.next(2))));
+    expect(toasts()).not.toContain(zh.study.mastered); // its undo could only reach into a session that is gone
+    await waitForCard(3);
+    expect(markWord).not.toHaveBeenCalled();
   });
 
   // ---- a card of the known set -----------------------------------------------------------------------

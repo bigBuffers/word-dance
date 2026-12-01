@@ -1,18 +1,23 @@
 // ScreenPage — screening stage picker (FRONTEND §2): one card per stage from `GET /api/stages` with the unseen
-// count (zh.screen.remaining(n)), a progress bar of screened words and the last picked stage highlighted.
+// count (zh.screen.remaining(n)), a progress bar of screened words and the last picked stage highlighted. Under the
+// subtitle, once known and unless both are zero: the waiting and due counts of the bank (`useBankLoad`) and, while words
+// wait, how many days the daily new-word quota needs to take them all (FRONTEND §5.4).
 import { Link } from 'react-router';
 import { errorMessage } from '@/api/client';
 import { getStages } from '@/api/endpoints';
 import type { Stage, StageInfo } from '@/api/types';
+import { useOptionalAuth } from '@/auth/AuthContext';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { cx } from '@/components/ui/cx';
 import { STAGE_ORDER } from '@/components/word/StageChips';
 import { useApi } from '@/hooks/useApi';
+import { useBankLoad } from '@/hooks/useBankLoad';
 import { readPref } from '@/hooks/useLocalPref';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { zh } from '@/i18n/zh';
 import { routePaths } from '@/routes';
+import { daysToClear } from '@/utils/load';
 import './ScreenPage.css';
 
 export const SCREEN_STAGE_KEY = 'wd.screenStage';
@@ -27,6 +32,10 @@ export function screenedFraction(info: StageInfo): number {
 export default function ScreenPage() {
   usePageTitle(zh.screen.title);
   const { data, error, loading, reload } = useApi((signal) => getStages(signal), []);
+  const { load } = useBankLoad();
+  // the quota is unknown outside a session (a standalone render): the line then stops after the counts
+  const perDay = useOptionalAuth()?.settings?.daily_new_count;
+  const pace = !load || load.pending <= 0 || perDay === undefined ? null : perDay > 0 ? zh.load.pace(perDay, daysToClear(load.pending, perDay)) : zh.load.paceOff;
   const last = readPref<string | null>(SCREEN_STAGE_KEY, null);
   const items = data ? STAGE_ORDER.map((s) => data.items.find((i) => i.stage === s)).filter((i): i is StageInfo => i !== undefined) : [];
 
@@ -35,6 +44,12 @@ export default function ScreenPage() {
       <header className="screen__head">
         <h1 className="page__title">{zh.screen.title}</h1>
         <p className="muted screen__subtitle">{zh.screen.subtitle}</p>
+        {load && load.pending + load.due > 0 && (
+          <p className="muted screen__subtitle">
+            {zh.load.counts(load.pending, load.due)}
+            {pace && ` · ${pace}`}
+          </p>
+        )}
       </header>
       {loading && !data && (
         <div className="screen__grid" aria-busy="true">

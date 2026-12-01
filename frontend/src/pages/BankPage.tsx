@@ -2,8 +2,9 @@
 // sort, rows with StateBadge · added N times · AttentionBadge, overflow actions mastered / remove / reset / note / view,
 // FAB add words, suggestions entry (badge from counters) and consolidate now. attention resolutions (edit / retry / keep / delete /
 // replace with) remove the row from the tab and call refreshCounters(). On the learning and known tabs the filter row carries the
-// entries of the listen mode over that set (`/listen?source=<tab>`, FRONTEND §5.9) and of the free review (`/bank/study`, FRONTEND
-// §5.10) while the tab holds a word and the user is onboarded (both routes require it).
+// entries of the listen mode over that set (`/listen?source=<tab>`, FRONTEND §5.9), of the spot check (`/bank/quiz`, FRONTEND §5.11)
+// and of the free review (`/bank/study`, FRONTEND §5.10) while the tab holds a word and the user is onboarded (the three routes
+// require it).
 import { useCallback, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { errorMessage, isApiError } from '@/api/client';
@@ -34,7 +35,7 @@ const PAGE_SIZE = 50;
 type BankTab = Exclude<BankStateFilter, 'active'>;
 const TABS: readonly BankTab[] = ['new', 'learning', 'mastered', 'known', 'removed', 'attention'];
 const SORTS: readonly BankSort[] = ['added', 'due', 'alpha', 'ease', 'times_added'];
-/** Router state of the listen link: the page's exits then lead back here (FRONTEND §5.9). */
+/** Router state of the listen and spot-check links: those pages' exits then lead back here (FRONTEND §5.9 / §5.11). */
 const FROM_BANK = { from: 'bank' } as const;
 
 function isTab(value: unknown): value is BankTab {
@@ -298,8 +299,8 @@ export default function BankPage() {
 
   const suggestionsOpen = counters?.suggestions_open ?? 0;
   const total = list.total;
-  // the free review and the listen mode walk the whole set of the tab: its size is `counts[tab]`, never the total of a searched
-  // list; a link cannot be disabled, so the two are rendered only when they lead somewhere
+  // the free review, the spot check and the listen mode go by the whole set of the tab: its size is `counts[tab]`, never the total
+  // of a searched list; a link cannot be disabled, so the three are rendered only when they lead somewhere
   const studyState = tab === 'learning' || tab === 'known' ? tab : null;
   const canStudy = studyState !== null && (counts?.[studyState] ?? 0) > 0 && user?.onboarding_state === 'done';
   const emptyBank = !list.loading && !list.error && list.data !== null && total === 0 && !q && (tab === 'new' || tab === 'learning');
@@ -340,6 +341,9 @@ export default function BankPage() {
             <div className="bank__entries">
               <Link className="btn btn--secondary btn--sm" to={routePaths.listenSource(studyState)} state={FROM_BANK}>
                 <span className="btn__label">{zh.listen.title}</span>
+              </Link>
+              <Link className="btn btn--secondary btn--sm" to={routePaths.bankQuiz(studyState)} state={FROM_BANK}>
+                <span className="btn__label">{zh.bank.quiz.entry}</span>
               </Link>
               <Link className="btn btn--primary btn--sm" to={routePaths.bankStudy(studyState)}>
                 <span className="btn__label">{zh.bank.study.title}</span>

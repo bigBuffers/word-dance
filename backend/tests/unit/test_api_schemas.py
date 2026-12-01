@@ -458,3 +458,35 @@ def test_bank_playlist_contract_models_are_the_word_level_half_of_the_listen_one
         with pytest.raises(ValidationError):
             schemas.BankPlaylistQuery(**bad)
     assert 133 not in ENDPOINT_MODELS
+
+
+def test_bank_quiz_contract_models_carry_four_options_and_the_answer_and_no_seed():
+    """抽查 (API.md §9 / §2 row 134): `BankQuiz` is `{state, questions}` over the two sets of 自由复习 and a question is the word, exactly
+    four option texts and the index of its own; every field required. The query takes `state` and nothing else — `seed` is the
+    service's keyword for the tests, not part of the contract — and 134 has no ENDPOINT_MODELS row, like 124–133."""
+    assert list(schemas.BankQuizQuestion.model_fields) == ["word_id", "display", "phonetic", "options", "answer"]
+    assert list(schemas.BankQuiz.model_fields) == ["state", "questions"] and list(schemas.BankQuizQuery.model_fields) == ["state"]
+    assert all(f.is_required() for model in (schemas.BankQuizQuestion, schemas.BankQuiz, schemas.BankQuizQuery) for f in model.model_fields.values())
+    assert schemas.BankQuiz.model_fields["state"].annotation == schemas.BankQuizQuery.model_fields["state"].annotation == schemas.BankStudyState
+    question = dict(word_id=2, display="moon", phonetic=None, options=["月亮", "太阳", "星星", "云"], answer=3)
+    assert schemas.BankQuiz(state="known", questions=[]).questions == []
+    assert schemas.BankQuiz(state="learning", questions=[question]).questions[0].answer == 3
+    for bad in (
+        {**question, "options": ["月亮", "太阳", "星星"]},
+        {**question, "options": ["月亮", "太阳", "星星", "云", "雨"]},
+        {**question, "answer": 4},
+        {**question, "answer": -1},
+        {k: v for k, v in question.items() if k != "phonetic"},
+        {**question, "display": None},
+        {**question, "meaning_zh": "月亮"},
+    ):
+        with pytest.raises(ValidationError):
+            schemas.BankQuizQuestion(**bad)
+    for bad in ({"state": "new", "questions": []}, {"state": "learning"}, {"state": "learning", "questions": [], "seed": 7}, {"state": "learning", "questions": [], "pool": 0}):
+        with pytest.raises(ValidationError):
+            schemas.BankQuiz(**bad)
+    assert schemas.BankQuizQuery(state="learning").state == "learning"
+    for bad in ({}, {"state": "new"}, {"state": "active"}, {"state": "known", "seed": "7"}, {"state": "known", "count": "5"}):
+        with pytest.raises(ValidationError):
+            schemas.BankQuizQuery(**bad)
+    assert 134 not in ENDPOINT_MODELS

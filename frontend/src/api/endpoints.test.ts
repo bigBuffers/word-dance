@@ -8,10 +8,10 @@ describe('endpoints.ts', () => {
     vi.unstubAllGlobals();
   });
 
-  it('declares a numbered wrapper for every catalogue entry 1–133 exactly once (76 GET /media/audio has none; 52 / 53 / 78 are URL builders; 114 is an <img src>, 118–122 are navigation links)', () => {
+  it('declares a numbered wrapper for every catalogue entry 1–134 exactly once (76 GET /media/audio has none; 52 / 53 / 78 are URL builders; 114 is an <img src>, 118–122 are navigation links)', () => {
     const numbers = [...source.matchAll(/^\/\/ #(\d+) (GET|POST|PUT|PATCH|DELETE) (\/\S+)/gm)].map((m) => Number(m[1]));
     const withoutWrapper = new Set([76, 114, 118, 119, 120, 121, 122]);
-    const expected = Array.from({ length: 133 }, (_, i) => i + 1).filter((n) => !withoutWrapper.has(n));
+    const expected = Array.from({ length: 134 }, (_, i) => i + 1).filter((n) => !withoutWrapper.has(n));
     expect([...numbers].sort((a, b) => a - b)).toEqual(expected);
     expect(new Set(numbers).size).toBe(numbers.length);
     // the wrapper-less entries stay visible under `// #N —` comments so the numbering has no gaps
@@ -81,6 +81,8 @@ describe('endpoints.ts', () => {
     await endpoints.gradeBankStudy(12, { client_event_id: 'uuid', grade: 'hard', elapsed_ms: 900 });
     // the listen page's bank playlist (API.md 133): the set's state is the whole query
     await endpoints.getBankPlaylist('learning');
+    // the spot check (API.md 134): again the set's state alone
+    await endpoints.getBankQuiz('known');
 
     const probeBodies = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/api/admin/ai/probe')).map(([, init]) => init?.body);
     expect(probeBodies).toEqual([JSON.stringify({ provider: 'claude' }), JSON.stringify({ provider: 'fallback' })]);
@@ -140,6 +142,7 @@ describe('endpoints.ts', () => {
       'GET /api/bank/study/cards?ids=7%2C12%2C3',
       'POST /api/bank/study/12/grade',
       'GET /api/bank/playlist?state=learning',
+      'GET /api/bank/quiz?state=known',
     ]);
     expect(fetchMock.mock.calls[13]?.[1]?.body).toBe(JSON.stringify({ paused: true }));
     expect(fetchMock.mock.calls[11]?.[1]?.body).toBe(JSON.stringify({ password: 'pw' }));

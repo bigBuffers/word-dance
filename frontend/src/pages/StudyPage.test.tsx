@@ -7,13 +7,17 @@
 //  * both StudyCard sites (live card, read-only replay) get `onlyStages={settings.stages}` (PLAN §6 S4): header chips =
 //    my target stages plus the word's lowest stage;
 //  * both sites get `imageWord={settings.image_word}` (docs/MEMORY_CARDS_DESIGN.md §3.7): off → a memory card's picture is
-//    asked for without its word layer, and its hook is the mnemonic line.
+//    asked for without its word layer, and its hook is the mnemonic line;
+//  * the session-end card shows the load line (§5.1.7) above its buttons while it offers more: read again each time the card
+//    appears, the group counted from the words still waiting now, no button changed; the card's first appearance waits for
+//    the read (LOAD_SETTLE_MS at most), so the line comes with the buttons; no group is offered once a request added nothing.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/api/client';
 import type { GradeResponse, ImageMeta, StudyItem, TodayCounts, TodayResponse, UserWord } from '@/api/types';
 import { ToastProvider } from '@/components/ui/Toast';
+import { LOAD_SETTLE_MS } from '@/hooks/useBankLoad';
 import { TAP_LOCK_MS } from '@/hooks/useTapLock';
 import { zh } from '@/i18n/zh';
 
@@ -27,6 +31,7 @@ vi.mock('@/api/endpoints', () => ({
   getWordContent: vi.fn(),
   requestMore: vi.fn(),
   requestWordContent: vi.fn(),
+  getBank: vi.fn(),
 }));
 const h = vi.hoisted(() => ({ settings: { timezone: 'UTC', auto_pronounce: false, accent: 'en-US', zh_examples: 'tap', dance_mode: 'full', image_word: true, show_images: false, stages: ['xs', 'cet6'] } }));
 vi.mock('@/auth/AuthContext', async (importOriginal) => {
@@ -36,7 +41,7 @@ vi.mock('@/auth/AuthContext', async (importOriginal) => {
 });
 vi.mock('@/components/layout/AppLayout', () => ({ setTodayUngraded: () => undefined }));
 
-import { completeToday, gradeItem, getToday, markWord } from '@/api/endpoints';
+import { completeToday, getBank, gradeItem, getToday, markWord, requestMore } from '@/api/endpoints';
 import StudyPage, { PENDING_GRADES_KEY } from './StudyPage';
 
 const T0 = '2026-10-28T08:00:00.000Z';
@@ -336,6 +341,299 @@ describe('StudyPage', () => {
       h.settings.show_images = false;
       h.settings.image_word = true;
     }
+  });
+});
+
+describe('StudyPage: the load line of the session-end card (FRONTEND §5.1.7)', () => {
+  const summaryOf = (canMore: boolean) => ({ summary: { local_date: '2026-10-28', review: 0, new: 1, extra: 0, screen: 0, again: 0, hard: 0, good: 1, mastered: 0, known: 0, unfamiliar: 0, study_minutes: 1, streak_days: 1, goal_met: true, next_push_at: null, can_request_more: canMore } });
+  const bank = (pending: number, due: number) => ({ items: [], total: pending + due, page: 1, page_size: 1, counts: { new: pending, learning: due, mastered: 0, known: 0, removed: 0, attention: 0, due_today: due } });
+  /** Grades the card on screen `good` with a final answer (keys are never tap-locked). */
+  const gradeGood = async (name: string) => {
+    await vi.waitFor(() => screen.getByRole('group', { name }));
+    fireEvent.click(button(zh.study.reveal));
+    fireEvent.keyDown(window, { key: '3' });
+    await flush();
+  };
+  const line = () => document.querySelector('.summary__actions')?.previousElementSibling;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+    vi.setSystemTime(new Date(T0));
+    window.localStorage.clear();
+    vi.mocked(getBank).mockReset();
+    vi.mocked(gradeItem).mockImplementation(async (id: number) => graded(id, 'good', { mine: mine(id, { state: 'learning' }) }));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    window.localStorage.clear();
+  });
+
+  it('sits right above the buttons, counts the group from the words that still wait, and leaves the buttons as they were', async () => {
+    vi.mocked(getToday).mockResolvedValue(today([item(1), item(2)])); // both waiting words when the batch was loaded
+    vi.mocked(completeToday).mockResolvedValue(summaryOf(true) as never);
+    vi.mocked(getBank).mockResolvedValue(bank(5, 12) as never);
+    renderStudy();
+    await gradeGood('w1');
+    expect(getBank).not.toHaveBeenCalled(); // asked for with the card, not before
+    await gradeGood('w2');
+
+    await vi.waitFor(() => expect(line()?.textContent).toBe(`${zh.load.counts(5, 12)} · ${zh.load.moreCost(5, 15, 35)}`)); // not 3: the two graded words wait no more
+    expect(line()?.className).toBe('summary__meta muted');
+    expect(vi.mocked(getBank).mock.calls[0]?.[0]).toEqual({ state: 'active', page_size: 1 });
+    expect(screen.getByRole('button', { name: zh.today.moreNew }).className).toContain('btn--primary');
+    expect(screen.getByRole('button', { name: zh.today.moreScreen }).className).toContain('btn--secondary');
+  });
+
+  it('says so when no waiting word can be added', async () => {
+    vi.mocked(getToday).mockResolvedValue(today([item(1)]));
+    vi.mocked(completeToday).mockResolvedValue(summaryOf(true) as never);
+    vi.mocked(getBank).mockResolvedValue(bank(0, 902) as never);
+    renderStudy();
+    await gradeGood('w1');
+    await vi.waitFor(() => expect(line()?.textContent).toBe(`${zh.load.counts(0, 902)} · ${zh.load.nothingToAdd}`));
+  });
+
+  it('is neither asked for nor shown on a card without the "more" buttons, and is absent when the read fails', async () => {
+    vi.mocked(getToday).mockResolvedValue(today([item(1)]));
+    vi.mocked(completeToday).mockResolvedValue(summaryOf(false) as never);
+    const first = renderStudy();
+    await gradeGood('w1');
+    await vi.waitFor(() => screen.getByText(zh.study.summary.title));
+    await flush();
+    expect(getBank).not.toHaveBeenCalled();
+    expect(line()?.className).not.toBe('summary__meta muted');
+    first.unmount();
+
+    vi.mocked(completeToday).mockResolvedValue(summaryOf(true) as never);
+    vi.mocked(getBank).mockRejectedValue(new ApiError('internal_error', 503, ''));
+    renderStudy();
+    await gradeGood('w1');
+    await vi.waitFor(() => expect(getBank).toHaveBeenCalledTimes(1));
+    await flush();
+    expect(screen.getByRole('button', { name: zh.today.moreNew })).toBeTruthy();
+    expect(line()?.className).not.toBe('summary__meta muted');
+  });
+
+  it('is read again each time the card appears', async () => {
+    const first = today([item(1)]);
+    vi.mocked(getToday).mockResolvedValue(first);
+    vi.mocked(completeToday).mockResolvedValue(summaryOf(true) as never);
+    vi.mocked(getBank).mockResolvedValue(bank(12, 3) as never);
+    renderStudy();
+    await gradeGood('w1');
+    await vi.waitFor(() => expect(line()?.textContent).toBe(`${zh.load.counts(12, 3)} · ${zh.load.moreCost(10, 30, 70)}`));
+
+    // one more group: the session goes on with the appended word, and its end reads the bank again
+    const more = today([item(1, { result: 'good', mine: mine(1, { state: 'learning' }) }), item(2, { kind: 'extra' })]);
+    vi.mocked(requestMore).mockResolvedValue({ ...more, added: 1 });
+    vi.mocked(getBank).mockResolvedValue(bank(11, 4) as never);
+    fireEvent.click(screen.getByRole('button', { name: zh.today.moreNew }));
+    await gradeGood('w2');
+    await vi.waitFor(() => expect(line()?.textContent).toBe(`${zh.load.counts(11, 4)} · ${zh.load.moreCost(10, 30, 70)}`));
+    expect(getBank).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(requestMore).mock.calls).toEqual([[{ source: 'new' }]]); // no count sent
+  });
+
+  it('offers no group once a "more new words" request added nothing, until a later one adds a word; "more screen words" does not count', async () => {
+    const done = item(1, { result: 'good', mine: mine(1, { state: 'learning' }) });
+    const offer = `${zh.load.counts(2, 3)} · ${zh.load.moreCost(2, 6, 14)}`;
+    vi.mocked(getToday).mockResolvedValue(today([item(1)]));
+    vi.mocked(completeToday).mockResolvedValue(summaryOf(true) as never);
+    vi.mocked(getBank).mockResolvedValue(bank(2, 3) as never); // two waiting words that no group takes
+    renderStudy();
+    await gradeGood('w1');
+    await vi.waitFor(() => expect(line()?.textContent).toBe(offer));
+
+    vi.mocked(requestMore).mockResolvedValue({ ...today([done]), added: 0 });
+    fireEvent.click(screen.getByRole('button', { name: zh.today.moreScreen }));
+    await vi.waitFor(() => expect(completeToday).toHaveBeenCalledTimes(2)); // nothing came: the day is complete again, the card returns
+    await vi.waitFor(() => expect(line()?.textContent).toBe(offer)); // no screen word left says nothing about the waiting words
+
+    fireEvent.click(screen.getByRole('button', { name: zh.today.moreNew }));
+    await vi.waitFor(() => expect(line()?.textContent).toBe(`${zh.load.counts(2, 3)} · ${zh.load.nothingToAdd}`));
+    expect(screen.getAllByText(zh.today.nothingMore)).toHaveLength(2); // the toast as before
+    expect(screen.getByRole('button', { name: zh.today.moreNew }).hasAttribute('disabled')).toBe(false); // display only
+
+    vi.mocked(requestMore).mockResolvedValue({ ...today([done, item(2, { kind: 'extra' })]), added: 1 });
+    fireEvent.click(screen.getByRole('button', { name: zh.today.moreNew }));
+    await gradeGood('w2');
+    await vi.waitFor(() => expect(line()?.textContent).toBe(offer));
+  });
+
+  it('offers a group again once more words wait than at the request that added nothing; screened words that do not wait change nothing', async () => {
+    const done = item(1, { result: 'good', mine: mine(1, { state: 'learning' }) });
+    const none = `${zh.load.counts(1, 3)} · ${zh.load.nothingToAdd}`;
+    /** One more group of two screen words, each answered by `key`; resolves when the card that follows has read the bank. */
+    const screenTwo = async (shown: StudyItem[], ids: [number, number], key: '1' | '2', reads: number) => {
+      vi.mocked(requestMore).mockResolvedValue({ ...today([...shown, ...ids.map((id) => item(id, { kind: 'screen', mine: null }))]), added: 2 });
+      fireEvent.click(screen.getByRole('button', { name: zh.today.moreScreen }));
+      for (const id of ids) {
+        await vi.waitFor(() => screen.getByRole('group', { name: `w${id}` }));
+        fireEvent.keyDown(window, { key });
+        await flush();
+      }
+      await vi.waitFor(() => expect(getBank).toHaveBeenCalledTimes(reads));
+      await flush();
+    };
+    vi.mocked(getToday).mockResolvedValue(today([item(1)]));
+    vi.mocked(completeToday).mockResolvedValue(summaryOf(true) as never);
+    vi.mocked(getBank).mockResolvedValue(bank(1, 3) as never); // one waiting word that no group takes
+    renderStudy();
+    await gradeGood('w1');
+    await vi.waitFor(() => expect(line()?.textContent).toBe(`${zh.load.counts(1, 3)} · ${zh.load.moreCost(1, 3, 7)}`));
+    vi.mocked(requestMore).mockResolvedValue({ ...today([done]), added: 0 });
+    fireEvent.click(screen.getByRole('button', { name: zh.today.moreNew }));
+    await vi.waitFor(() => expect(line()?.textContent).toBe(none));
+
+    // two screened words marked known: a group was added, but no more words wait than before
+    vi.mocked(gradeItem).mockImplementation(async (id: number) => graded(id, 'known', { mine: mine(id, { state: 'known' }) }));
+    await screenTwo([done], [2, 3], '1', 3);
+    expect(line()?.textContent).toBe(none);
+
+    // two more marked unfamiliar on a day without room for new words: no study row, they wait in the bank, and a group takes them
+    const known = [2, 3].map((id) => item(id, { kind: 'screen', result: 'known', mine: mine(id, { state: 'known' }) }));
+    vi.mocked(gradeItem).mockImplementation(async (id: number) => graded(id, 'unfamiliar', { mine: mine(id) }));
+    vi.mocked(getBank).mockResolvedValue(bank(3, 3) as never);
+    await screenTwo([done, ...known], [4, 5], '2', 4);
+    expect(line()?.textContent).toBe(`${zh.load.counts(3, 3)} · ${zh.load.moreCost(3, 9, 21)}`);
+  });
+
+  it('remembers nothing of a request that added nothing while the load was unknown: the line of the next card offers its group', async () => {
+    vi.mocked(getToday).mockResolvedValue(today([item(1)]));
+    vi.mocked(completeToday).mockResolvedValue(summaryOf(true) as never);
+    vi.mocked(getBank).mockRejectedValueOnce(new ApiError('internal_error', 503, '')).mockResolvedValue(bank(2, 3) as never);
+    renderStudy();
+    await gradeGood('w1');
+    await vi.waitFor(() => screen.getByRole('button', { name: zh.today.moreNew })); // the card without the line: the read failed
+    expect(line()?.className).not.toBe('summary__meta muted');
+
+    vi.mocked(requestMore).mockResolvedValue({ ...today([item(1, { result: 'good', mine: mine(1, { state: 'learning' }) })]), added: 0 });
+    fireEvent.click(screen.getByRole('button', { name: zh.today.moreNew }));
+    // no count was known at that answer, so nothing says these two cannot be added: the offer stands, and a tap corrects it
+    await vi.waitFor(() => expect(line()?.textContent).toBe(`${zh.load.counts(2, 3)} · ${zh.load.moreCost(2, 6, 14)}`));
+  });
+});
+
+describe('StudyPage: the session-end card waits for its load line (FRONTEND §5.1.7)', () => {
+  const summaryOf = (canMore: boolean) => ({ summary: { local_date: '2026-10-28', review: 0, new: 1, extra: 0, screen: 0, again: 0, hard: 0, good: 1, mastered: 0, known: 0, unfamiliar: 0, study_minutes: 1, streak_days: 1, goal_met: true, next_push_at: null, can_request_more: canMore } });
+  const bank = (pending: number, due: number) => ({ items: [], total: pending + due, page: 1, page_size: 1, counts: { new: pending, learning: due, mastered: 0, known: 0, removed: 0, attention: 0, due_today: due } });
+  /** A bank read the test answers by hand. */
+  const heldRead = () => {
+    let resolve!: (value: unknown) => void;
+    let reject!: (reason: unknown) => void;
+    const promise = new Promise((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    vi.mocked(getBank).mockReturnValueOnce(promise as never);
+    return { resolve, reject };
+  };
+  /** Grades the only open card `good` with a final answer and waits until the day was completed. */
+  const finish = async (name: string, completions: number) => {
+    await vi.waitFor(() => screen.getByRole('group', { name }));
+    fireEvent.click(button(zh.study.reveal));
+    fireEvent.keyDown(window, { key: '3' });
+    await flush();
+    await vi.waitFor(() => expect(completeToday).toHaveBeenCalledTimes(completions));
+    await flush();
+  };
+  const title = () => screen.queryByText(zh.study.summary.title);
+  const moreNew = () => screen.queryByRole('button', { name: zh.today.moreNew });
+  const line = () => document.querySelector('.summary__actions')?.previousElementSibling;
+  const placeholder = () => document.querySelector('.study-page__waiting[aria-busy="true"]');
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+    vi.setSystemTime(new Date(T0));
+    window.localStorage.clear();
+    vi.mocked(getBank).mockReset();
+    vi.mocked(completeToday).mockReset();
+    vi.mocked(gradeItem).mockImplementation(async (id: number) => graded(id, 'good', { mine: mine(id, { state: 'learning' }) }));
+    vi.mocked(getToday).mockResolvedValue(today([item(1)]));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    window.localStorage.clear();
+  });
+
+  it('neither the card nor a button is drawn before the read has answered; then the card comes with its line, and the exit works throughout', async () => {
+    vi.mocked(completeToday).mockResolvedValue(summaryOf(true) as never);
+    const read = heldRead();
+    renderStudy();
+    await finish('w1', 1);
+    expect(getBank).toHaveBeenCalledTimes(1);
+    expect(title()).toBeNull();
+    expect(moreNew()).toBeNull();
+    expect(document.querySelector('.summary__actions')).toBeNull();
+    expect(placeholder()).not.toBeNull(); // what the page shows while it completes the day
+    const exit = screen.getByRole('link', { name: zh.common.backToToday }); // one link: the head's, the card has its own
+    expect(exit.closest('.study-page__head')).not.toBeNull();
+
+    await act(async () => read.resolve(bank(5, 12)));
+    expect(placeholder()).toBeNull();
+    expect(title()).not.toBeNull();
+    expect(moreNew()).not.toBeNull();
+    expect(line()?.className).toBe('summary__meta muted');
+    expect(line()?.textContent).toBe(`${zh.load.counts(5, 12)} · ${zh.load.moreCost(5, 15, 35)}`);
+  });
+
+  it('a failing read gives the card without the line', async () => {
+    vi.mocked(completeToday).mockResolvedValue(summaryOf(true) as never);
+    const read = heldRead();
+    renderStudy();
+    await finish('w1', 1);
+    expect(title()).toBeNull();
+
+    await act(async () => read.reject(new ApiError('internal_error', 503, '')));
+    expect(title()).not.toBeNull();
+    expect(moreNew()).not.toBeNull();
+    expect(line()?.className).not.toBe('summary__meta muted');
+  });
+
+  it('a read that never answers holds the card back for LOAD_SETTLE_MS at most; its late answer adds the line', async () => {
+    vi.mocked(completeToday).mockResolvedValue(summaryOf(true) as never);
+    const read = heldRead();
+    renderStudy();
+    await finish('w1', 1);
+    await advance(LOAD_SETTLE_MS / 2);
+    expect(title()).toBeNull();
+
+    await advance(LOAD_SETTLE_MS / 2);
+    expect(title()).not.toBeNull();
+    expect(moreNew()).not.toBeNull();
+    expect(line()?.className).not.toBe('summary__meta muted');
+
+    await act(async () => read.resolve(bank(0, 902)));
+    expect(line()?.textContent).toBe(`${zh.load.counts(0, 902)} · ${zh.load.nothingToAdd}`);
+  });
+
+  it('a card without the "more" buttons does not wait: it is drawn when the day is completed, and no read is made', async () => {
+    vi.mocked(completeToday).mockResolvedValue(summaryOf(false) as never);
+    renderStudy();
+    await finish('w1', 1);
+    expect(title()).not.toBeNull();
+    expect(placeholder()).toBeNull();
+    expect(moreNew()).toBeNull();
+    expect(getBank).not.toHaveBeenCalled();
+  });
+
+  it('only the first appearance waits: the next card is drawn at once with the numbers it had, then with the new ones', async () => {
+    vi.mocked(completeToday).mockResolvedValue(summaryOf(true) as never);
+    vi.mocked(getBank).mockResolvedValueOnce(bank(12, 3) as never);
+    renderStudy();
+    await finish('w1', 1);
+    expect(line()?.textContent).toBe(`${zh.load.counts(12, 3)} · ${zh.load.moreCost(10, 30, 70)}`);
+
+    const read = heldRead();
+    vi.mocked(requestMore).mockResolvedValue({ ...today([item(1, { result: 'good', mine: mine(1, { state: 'learning' }) }), item(2, { kind: 'extra' })]), added: 1 });
+    fireEvent.click(screen.getByRole('button', { name: zh.today.moreNew }));
+    await finish('w2', 2);
+    expect(getBank).toHaveBeenCalledTimes(2); // read again, still unanswered
+    expect(title()).not.toBeNull();
+    expect(line()?.textContent).toBe(`${zh.load.counts(12, 3)} · ${zh.load.moreCost(10, 30, 70)}`);
+
+    await act(async () => read.resolve(bank(11, 4)));
+    expect(line()?.textContent).toBe(`${zh.load.counts(11, 4)} · ${zh.load.moreCost(10, 30, 70)}`);
   });
 });
 

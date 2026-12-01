@@ -215,7 +215,7 @@ export function RequireAuth() {
   return <Outlet />;
 }
 
-/** `onboarding_state === 'done'` only (applied to `/`, `/today`, `/study`, `/listen`, `/bank/study`, `/history`, `/history/:batchId`). */
+/** `onboarding_state === 'done'` only (applied to `/`, `/today`, `/study`, `/listen`, `/bank/study`, `/bank/quiz`, `/history`, `/history/:batchId`). */
 export function RequireOnboarded() {
   const { user } = useAuth();
   const location = useLocation();
