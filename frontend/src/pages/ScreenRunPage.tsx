@@ -11,7 +11,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { errorMessage } from '@/api/client';
 import { getScreenNext, markWord, postScreenVerdict } from '@/api/endpoints';
-import type { ScreenVerdict, ScreenWord, WordBrief } from '@/api/types';
+import type { ScreenVerdict, ScreenWord } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { ScreenCard } from '@/components/study/ScreenCard';
 import { Button } from '@/components/ui/Button';
@@ -22,7 +22,7 @@ import { useBankLoad } from '@/hooks/useBankLoad';
 import { useKeyboard } from '@/hooks/useKeyboard';
 import { writePref } from '@/hooks/useLocalPref';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { speak } from '@/hooks/useSpeech';
+import { useScreenPlayback } from '@/hooks/useScreenPlayback';
 import { useTapLock } from '@/hooks/useTapLock';
 import { UNDO_LIST_MS, useToast } from '@/hooks/useToast';
 import { zh } from '@/i18n/zh';
@@ -83,12 +83,13 @@ export default function ScreenRunPage() {
   }, [stage, fetchMore]);
 
   const current = deck[0] ?? null;
+  const { replay, ...playback } = useScreenPlayback(current, settings);
   useEffect(() => {
     setPeeked(false);
   }, [current?.word.id]);
 
-  const putBack = useCallback((word: WordBrief, countsAsScreened: boolean) => {
-    setDeck((d) => [{ word, phonetic: word.phonetic }, ...d]);
+  const putBack = useCallback((card: ScreenWord, countsAsScreened: boolean) => {
+    setDeck((d) => [card, ...d]);
     if (countsAsScreened) {
       setRemaining((r) => (r === null ? r : r + 1));
       setScreened((n) => Math.max(0, n - 1));
@@ -96,7 +97,8 @@ export default function ScreenRunPage() {
   }, []);
 
   const verdict = useCallback(
-    async (word: WordBrief, v: ScreenVerdict) => {
+    async (card: ScreenWord, v: ScreenVerdict) => {
+      const { word } = card;
       const stored = v !== 'skip';
       setDeck((d) => (d[0]?.word.id === word.id ? d.slice(1) : d));
       tapLock.arm();
@@ -113,7 +115,7 @@ export default function ScreenRunPage() {
         const undo = async () => {
           try {
             await markWord(word.id, { action: 'restore', context: 'screen_page' });
-            putBack(word, true);
+            putBack(card, true);
             if (waiting) setAdded((n) => Math.max(0, n - 1));
             toast.success(zh.common.undone);
           } catch (e) {
@@ -136,25 +138,25 @@ export default function ScreenRunPage() {
         }, UNDO_LIST_MS);
       } catch (e) {
         toast.error(errorMessage(e));
-        putBack(word, stored);
+        putBack(card, stored);
       }
     },
     [putBack, tapLock, toast],
   );
 
   /** ScreenCard button / swipe verdicts: dropped for a moment after the deck advanced (double tap). */
-  const tapVerdict = (word: WordBrief, v: ScreenVerdict) => {
-    if (tapLock.locked()) return;
-    void verdict(word, v);
+  const tapVerdict = (v: ScreenVerdict) => {
+    if (!current || tapLock.locked()) return;
+    void verdict(current, v);
   };
 
   useKeyboard(
     {
-      '1': () => current && void verdict(current.word, 'known'),
-      '2': () => current && void verdict(current.word, 'unfamiliar'),
-      s: () => current && void verdict(current.word, 'skip'),
+      '1': () => current && void verdict(current, 'known'),
+      '2': () => current && void verdict(current, 'unfamiliar'),
+      s: () => current && void verdict(current, 'skip'),
       Space: () => current && setPeeked(true),
-      p: () => current && speak(current.word.display, settings?.accent ?? 'en-US'),
+      p: replay,
       u: () => {
         const undo = lastUndo.current;
         lastUndo.current = null;
@@ -179,7 +181,7 @@ export default function ScreenRunPage() {
       </header>
 
       {current ? (
-        <ScreenCard key={current.word.id} word={current.word} onVerdict={(v) => tapVerdict(current.word, v)} peeked={peeked} onPeek={() => setPeeked(true)} accent={settings?.accent} />
+        <ScreenCard key={current.word.id} word={current.word} onVerdict={tapVerdict} peeked={peeked} onPeek={() => setPeeked(true)} {...playback} />
       ) : fetching ? (
         <div className="screen-run__loading" aria-busy="true">
           <Skeleton height={200} />

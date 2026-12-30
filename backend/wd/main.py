@@ -61,6 +61,7 @@ from .routers import (
     admin_reports,
     admin_users,
     audio as audio_router,
+    listen_export,
     auth,
     auth_codes,
     auth_fake,
@@ -111,6 +112,7 @@ ROUTERS = (
     history,
     media,
     audio_router,
+    listen_export,
     admin_users,
     admin_ops,
     admin_reports,
@@ -540,6 +542,8 @@ def startup(app: FastAPI) -> None:
         registry.load_handlers()
         if cfg.audio_provider_effective == "cache":
             log.info("pronunciation clips: provider cache — a read-only mirror of say clips (%s)", cfg.audio_cache_voices, extra={"event": "audio_provider"})
+        elif cfg.audio_provider_effective == "polly":
+            log.info("pronunciation clips: read-only Polly (%s)", cfg.polly_engine, extra={"event": "audio_provider"})
         else:
             log.info("pronunciation clips: provider %s (WD_AUDIO_PROVIDER=%s, cache cap %d MB)", cfg.audio_provider_effective, cfg.audio_provider, cfg.audio_cache_mb, extra={"event": "audio_provider"})
         app.state.audio_warm_up = audio.warm_up_async(cfg)  # `say -v ?` and the voice probes (1–3 s) on a daemon thread: before the first tap, never on its request
@@ -622,6 +626,7 @@ def create_app(settings: Settings | None = None, *, clock: Clock | None = None, 
         lifespan=lifespan,
     )
     app.state.settings = cfg
+    app.state.listen_exports = listen_export.Exports()
     app.state.clock = clock or SystemClock()
     app.state.boot_id = uuid.uuid4().hex
     app.state.threads = []

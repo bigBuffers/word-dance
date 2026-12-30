@@ -11,7 +11,7 @@
 // step 0 carries a note under the declarations: a guardian account cannot manage children until SMS is on and a phone is bound.
 // Slice 2-A: a third-party-only account (`isThirdPartyOnly` — WeChat / QQ / Apple is its only way in) must set a password at step 0
 // too (the server rule of endpoint 89, `THIRD_PARTY_PASSWORD_ZH`): label `welcome.requiredPassword`, hint `welcome.thirdPartyPassword`.
-// Keys 1 / 2 / S / Space go through the
+// Keys 1 / 2 / S / Space / P go through the
 // shared `useKeyboard` (drops auto-repeat, modifiers, form controls, open dialogs — FRONTEND §5.4) and the
 // verdict buttons through `useTapLock`, so one held key or one double tap judges exactly one card.
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
@@ -29,6 +29,7 @@ import { STAGE_ORDER } from '@/components/word/StageChips';
 import { WordHeader } from '@/components/word/WordHeader';
 import { useKeyboard } from '@/hooks/useKeyboard';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { useScreenPlayback } from '@/hooks/useScreenPlayback';
 import { useTapLock } from '@/hooks/useTapLock';
 import { UNDO_LIST_MS, useToast } from '@/hooks/useToast';
 import { zh } from '@/i18n/zh';
@@ -311,6 +312,7 @@ export default function WelcomePage() {
   }, [step, loadCards]);
 
   const card = cards[0];
+  const { replay, ...playback } = useScreenPlayback(step === 2 ? card : undefined, settings);
 
   const undo = useCallback(
     async (undone: ScreenWord) => {
@@ -369,7 +371,7 @@ export default function WelcomePage() {
     }
   }, [finishing, user, applySession, navigate, toast]);
 
-  // keyboard: 1 known · 2 unfamiliar · S skip · Space peek (FRONTEND §5.4) — the hook reads the latest
+  // keyboard: 1 known · 2 unfamiliar · S skip · Space peek · P replay (FRONTEND §5.4) — the hook reads the latest
   // handlers through a ref and ignores `event.repeat`, so a held key cannot run through the deck
   useKeyboard(
     {
@@ -377,6 +379,7 @@ export default function WelcomePage() {
       '2': () => void verdict('unfamiliar'),
       s: () => void verdict('skip'),
       Space: () => setPeek(true),
+      p: replay,
     },
     { enabled: step === 2 && card !== undefined },
   );
@@ -482,7 +485,7 @@ export default function WelcomePage() {
       ) : card ? (
         <>
           <div className="welcome-card" role="group" aria-live="polite">
-            <WordHeader word={card.word} size="lg" as="h2" />
+            <WordHeader key={card.word.id} word={card.word} size="lg" as="h2" {...playback} autoplay="form" semanticEnabled={false} />
             <div className="welcome-card__peek">
               {peek ? (
                 <strong>{card.word.translation_short}</strong>

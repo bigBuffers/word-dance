@@ -87,7 +87,10 @@ export function clipUrl(text: string, accent: SpeechLang): string {
  * switches the server route off for the session, and a Chinese clip answered `failed` / `invalid` switches Chinese off (`zhOff`).
  */
 export async function diagnose(text: string, accent: SpeechLang): Promise<ServerAudioReason> {
+  const mine = generation;
   const reason = await explainClip(text, accent);
+  if (mine !== generation) return 'interrupted';
+  if (reason === 'off') enabled = false;
   if (accent === 'zh-CN' && (reason === 'failed' || reason === 'invalid')) zhOff = true; // no Chinese voice after all, or a server that knows no zh-CN
   return reason;
 }
@@ -104,10 +107,7 @@ async function explainClip(text: string, accent: SpeechLang): Promise<ServerAudi
   const err = await toApiError(res, path);
   if (err.code === 'audio_unavailable') {
     const reason = err.details?.['reason'];
-    if (reason === 'off') {
-      enabled = false;
-      return 'off';
-    }
+    if (reason === 'off') return 'off';
     if (reason === 'missing') return 'missing';
     return reason === 'busy' ? 'busy' : 'failed';
   }
@@ -221,7 +221,7 @@ export function stopServerAudio(): void {
   settle?.();
 }
 
-/** Test hook: forgets the shared element and the flags. */
+/** Stop playback and forget the former account's voice and error state. */
 export function resetServerAudio(): void {
   cacheKey = '';
   stopServerAudio();

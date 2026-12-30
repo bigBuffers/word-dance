@@ -66,7 +66,7 @@ def screen_next(conn: sqlite3.Connection, user_id: int, stage: str, count: int) 
     for r in rows:
         d = {k: r[k] for k in r.keys()}
         d["my_state"] = None
-        items.append({"word": words.word_brief(conn, d, user_id), "phonetic": d.get("phonetic") or None})
+        items.append({"word": words.word_brief(conn, d, user_id), "phonetic": d.get("phonetic") or None, "dance": dance.spec_for_word(conn, d)})
     return items, remaining
 
 

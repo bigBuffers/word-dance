@@ -129,6 +129,25 @@
   font-size: var(--text-sm);
 }
 
+#personal-voice {
+  scroll-margin-top: var(--space-4);
+}
+
+#personal-voice .auth__consent {
+  min-height: var(--tap);
+  align-items: center;
+  margin-bottom: var(--space-2);
+  color: inherit;
+}
+
+.settings__voice-name {
+  overflow-wrap: anywhere;
+}
+
+.settings__voice-name + .btn {
+  flex: none;
+}
+
 .settings__stages {
   display: flex;
   flex-wrap: wrap;

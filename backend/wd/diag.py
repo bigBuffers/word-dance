@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import socket
 import sqlite3
 import sys
@@ -278,6 +279,12 @@ def audio_lines(cfg: Settings) -> tuple[list[str], bool]:
     if provider == "say":
         voice = f"WD_AUDIO_SAY_VOICE_ZH={cfg.audio_say_voice_zh}" if cfg.audio_say_voice_zh else "the best installed zh_CN voice (WD_AUDIO_SAY_VOICE_ZH unset)"
         lines.append(f"audio zh-CN: say, {voice} — `wd audio-voices` shows whether it speaks; none = 磨耳朵 reads the English only")
+    elif provider == "polly":
+        root = cfg.data_dir / "polly" / cfg.polly_engine
+        ready = [lang for lang in ("en-US", "en-GB", "zh-CN") if next((root / lang).glob("*/*.mp3"), None)]
+        ffmpeg = shutil.which("ffmpeg")
+        lines.append(f"polly: {cfg.polly_engine} read-only, languages: {', '.join(ready) or 'none'}, ffmpeg: {ffmpeg or 'missing'}")
+        return lines, bool(ffmpeg and "zh-CN" in ready and len(ready) > 1)
     elif provider != "off":
         lines.append(f"audio zh-CN: none — {provider} has no Chinese clips yet (only say speaks Chinese; 磨耳朵 uses the device's own Chinese voice)")
     if provider != "bailian":

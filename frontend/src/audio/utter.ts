@@ -194,6 +194,13 @@ export async function utter(text: string, lang: SpeechLang, rate: number): Promi
   return outcome === 'unspoken' ? unread : outcome;
 }
 
+/** A sound check must play the actual recording, even when the rest of the app uses device voices. */
+export async function utterSample(text: string, lang: SpeechLang, rate: number): Promise<UtterOutcome> {
+  silence();
+  const outcome = await serverUtter(text, lang, rate, generation);
+  return outcome ?? 'offline';
+}
+
 /** Silences whatever `utter()` is reading; its promise resolves `ended`. */
 export function stopUtter(): void {
   silence();

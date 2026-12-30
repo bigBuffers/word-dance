@@ -1,0 +1,70 @@
+"""A bilingual dictionary built strictly from the release seed, independent of learner content."""
+from __future__ import annotations
+
+from functools import lru_cache
+import hashlib
+import json
+from pathlib import Path
+import sqlite3
+
+from .config import Settings
+
+
+@lru_cache(maxsize=2)
+def catalogue(seed_path: Path) -> dict[str, dict]:
+    """Pure dictionary DTOs. Return fresh copies at the API boundary to attach site-local word IDs."""
+    from . import seed
+    from .services.listen import listen_word
+
+    words = {}
+    for record in seed.iter_records(seed_path):
+        row = seed.seed_row(record, now="")
+        if not row:
+            continue
+        item = listen_word(dict(row, id=0), None)
+        if row["lemma"] in words or not item["spoken_en"] or not item["gloss_zh"]:
+            raise ValueError("词库有重复词头或缺失的中英文读音文本。")
+        words[row["lemma"]] = item
+    if not words:
+        raise ValueError("基础词库为空。")
+    return words
+
+
+@lru_cache(maxsize=2)
+def segments(seed_path: Path) -> tuple[tuple[str, str], ...]:
+    return tuple(dict.fromkeys(
+        (lang, word[field]) for word in catalogue(seed_path).values()
+        for lang, field in (("en-US", "spoken_en"), ("zh-CN", "gloss_zh"))
+    ))
+
+
+@lru_cache(maxsize=2)
+def fingerprint(seed_path: Path) -> str:
+    data = json.dumps(sorted(segments(seed_path)), ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(data.encode()).hexdigest()
+
+
+def complete(cfg: Settings) -> bool:
+    from .personal_audio import directory
+
+    if cfg.audio_provider_effective != "polly":
+        return False
+    root = directory(cfg) or cfg.data_dir / "polly" / cfg.polly_engine
+    proof = root / "library.sha256"
+    try:
+        return (not proof.is_symlink() and proof.is_file() and proof.stat().st_size == 64
+                and proof.read_text(encoding="ascii") == fingerprint(cfg.seed_path))
+    except (OSError, ValueError):
+        return False
+
+
+def playlist(conn: sqlite3.Connection, cfg: Settings) -> list[dict]:
+    """The seed list follows the site's learning order. Never add records to the learner's bank."""
+    if not complete(cfg):
+        return []
+    words = catalogue(cfg.seed_path)
+    rows = conn.execute(
+        "SELECT id, lemma FROM words WHERE merged_into_word_id IS NULL "
+        "ORDER BY stage_min IS NULL, stage_min, learn_rank IS NULL, learn_rank, lemma"
+    )
+    return [dict(words[lemma], word_id=uid) for uid, lemma in rows if lemma in words]

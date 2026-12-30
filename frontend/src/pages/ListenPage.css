@@ -52,6 +52,7 @@
   flex: none;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
   gap: var(--space-1) var(--space-3);
   margin: 0 0 var(--space-3);
@@ -67,6 +68,15 @@
   font-weight: 600;
 }
 
+.listen__preview button {
+  border: 0;
+  background: transparent;
+  color: var(--brand-ink);
+  font-weight: 600;
+  min-height: var(--tap);
+  padding: 0 var(--space-1);
+}
+
 .listen__groups {
   flex: none;
   display: flex;
@@ -78,12 +88,14 @@
 
 .listen__groups select {
   width: auto;
+  min-width: 0;
   min-height: 38px;
   padding-block: 6px;
   font-variant-numeric: tabular-nums;
 }
 
 .listen__count {
+  flex: none;
   color: var(--muted);
   font-size: var(--text-sm);
 }
@@ -123,6 +135,74 @@
 
 .listen__switches .switch {
   flex: 1 1 0;
+}
+
+.listen-download {
+  align-self: center;
+}
+
+.listen-export {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.listen-export p {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.listen-export__summary {
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--ink-soft);
+}
+
+.listen-export__summary p {
+  margin-top: var(--space-1);
+  color: var(--muted);
+}
+
+.listen-export__row,
+.listen-export strong {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.listen-export__row {
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+
+.listen-export strong {
+  color: var(--brand-ink);
+  font-size: var(--text-lg);
+}
+
+.listen-export input {
+  width: 6rem;
+  text-align: center;
+}
+
+.listen-export .segmented__opt {
+  padding-inline: var(--space-1);
+}
+
+@media (max-width: 360px) {
+  .listen-export .segmented__opt {
+    font-size: var(--text-sm);
+  }
+}
+
+.listen-export progress {
+  width: 100%;
+  accent-color: var(--brand);
+}
+
+.listen-export a:hover {
+  text-decoration: none;
 }
 
 .listen__picks {
@@ -398,6 +478,16 @@
 }
 
 @media (max-width: 479.98px) {
+  .listen__sources.tabs--fill .tab {
+    padding-inline: var(--space-1);
+    font-size: var(--text-sm);
+  }
+
+  .listen__groups select {
+    padding-inline: var(--space-2);
+    font-size: var(--text-sm);
+  }
+
   .listen__actions .btn {
     flex: 1 1 100%;
   }

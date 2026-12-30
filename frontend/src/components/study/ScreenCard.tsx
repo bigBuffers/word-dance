@@ -1,7 +1,7 @@
 // ScreenCard — rapid known / unfamiliar / skip triage card (FRONTEND §4, §5.4): headword + phonetic + 🔊,
 // swipe right = known, swipe left = unfamiliar on touch, reveal peek keeps the buttons.
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import type { ScreenVerdict, WordBrief } from '@/api/types';
+import type { DanceSpec, ScreenVerdict, WordBrief } from '@/api/types';
 import { Button } from '@/components/ui/Button';
 import { cx } from '@/components/ui/cx';
 import { WordHeader } from '@/components/word/WordHeader';
@@ -22,12 +22,14 @@ export interface ScreenCardProps {
   /** Disables the buttons while a verdict is being posted. */
   busy?: boolean;
   accent?: Accent;
+  dance?: DanceSpec;
+  playToken?: number;
   /** screen card inside a study session: shows the kind badge. */
   inSession?: boolean;
   className?: string;
 }
 
-export function ScreenCard({ word, onVerdict, onPeek, peeked, busy = false, accent, inSession = false, className }: ScreenCardProps) {
+export function ScreenCard({ word, onVerdict, onPeek, peeked, busy = false, accent, dance, playToken, inSession = false, className }: ScreenCardProps) {
   const [localPeek, setLocalPeek] = useState(false);
   const [dx, setDx] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -90,7 +92,7 @@ export function ScreenCard({ word, onVerdict, onPeek, peeked, busy = false, acce
         <span className="screen-card__swipe screen-card__swipe--left" aria-hidden="true">
           {zh.study.unfamiliar}
         </span>
-        <WordHeader word={word} size="lg" as="h2" kind={inSession ? 'screen' : undefined} accent={accent} showStages={false} className="screen-card__word" />
+        <WordHeader word={word} size="lg" as="h2" kind={inSession ? 'screen' : undefined} accent={accent} showStages={false} className="screen-card__word" dance={dance} playToken={playToken} autoplay="form" semanticEnabled={false} />
         {isPeeked ? (
           <p className="screen-card__peek" lang="zh-CN">
             {word.translation_short}

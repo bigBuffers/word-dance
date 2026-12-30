@@ -7,8 +7,9 @@ through python-dotenv for manual runs; monkeypatched env in tests).
 Validation rules:
 * paths are resolved to absolute ``Path`` objects (directories are *not* created here —
   see :func:`ensure_dirs`);
-* ``WD_AUDIO_PROVIDER`` is ``auto`` / ``say`` / ``youdao`` / ``bailian`` / ``cache`` / ``off`` (wd/audio.py; ``auto`` becomes ``say`` on a
+* ``WD_AUDIO_PROVIDER`` is ``auto`` / ``say`` / ``youdao`` / ``bailian`` / ``cache`` / ``polly`` / ``off`` (wd/audio.py; ``auto`` becomes ``say`` on a
   host with ``/usr/bin/say`` and ``off`` elsewhere — ``Settings.audio_provider_effective``; ``bailian`` is never chosen by ``auto``);
+  ``polly`` serves pre-generated recordings in data_dir/polly using ``WD_POLLY_ENGINE`` (neural or standard).
   ``cache`` serves the ``say`` clips another host synthesised and needs ``WD_AUDIO_CACHE_VOICES`` naming both accents' voices
   (``en-US=Ava (Premium);en-GB=Serena (Premium)``); ``WD_AUDIO_CACHE_MB`` bounds the clip cache; ``WD_AUDIO_SAY_VOICE`` names the
   ``say`` voice of the two English accents and ``WD_AUDIO_SAY_VOICE_ZH`` the one of the Chinese clips (``accent=zh-CN``, 磨耳朵 — API.md
@@ -78,6 +79,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from . import clock as _clock
+from . import polly
 
 log = logging.getLogger("wd.config")
 
@@ -112,7 +114,7 @@ FALLBACK_JSON_MODES = ("auto", "json_object", "json_schema")
 FALLBACK_THINKING_MODES = ("off", "on", "default")
 FALLBACK_TASK_KINDS = ("content", "lookup", "consolidate")  # `svg`, `dance` and `probe` are never routed by WD_AI_FALLBACK_KINDS
 FALLBACK_PRICE_KEYS = frozenset({"input", "output", "cache_read"})  # WD_AI_FALLBACK_PRICE_JSON names (CNY per million tokens)
-AUDIO_PROVIDERS = ("auto", "say", "youdao", "bailian", "cache", "off")  # WD_AUDIO_PROVIDER (wd/audio.py): auto = say when SAY_BIN exists, else off (never bailian); cache = another host's say clips, read-only
+AUDIO_PROVIDERS = ("auto", "say", "youdao", "bailian", "cache", "polly", "off")
 AUDIO_ACCENTS = ("en-US", "en-GB")  # mirrors wd.audio.ACCENTS (which imports this module)
 SAY_BIN = "/usr/bin/say"  # macOS text-to-speech; its presence decides the `auto` audio provider
 # 阿里云百炼 cloud TTS (wd/audio.py `bailian`, slice server-audio-2): keys and models are per region; the TTS host is the 业务空间's own
@@ -280,7 +282,8 @@ class Settings:
     pixabay_key: str = ""
     pexels_key: str = ""
     # --- pronunciation audio (wd/audio.py, API.md 76) ----------------------------------
-    audio_provider: str = "auto"  # auto | say | youdao | bailian | cache | off — server-side clips for clients without an English voice
+    audio_provider: str = "auto"
+    polly_engine: str = "neural"  # read-only recordings under data_dir/polly, independent of audio cache eviction
     audio_say_voice: str = ""  # macOS `say -v` voice for both accents; empty = the best installed one of audio.PREFERRED_VOICES
     audio_say_voice_zh: str = ""  # macOS `say -v` voice for the Chinese clips (accent zh-CN, 磨耳朵); empty = the best installed zh_CN voice (audio.choose_zh_voice)
     audio_cache_voices: str = ""  # provider cache: "en-US=Ava (Premium);en-GB=Serena (Premium)" — the voices the mirrored say clips were made with
@@ -919,6 +922,7 @@ class Settings:
             pixabay_key=pixabay_key,
             pexels_key=pexels_key,
             audio_provider=audio_provider,
+            polly_engine=choice("WD_POLLY_ENGINE", "neural", polly.ENGINES),
             audio_say_voice=text("WD_AUDIO_SAY_VOICE", ""),
             audio_say_voice_zh=text("WD_AUDIO_SAY_VOICE_ZH", ""),
             audio_cache_voices=audio_cache_voices,

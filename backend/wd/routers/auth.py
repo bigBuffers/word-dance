@@ -21,7 +21,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Request, Response
 
-from .. import __version__, audio, db, family, security
+from .. import __version__, audio, db, family, personal_audio, security
 from ..clock import to_iso
 from ..config import Settings
 from ..deps import client_ip, current_user, get_db
@@ -107,6 +107,8 @@ def server_flags(
     ``qq`` / ``apple`` next to an unconfigured provider (the tests' fakes) counts too — in production the three are equivalent."""
     users = int(conn.execute("SELECT COUNT(*) FROM users").fetchone()[0])
     ai_enabled = cfg.ai_enabled and db.kv_get(conn, "claude.enabled", "1") != "0"
+    # A trial cache only has a few pairs. Keep the rest of the app on the device voice.
+    sample_only = personal_audio.trial(cfg)
     return {
         "version": __version__,
         "registration_mode": cfg.registration_mode,
@@ -115,9 +117,9 @@ def server_flags(
         "images_enabled": cfg.images_enabled,
         "dev": cfg.dev,
         "needs_setup": users == 0,
-        "audio": cfg.audio_provider_effective != "off",  # GET /media/audio serves clips (API.md 76)
+        "audio": not sample_only and cfg.audio_provider_effective != "off",
         "audio_key": audio.voice_key(cfg),  # provider + voice fingerprint: a switched voice is a new clip URL for the browser cache
-        "audio_zh": audio.speaks_zh(cfg),  # endpoint 76 takes accent=zh-CN: `say` with a Chinese voice — optimistic until the warm-up has settled it, never blocking (磨耳朵, endpoint 123)
+        "audio_zh": not sample_only and audio.speaks_zh(cfg),
         "sms_enabled": bool(cfg.sms_configured or sms_sender is not None),  # phone verification codes can be sent (endpoints 80, 85)
         # third-party sign-in (slice 2-A): the login page's 「其他方式登录」 row and the settings 绑定 rows
         "wechat_enabled": bool(cfg.wechat_configured or cfg.auth_fake_providers or wechat is not None),  # endpoints 112–116
@@ -230,7 +232,7 @@ def me(request: Request, user: dict[str, Any] = Depends(current_user), conn: sql
         "settings": security.settings_dto(conn, int(user["id"])),
         "server": server_flags(
             conn,
-            cfg,
+            personal_audio.resolve(cfg, user),
             sms_sender=getattr(request.app.state, "sms", None),
             wechat=getattr(request.app.state, "wechat", None),
             qq=getattr(request.app.state, "qq", None),

@@ -23,7 +23,7 @@
 // without a button. The delete sheet adds `zh.settings.deleteMember` when the account's own membership is in force
 // (`member && via === 'self'`). With the flag off there is no request and no row.
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { errorMessage, errorMessageForCode, isApiError } from '@/api/client';
 import * as endpoints from '@/api/endpoints';
 import { exportAccountUrl, importPayloadFromJsonExport, oauthStartUrl, type ImportBody, type SettingsUpdate, type WebhookTestResponse } from '@/api/endpoints';
@@ -143,9 +143,9 @@ function useSectionSaver() {
   return { save, saving, saved };
 }
 
-function Section({ title, saved, children }: { title: string; saved?: boolean; children: ReactNode }) {
+function Section({ id, title, saved, children }: { id?: string; title: string; saved?: boolean; children: ReactNode }) {
   return (
-    <section className="settings__section card">
+    <section id={id} className="settings__section card">
       <h2>
         {title}
         {saved && (
@@ -534,6 +534,102 @@ function LearnSection({ settings }: { settings: Settings }) {
           onChange={(v) => void save({ accent: v })}
         />
       </div>
+    </Section>
+  );
+}
+
+// A new instance per signed-in account keeps the list, draft and pending confirmation scoped to that account.
+function PersonalVoiceSection() {
+  const copy = zh.settings.voice;
+  const toast = useToast();
+  const { hash } = useLocation();
+  const { data, setData } = useApi(endpoints.getListenAccess, []);
+  const [username, setUsername] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
+  const [revoke, setRevoke] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
+  useEffect(() => {
+    if (data?.can_manage && hash === '#personal-voice') document.getElementById('personal-voice')?.scrollIntoView?.();
+  }, [data?.can_manage, hash]);
+
+  if (data?.can_manage !== true) return null;
+  const canGrant = username.trim() !== '' && confirmed;
+  const update = async (target: string, enabled: boolean) => {
+    if (pending.current || (enabled && !canGrant)) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    setBusy(true);
+    setMessage('');
+    try {
+      const next = await endpoints.setListenAccess(
+        { username: target, enabled, rights_confirmed: enabled && confirmed }, controller.signal,
+      );
+      if (controller.signal.aborted) return;
+      setData(next);
+      setRevoke(null);
+      setUsername('');
+      setConfirmed(false);
+      if (next.can_manage) toast.success(enabled ? copy.granted : copy.revoked);
+      else toast.error(copy.denied);
+    } catch (e) {
+      if (controller.signal.aborted) return;
+      const status = isApiError(e) ? e.status : null;
+      if (status === 403) {
+        setData(null);
+        toast.error(copy.denied);
+      } else {
+        setMessage(status === 404 ? copy.missing : status === 409 ? copy.conflict : errorMessage(e));
+      }
+    } finally {
+      pending.current = null;
+      setBusy(false);
+    }
+  };
+  const close = () => {
+    setRevoke(null);
+    setMessage('');
+  };
+  return (
+    <Section id="personal-voice" title={copy.title}>
+      <p className="settings__hint">{copy.scope}</p>
+      <form onSubmit={(e) => { e.preventDefault(); void update(username.trim(), true); }}>
+        <Field label={copy.username} required error={revoke === null ? message : ''}>
+          {(control) => (
+            <input {...control} type="text" required autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+              placeholder={copy.placeholder} value={username} disabled={busy}
+              onChange={(e) => { setUsername(e.target.value); setConfirmed(false); setMessage(''); }} />
+          )}
+        </Field>
+        <p className="settings__hint">{copy.rights}</p>
+        <label className="auth__consent">
+          <input type="checkbox" required checked={confirmed} disabled={busy || !username.trim()} onChange={(e) => setConfirmed(e.target.checked)} />
+          <span>{copy.confirmed}</span>
+        </label>
+        <Button type="submit" block variant="primary" loading={busy && revoke === null} disabled={busy || !canGrant}>{copy.grant}</Button>
+      </form>
+      <h3 className="settings__subtitle">{copy.list}</h3>
+      {data.users.length === 0 && <p className="settings__hint">{copy.empty}</p>}
+      {data.users.map(({ username: name }) => (
+        <div key={name} className="settings__row">
+          <bdi className="settings__voice-name">{name}</bdi>
+          <Button size="sm" disabled={busy} aria-label={copy.revokeFor(name)} onClick={() => { setMessage(''); setRevoke(name); }}>
+            {copy.revoke}
+          </Button>
+        </div>
+      ))}
+      <Sheet open={revoke !== null} onClose={close} dismissible={!busy} title={copy.confirmTitle}
+        footer={
+          <>
+            <Button onClick={close} disabled={busy}>{zh.common.cancel}</Button>
+            <Button variant="danger" loading={busy} onClick={() => { if (revoke !== null) void update(revoke, false); }}>{copy.confirm}</Button>
+          </>
+        }>
+        <p className="settings__voice-name">{copy.confirmText(revoke ?? '')}</p>
+        {revoke !== null && message && <p className="field__error" role="alert">{message}</p>}
+      </Sheet>
     </Section>
   );
 }
@@ -1235,6 +1331,7 @@ export default function SettingsPage() {
       <h1 className="page__title">{zh.settings.title}</h1>
       <PushSection settings={settings} user={user} />
       <LearnSection settings={settings} />
+      <PersonalVoiceSection key={user.id} />
       <AccountSection user={user} />
       <AboutSection />
     </section>

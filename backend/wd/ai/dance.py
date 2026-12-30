@@ -44,6 +44,13 @@ MAX_CONTENT_WAITS = 6  # … at most this many times (an hour); then the diction
 _SENSE_SPLIT = re.compile(r"[;；\n]|\s+(?=(?:n|v|vt|vi|adj|a|adv|ad|prep|conj|pron|num|int|interj|art|aux|det|modal)\.\s)")
 # ECDICT's `pos` counts the lowercase corpus token, so the month homographs would pick the wrong line without content
 _SENSE_OVERRIDES = {"august": "n. 八月", "march": "n. 三月"}
+# Three seed entries are just cross-references. Keep the British spelling and use
+# the corresponding seed definition only while the original reference is unchanged.
+_UK_REFERENCES = {
+    ("familiarise", "vt.<主英>=familiarize"): "vt. 使熟悉, 使熟知, 使通俗化",
+    ("modernisation", "n. <主英>=modernization"): "n. 现代化",
+    ("specialisation", "n. <主英> =specialization"): "n. 专业化, 特殊化, 专门化",
+}
 # ECDICT `pos` tags ("n:18/j:2/v:80") → the line prefixes of its translation that carry that part of speech
 _POS_PREFIXES: dict[str, tuple[str, ...]] = {
     "n": ("n.",),
@@ -78,7 +85,8 @@ def dominant_pos(pos: str | None) -> str | None:
 def dictionary_sense(word: Mapping[str, Any]) -> str:
     """The dictionary's main sense: the translation line of the word's dominant part of speech (ECDICT orders its lines by part
     of speech, not by relevance — ``fly`` opens with 「n. 苍蝇」 although it is a verb 80 % of the time), else the first line."""
-    override = _SENSE_OVERRIDES.get(str(word.get("lemma") or word.get("display") or "").lower())
+    lemma = str(word.get("lemma") or word.get("display") or "").lower()
+    override = _SENSE_OVERRIDES.get(lemma) or _UK_REFERENCES.get((lemma, str(word.get("translation") or "").strip()))
     if override:
         return override
     lines = [line.strip() for line in str(word.get("translation") or "").splitlines() if line.strip()]

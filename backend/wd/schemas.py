@@ -199,7 +199,7 @@ class ServerFlags(Model):
     needs_setup: bool
     audio: bool
     audio_key: str  # fingerprint of the provider + voice behind GET /media/audio (empty without a provider): the client appends it to clip URLs
-    audio_zh: bool  # GET /media/audio also speaks Chinese (accent zh-CN): the provider is `say` and its Chinese voice is resolved — or not resolved yet, the seconds after a start (wd.audio.speaks_zh) — 磨耳朵 (endpoints 123 and 133)
+    audio_zh: bool  # GET /media/audio supports zh-CN via Polly recordings or a Chinese say voice (wd.audio.speaks_zh)
     sms_enabled: bool  # WD_SMS_PROVIDER is not off: phone verification codes can be sent (endpoints 80, 85)
     # third-party sign-in (slice 2-A): Settings.<provider>_configured or auth_fake_providers (routers/auth.server_flags)
     wechat_enabled: bool  # the WeChat mini-program bridge is configured (endpoints 112–116) — the login page shows 微信, settings offers 绑定微信
@@ -1443,6 +1443,7 @@ class ScreenNextQuery(Model):
 class ScreenWord(Model):
     word: WordBrief
     phonetic: str | None
+    dance: DanceSpec | None = None
 
 
 class ScreenNextResponse(Model):
@@ -1859,6 +1860,53 @@ class BankQuiz(Model):
 # ------------------------------------------------------------------------------------------------ 会员 (API.md 135–141; wd/membership.py)
 # the six unions in the order of API.md §9 (check_contract diffs them in order)
 ListenSource = Literal["today", "learning", "known"]  # a 磨耳朵 list: today = endpoint 123, learning / known = the sets of endpoint 133 (config.MEMBER_LISTEN_SOURCES)
+
+
+class ListenExportOptions(Model):
+    source: ListenSource | Literal["sample", "library"]
+    assigned_only: bool = Field(strict=True)
+    start: int = Field(ge=1, strict=True)
+    start_word_id: int = Field(ge=1, strict=True)
+    minutes: Literal[15, 30, 45, 60]
+    zh: bool = Field(strict=True)
+    sentence: bool = Field(strict=True)
+    loop: bool = Field(strict=True)
+
+
+class ListenExport(Model):
+    id: str
+    options: ListenExportOptions
+    state: Literal["running", "ready", "failed"]
+    count: int
+    seconds: int
+    size: int
+    missing_at: int | None
+
+
+class ListenExportStatus(Model):
+    available: bool
+    job: ListenExport | None
+
+
+class VoiceRecipient(Model):
+    username: str
+
+
+class VoiceAccess(Model):
+    can_manage: bool
+    users: list[VoiceRecipient]
+
+
+class VoiceAccessUpdate(VoiceRecipient):
+    enabled: bool = Field(strict=True)
+    rights_confirmed: bool = Field(strict=True)
+
+    @field_validator("username")
+    @classmethod
+    def _username(cls, v: str) -> str:
+        return validate_username(v)
+
+
 MemberVia = Literal["self", "guardian", "admin"]  # where a membership comes from: the account's own, its guardian's, or the admin role
 MemberBlocked = Literal["child", "minor", "undeclared", "admin"]  # why an account cannot redeem a code (membership.may_redeem)
 MemberWarning = Literal["audio_licence", "model_licence"]  # what is not in place for selling (membership.selling_warnings)

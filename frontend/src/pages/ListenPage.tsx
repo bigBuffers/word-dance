@@ -2,6 +2,7 @@
 // API.md 123, 133). `/listen` loads `GET /api/today/playlist` (review / new / extra words in batch order, one row per word) and
 // plays it hands-free through listen/player.ts; `/listen?source=learning|known` loads the whole learning / known set instead
 // (`GET /api/bank/playlist`, newest added first) — the switch under the head (`zh.listen.source`) is on every screen of the page.
+// A complete recording pack also offers the seed dictionary on demand. It shares the bank's groups but has no bookmark.
 // `follow` mode reads word → Chinese gloss → example sentence → its translation (switches `optSentence` /
 // `optZh`) and shows the word with the segment being read highlighted; `dictation` mode reads only the word (`optRepeat` 1–3
 // readings, `optGap` 3 / 5 / 8 / 12 s of writing time after each), shows the position and never the word, and ends on the
@@ -39,9 +40,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/client';
-import { getBankPlaylist, getListenPlaylist, getMembership } from '@/api/endpoints';
-import type { BankStudyState, ListenItem, ListenWord } from '@/api/types';
-import { stopUtter, utter, utterAvailable } from '@/audio/utter';
+import { getBankPlaylist, getListenLibrary, getListenPlaylist, getListenSample, getMembership } from '@/api/endpoints';
+import type { BankStudyState, ListenExportOptions, ListenItem, ListenWord } from '@/api/types';
+import { stopUtter, utter, utterAvailable, utterSample } from '@/audio/utter';
 import { useAuth } from '@/auth/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { cx } from '@/components/ui/cx';
@@ -59,6 +60,7 @@ import { useLocalPref } from '@/hooks/useLocalPref';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { DEFAULT_RATE } from '@/hooks/useSpeech';
 import { zh } from '@/i18n/zh';
+import { ListenDownload } from '@/listen/ListenDownload';
 import { clearBookmark, groupBounds, groupCount, groupSlice, LISTEN_SOURCES, readBookmark, resumePoint, sourceOf, standingAt, writeBookmark, type ListenSource } from '@/listen/groups';
 import { bindMediaSession, describeMediaSession } from '@/listen/mediaSession';
 import { DEFAULT_OPTIONS, INITIAL_STATE, LISTEN_GAPS, LISTEN_REPEATS, ListenPlayer, sanitizeOptions, timerWait, WORD_PAUSE_MS, type ListenMode, type ListenOptions, type ListenState, type SegmentKind, type SegmentLang } from '@/listen/player';
@@ -74,6 +76,9 @@ const ZH_RATE = 1;
 
 const SOURCE_LABELS: Record<ListenSource, string> = { today: zh.today.title, learning: zh.bank.tabs.learning, known: zh.bank.tabs.known };
 const SOURCE_TABS = LISTEN_SOURCES.map((key) => ({ key, label: SOURCE_LABELS[key] }));
+const SAMPLE_TABS = [...SOURCE_TABS, { key: 'sample' as const, label: zh.listen.sample }];
+const LIBRARY_TABS = [...SOURCE_TABS, { key: 'library' as const, label: zh.listen.library }];
+type PlayerSource = ListenExportOptions['source'];
 const SCOPE_OPTIONS: { value: 'all' | 'assigned'; label: string }[] = [
   { value: 'all', label: zh.listen.scopes.all },
   { value: 'assigned', label: zh.listen.scopes.assigned },
@@ -87,7 +92,7 @@ const GAP_OPTIONS = LISTEN_GAPS.map((n) => ({ value: String(n), label: zh.listen
 
 /** What one request brought, with the source it was asked for: the answer of another source is nobody's list. `locked` > 0: a preview. */
 interface Loaded {
-  source: ListenSource;
+  source: PlayerSource;
   items: ListenItem[];
   locked: number;
 }
@@ -116,40 +121,63 @@ function line(base: string, segment: SegmentKind | null, kind: SegmentKind) {
 }
 
 export default function ListenPage() {
+  const { user, server } = useAuth();
+  return <AccountListenPage key={`${user?.id}-${server?.audio_key}`} />;
+}
+
+function AccountListenPage() {
   usePageTitle(zh.listen.title);
   const { settings, user, session, server } = useAuth();
   const userId = user?.id ?? null;
-  const accent = settings?.accent ?? 'en-US';
   const repeatLabel = useId();
   const gapLabel = useId();
   const barRef = useBottomBarOffset<HTMLDivElement>();
 
   const location = useLocation();
   const [params, setParams] = useSearchParams();
-  const source = sourceOf(params.get('source'));
-  const bank: BankStudyState | null = source === 'today' ? null : source;
+  const personal = !!server?.audio_key?.startsWith('personal-');
+  const hasLibrary = server?.audio === true &&
+    (server.audio_key?.startsWith('personal-full-') || server.audio_key?.startsWith('polly-full-'));
+  const canSample = user?.role === 'admin' || personal;
+  const sample = useApi<Loaded>(async (signal) => ({
+    source: 'sample', items: (await getListenSample(signal)).map(toItem), locked: 0,
+  }), [userId], { enabled: canSample, keepPreviousData: false });
+  const hasSample = canSample && !!sample.data?.items.length;
+  const requested = params.get('source');
+  const source: PlayerSource = requested === 'library' && hasLibrary ? 'library'
+    : requested === 'sample' && canSample && (hasSample || sample.loading || sample.error) ? 'sample' : sourceOf(requested);
+  const isSample = source === 'sample';
+  const isLibrary = source === 'library';
+  const dictionary = isSample || isLibrary;
+  const accent = dictionary ? 'en-US' : settings?.accent ?? 'en-US';
+  const bank: BankStudyState | null = source === 'learning' || source === 'known' ? source : null;
+  const useGroups = bank !== null || isLibrary;
   // entered from the bank page (router state) → every exit leads back there, whatever is being heard; else to the today page
   const fromBank = (location.state as { from?: unknown } | null)?.from === 'bank';
   const exitTo = fromBank ? routePaths.bank : routePaths.today;
   const exitLabel = fromBank ? zh.bank.study.backToBank : zh.common.backToToday;
   // the cards of what was heard: the daily study, or the free review of the set
-  const studyTo = bank ? routePaths.bankStudy(bank) : routePaths.study;
-  const studyLabel = bank ? zh.bank.study.title : zh.listen.goStudy;
+  const studyTo = bank ? routePaths.bankStudy(bank) : isLibrary ? exitTo : routePaths.study;
+  const studyLabel = bank ? zh.bank.study.title : isLibrary ? exitLabel : zh.listen.goStudy;
 
   // one request per visit of a source. Nothing of the source that was left is kept (`keepPreviousData: false`, and the tag
   // covers the render before that takes effect): its list must not stay on stage while the next one loads
-  const { data, error, reload } = useApi<Loaded>(
+  const regular = useApi<Loaded | null>(
     async (signal) => {
-      if (source === 'today') {
+      // Clear the last list during a sound check so returning cannot start it twice, before and after the new response.
+      if (isSample) return null;
+      if (isLibrary) return { source, items: (await getListenLibrary(signal)).map(toItem), locked: 0 };
+      if (!bank) {
         const today = await getListenPlaylist(signal);
         return { source, items: today.items, locked: today.locked };
       }
-      const set = await getBankPlaylist(source, signal);
+      const set = await getBankPlaylist(bank, signal);
       return { source, items: set.items.map(toItem), locked: set.locked };
     },
     [source],
     { keepPreviousData: false },
   );
+  const { data, error, reload } = isSample ? sample : regular;
   const loaded = data !== null && data.source === source ? data : null;
   // membership: the server withheld `locked` words of this list — what is here is a preview of it
   const locked = loaded?.locked ?? 0;
@@ -157,7 +185,7 @@ export default function ListenPage() {
   // assignments (API.md 124–129): when only some of today's words were assigned the listener may narrow the playlist to them
   const [scope, setScope] = useState<'all' | 'assigned'>('all');
   const everything = loaded?.items ?? null;
-  const mixed = !!everything && everything.some((it) => it.assigned) && everything.some((it) => !it.assigned);
+  const mixed = source === 'today' && !!everything && everything.some((it) => it.assigned) && everything.some((it) => !it.assigned);
   // the whole list the page plays from: today's (narrowed by the scope) or a bank set
   const list: ListenItem[] | null = useMemo(() => (everything && mixed && scope === 'assigned' ? everything.filter((it) => it.assigned) : everything), [everything, mixed, scope]);
 
@@ -167,19 +195,28 @@ export default function ListenPage() {
   const open = opened !== null && opened.list === list ? opened : null;
   const isOpen = open !== null;
   const group = open?.group ?? 0;
-  const groups = bank && list ? groupCount(list.length) : 1;
+  const setSize = useGroups && list ? list.length : 0;
+  const groups = setSize ? groupCount(setSize) : 1;
   const grouped = groups > 1;
   const more = grouped && group < groups - 1;
-  const items: ListenItem[] | null = useMemo(() => (!list || !bank ? list : isOpen ? groupSlice(list, group) : null), [list, bank, isOpen, group]);
+  const groupOptions = useMemo(() => groups > 1 && Array.from({ length: groups }, (_, g) => {
+    const { start, end } = groupBounds(g, setSize);
+    return <option key={g} value={g}>{zh.listen.group(g + 1, start + 1, end)}</option>;
+  }), [groups, setSize]);
+  const items: ListenItem[] | null = useMemo(() => (!list || !useGroups ? list : isOpen ? groupSlice(list, group) : null), [list, useGroups, isOpen, group]);
   const total = items?.length ?? 0;
 
   const [stored, setStored] = useLocalPref<unknown>(LISTEN_PREF_KEY, DEFAULT_OPTIONS);
-  const options = useMemo(() => sanitizeOptions(stored), [stored]);
+  // Both dictionary sources have independent, in-memory controls and no saved position.
+  const [sampleOptions, setSampleOptions] = useState({ ...DEFAULT_OPTIONS, sentence: false });
+  const [libraryOptions, setLibraryOptions] = useState({ ...DEFAULT_OPTIONS, sentence: false });
+  const options = useMemo(() => isSample ? sampleOptions : isLibrary ? libraryOptions : sanitizeOptions(stored),
+    [isSample, sampleOptions, isLibrary, libraryOptions, stored]);
 
   // What can read here is asked on every render (the player's state changes re-render the page): the server flags are module
   // state, a voice list fills in late, and the shell's plugin is only known to lack a language once it has refused it.
-  const canSpeak = utterAvailable(accent);
-  const zhAvailable = utterAvailable('zh-CN');
+  const canSpeak = dictionary || utterAvailable(accent);
+  const zhAvailable = dictionary || utterAvailable('zh-CN');
   const effective = useMemo(() => readable(options, zhAvailable), [options, zhAvailable]);
 
   const [state, setState] = useState<ListenState>(INITIAL_STATE);
@@ -192,14 +229,18 @@ export default function ListenPage() {
   // screen never paints the other mode's finished screen (the answer sheet of a dictation that never ran) in between.
   const setOption = (patch: Partial<ListenOptions>) => {
     const next = { ...options, ...patch };
-    setStored(next);
+    if (isSample) setSampleOptions(next);
+    else if (isLibrary) setLibraryOptions(next);
+    else setStored(next);
     playerRef.current?.setOptions(readable(next, zhAvailable));
   };
   const accentRef = useRef(accent);
+  const dictionaryRef = useRef(dictionary);
   const effectiveRef = useRef(effective);
   const answersRef = useRef(false);
   useEffect(() => {
     accentRef.current = accent;
+    dictionaryRef.current = dictionary;
     effectiveRef.current = effective;
   });
 
@@ -208,7 +249,10 @@ export default function ListenPage() {
   //      group have between them — inside `utter`, so the player is playing meanwhile and pause / previous / next act as ever ----
   const leadIn = useRef(0);
   useEffect(() => {
-    const speak = (text: string, lang: SegmentLang) => (lang === 'zh' ? utter(text, 'zh-CN', ZH_RATE) : utter(text, accentRef.current, DEFAULT_RATE));
+    const speak = (text: string, lang: SegmentLang) => {
+      const read = dictionaryRef.current ? utterSample : utter;
+      return lang === 'zh' ? read(text, 'zh-CN', ZH_RATE) : read(text, accentRef.current, DEFAULT_RATE);
+    };
     let endLeadIn: (() => void) | null = null;
     const player = new ListenPlayer({
       utter: (text, lang) => {
@@ -260,9 +304,9 @@ export default function ListenPage() {
     const player = playerRef.current;
     if (!player) return;
     setOpened({ list: of, group: g, arrivedAt });
-    player.load(bank ? groupSlice(of, g) : of, effectiveRef.current);
+    player.load(useGroups ? groupSlice(of, g) : of, effectiveRef.current);
     player.seek(offset);
-    if (play && utterAvailable(accentRef.current)) player.play();
+    if (play && (dictionaryRef.current || utterAvailable(accentRef.current))) player.play();
   };
 
   // ---- a list arrived: load it and start by itself — a bank set where its bookmark says (`follow` at the word, `dictation` at
@@ -390,7 +434,7 @@ export default function ListenPage() {
     [],
   );
   const nowPlaying = !ready || !current ? null : dictation ? zh.listen.dictationIndex(state.index + 1) : current.display;
-  const album = bank ? zh.listen.album(zh.bank.tabs[bank]) : zh.listen.title;
+  const album = bank ? zh.listen.album(zh.bank.tabs[bank]) : isLibrary ? zh.listen.album(zh.listen.library) : zh.listen.title;
   useEffect(() => {
     describeMediaSession(nowPlaying === null ? null : { title: nowPlaying, album, playing });
   }, [nowPlaying, album, playing]);
@@ -407,7 +451,7 @@ export default function ListenPage() {
 
   // ---- the source switch: the URL holds the choice (replaced, not pushed; the router state — where the page was entered
   //      from — is kept). What is playing stops inside the tap; the effect above then takes its list off the player ----
-  const onSource = (next: ListenSource) => {
+  const onSource = (next: PlayerSource) => {
     if (next === source) return;
     playerRef.current?.pause();
     const query = new URLSearchParams(params);
@@ -427,7 +471,17 @@ export default function ListenPage() {
         <h1 className="listen__title">{zh.listen.title}</h1>
         <span className="listen__progress muted">{total > 0 ? zh.listen.position(position, total) : null}</span>
       </header>
-      <Tabs fill className="listen__sources" aria-label={zh.listen.source} items={SOURCE_TABS} value={source} onChange={onSource} />
+      <Tabs fill className="listen__sources" aria-label={zh.listen.source}
+        items={isSample ? SAMPLE_TABS : hasLibrary ? LIBRARY_TABS : hasSample ? SAMPLE_TABS : SOURCE_TABS}
+        value={source} onChange={onSource} />
+      {dictionary && (
+        <p className="listen__preview">
+          {isLibrary ? zh.listen.libraryNote : personal ? zh.listen.personalSample : zh.listen.sampleNote}
+          {isLibrary && hasSample && <button type="button" onClick={() => onSource('sample')}>{zh.listen.trySample}</button>}
+          {isSample && hasLibrary && <button type="button" onClick={() => onSource('library')}>{zh.listen.openLibrary}</button>}
+        </p>
+      )}
+      {!dictionary && hasSample && !server?.audio && <p className="listen__preview">{zh.listen.sampleHint}</p>}
     </>
   );
 
@@ -475,7 +529,7 @@ export default function ListenPage() {
     return (
       <section className="page listen">
         {head}
-        <EmptyState title={bank ? zh.bank.study.empty[bank] : zh.listen.empty} action={{ label: exitLabel, to: exitTo }} />
+        <EmptyState title={bank ? zh.bank.study.empty[bank] : isLibrary ? zh.listen.libraryEmpty : zh.listen.empty} action={{ label: exitLabel, to: exitTo }} />
       </section>
     );
   }
@@ -504,14 +558,7 @@ export default function ListenPage() {
         // the groups of a bank set: the select names the one on stage and jumps to any other, which then plays from its first word
         <div className="listen__groups">
           <select aria-label={zh.listen.groupPick} value={group} onChange={(e) => enter(list, Number(e.target.value))}>
-            {Array.from({ length: groups }, (_, g) => {
-              const { start, end } = groupBounds(g, list.length);
-              return (
-                <option key={g} value={g}>
-                  {zh.listen.group(g + 1, start + 1, end)}
-                </option>
-              );
-            })}
+            {groupOptions}
           </select>
           {!preview && <span className="listen__count">{zh.bank.counts(list.length)}</span>}
         </div>
@@ -552,7 +599,7 @@ export default function ListenPage() {
           </div>
         ) : (
           <div className="listen__switches">
-            <Switch checked={options.sentence} onChange={(sentence) => setOption({ sentence })} label={zh.listen.optSentence} />
+            {!dictionary && <Switch checked={options.sentence} onChange={(sentence) => setOption({ sentence })} label={zh.listen.optSentence} />}
             <Switch checked={options.zh} onChange={(on) => setOption({ zh: on })} label={zh.listen.optZh} />
           </div>
         )}
@@ -560,6 +607,20 @@ export default function ListenPage() {
           <p className="listen__note" role="status">
             {zh.listen.noZh}
           </p>
+        )}
+        {!dictation && (isSample || server?.audio) && list && (
+          <ListenDownload
+            key={`${userId}-${source}-${scope}`}
+            source={source}
+            assigned={mixed && scope === 'assigned'}
+            list={list}
+            initialStart={useGroups ? groupBounds(group, list.length).start + 1 : 1}
+            preview={preview}
+            chinese={options.zh}
+            sentence={options.sentence && !server?.audio_key?.startsWith('polly-full-') && !isSample && !isLibrary}
+            publicDictionary={!isSample && !isLibrary && !!server?.audio_key?.startsWith('polly-full-')}
+            onPause={() => playerRef.current?.pause()}
+          />
         )}
       </div>
 

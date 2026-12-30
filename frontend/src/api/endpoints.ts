@@ -52,6 +52,10 @@ import type {
   ImportResponse,
   Job,
   ListenPlaylist,
+  ListenWord,
+  ListenExport,
+  ListenExportOptions,
+  ListenExportStatus,
   LookupPreview,
   MarkAction,
   MemberCodeStatus,
@@ -851,6 +855,23 @@ export const getBatch = (batchId: number, signal?: AbortSignal) => api.get<Today
 export const getStats = (signal?: AbortSignal) => api.get<Stats>('/api/stats', undefined, signal);
 // #123 GET /api/today/playlist
 export const getListenPlaylist = (signal?: AbortSignal) => api.get<ListenPlaylist>('/api/today/playlist', undefined, signal);
+
+// Offline listening. Saving the file uses the browser's own download UI.
+const exportPath = '/api/listen/export';
+export interface ListenAccess {
+  can_manage: boolean;
+  users: { username: string }[];
+}
+export const getListenAccess = (signal?: AbortSignal) => api.get<ListenAccess>(`${exportPath}/access`, undefined, signal);
+export const setListenAccess = (
+  body: { username: string; enabled: boolean; rights_confirmed: boolean }, signal?: AbortSignal,
+) => api.put<ListenAccess>(`${exportPath}/access`, body, { signal });
+export const getListenSample = (signal?: AbortSignal) => api.get<ListenWord[]>(`${exportPath}/sample`, undefined, signal);
+export const getListenLibrary = (signal?: AbortSignal) => api.get<ListenWord[]>(`${exportPath}/library`, undefined, signal);
+export const getListenExport = (signal?: AbortSignal) => api.get<ListenExportStatus>(exportPath, undefined, signal);
+export const startListenExport = (options: ListenExportOptions) => api.post<ListenExport>(exportPath, options);
+export const listenDownloadUrl = (id: string) => `${exportPath}/${encodeURIComponent(id)}`;
+export const cancelListenExport = (id: string) => api.delete<void>(listenDownloadUrl(id));
 
 // ---------------------------------------------------------------------------------------------------
 // §8 Media (URL builders — loaded by <img>, cookie session) and admin

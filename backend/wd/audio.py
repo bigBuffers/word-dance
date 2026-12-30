@@ -16,7 +16,7 @@ Providers (``WD_AUDIO_PROVIDER``, DEPLOY §4):
   substitutes a fixed fallback voice, so every candidate is **probed** once per process (:func:`say_resolves`) before it is used
   and cached — a misspelt override is a 503 ``failed`` with the reason in the log, never clips in another voice.
   **Chinese** (``accent=zh-CN``, :data:`ZH` — the gloss and the translated sentence 磨耳朵 reads out, API.md 123; the HarmonyOS
-  tablet has no voice of its own, so the server must speak them) is `say` only so far and keeps to itself: its own text rule
+  tablet has no voice of its own, so the server must speak them) uses its own text rule
   (:data:`ZH_TEXT_RE`, at least one Han character), its own voice (``WD_AUDIO_SAY_VOICE_ZH`` — a listed Chinese voice, no
   Eloquence one — or :func:`choose_zh_voice`, never an English voice and never the other way round) and its own probe — an English voice given Chinese exits 0 and writes a
   header-only AIFF of silence, and on a zh-CN Mac the fallback voice of the comparison above *is* the Chinese voice, so a
@@ -39,6 +39,8 @@ Providers (``WD_AUDIO_PROVIDER``, DEPLOY §4):
   named in ``WD_AUDIO_CACHE_VOICES``); a text without a clip is 503 ``{reason: "missing"}`` and the client falls back to the
   device's own voice. The loop that fills it: ``wd audio-texts`` on this host → ``wd audio-prewarm --texts FILE`` on the host with
   ``say`` → ``rsync`` of ``audio/`` back (DEPLOY §9, ops.md §5). This is how a Linux server plays the Mac's Ava / Serena clips.
+* ``polly`` — read-only English and Mandarin MP3s from scripts/prepare_polly.py under
+  ``$WD_DATA_DIR/polly``. Never evicted with audio/, never synthesised by a web request.
 * ``auto`` (the default) — ``say`` when ``/usr/bin/say`` exists (the Mac that hosts the family instance), else ``off``.
 
 Synthesis goes through :data:`SLOTS` semaphore slots (a stampede of cache misses must not fork twenty ``say`` processes); at
@@ -78,7 +80,7 @@ from typing import Callable, Iterable, Iterator
 
 import httpx
 
-from . import __version__
+from . import __version__, personal_audio, polly, voice_library
 from .config import ConfigError, Settings, ensure_dirs
 
 log = logging.getLogger("wd.audio")
@@ -86,8 +88,7 @@ log = logging.getLogger("wd.audio")
 ACCENTS: tuple[str, ...] = ("en-US", "en-GB")
 ZH = "zh-CN"  # the one language next to the English accents: the Chinese gloss and the translated sentence 磨耳朵 reads out (API.md 123)
 # every value `accent` takes on endpoint 76. ACCENTS stays "the English accents": user_settings.accent, `wd audio-texts`,
-# WD_AUDIO_CACHE_VOICES and WD_BAILIAN_TTS_VOICES know those two only — Chinese is spoken by `say` alone so far, and
-# `wd audio-prewarm` makes its clips only when asked (`--accent zh-CN`)
+# WD_AUDIO_CACHE_VOICES and WD_BAILIAN_TTS_VOICES know those two only.
 LANGS: tuple[str, ...] = (*ACCENTS, ZH)
 MAX_TEXT_CHARS = 300  # above the 240 chars an example sentence may have (ai/content.py EXAMPLE_EN_MAX)
 # one word, a phrase or an example sentence: Latin letters (the accented ones of café / naïve included), digits, spaces and the
@@ -219,7 +220,9 @@ def normalize_text(text: str, lang: str = "en-US") -> str | None:
 
 
 def provider_for(cfg: Settings) -> str:
-    """``say`` / ``youdao`` / ``bailian`` / ``cache`` / ``off`` (``auto`` resolved, ``Settings.audio_provider_effective``)."""
+    """The active provider after resolving auto."""
+    if isinstance(cfg, personal_audio.AccountSettings):
+        return "personal"
     return cfg.audio_provider_effective
 
 
@@ -510,6 +513,10 @@ def voice_key(cfg: Settings) -> str:
     provider = provider_for(cfg)
     if provider == "off":
         return ""
+    if isinstance(cfg, personal_audio.AccountSettings):
+        # Distinguish installs and accounts, including a re-grant of the same pack.
+        prefix = "personal-full-" if voice_library.complete(cfg) else "personal-"
+        return prefix + hashlib.sha256(cfg.recordings.name.encode()).hexdigest()[:16]
     parts = [provider]
     if provider == "say":
         parts.append(cfg.audio_say_voice)
@@ -519,15 +526,18 @@ def voice_key(cfg: Settings) -> str:
     elif provider == "cache":
         voices = cfg.audio_cache_voice_map
         parts.extend(voices.get(accent, "?") for accent in ACCENTS)
+    elif provider == "polly":
+        parts.extend((cfg.polly_engine, *polly.VOICES.values()))
     elif provider == "bailian":
         voices = cfg.bailian_voice_map
         parts.append(cfg.bailian_tts_model)
         parts.extend(voices.get(accent, "?") for accent in ACCENTS)
-    return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()[:8]
+    key = hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()[:8]
+    return "polly-full-" + key if provider == "polly" and voice_library.complete(cfg) else key
 
 
 def speaks_zh(cfg: Settings) -> bool:
-    """``ServerFlags.audio_zh`` (API.md §9): endpoint 76 answers ``accent=zh-CN`` — the provider is `say` and its Chinese voice is
+    """Endpoint 76 serves prepared Chinese MP3s, or the provider is `say` and its Chinese voice is
     resolved to a name, or **not resolved yet**: the 2–3 s of the warm-up after a start. A page reads ``/me`` once and keeps the
     flag for its session, and the HarmonyOS tablet has no voice of its own, so a False in that window was a session without
     Chinese; the optimistic answer costs a Mac without a Chinese voice one 503 ``failed`` — the request resolves the voice itself,
@@ -536,6 +546,10 @@ def speaks_zh(cfg: Settings) -> bool:
     that is not a listed Chinese voice (:func:`_zh_override`). Never blocks and never runs `say`: the listing is read as it stands,
     without the lock :func:`say_voices` holds across ``say -v '?'``. The other providers have no Chinese clips yet
     (docs/LISTEN_MODE_DESIGN.md §8)."""
+    if isinstance(cfg, personal_audio.AccountSettings):
+        return True
+    if provider_for(cfg) == "polly":
+        return (cfg.data_dir / "polly" / cfg.polly_engine / ZH).is_dir()
     if provider_for(cfg) != "say":
         return False
     with _choice_lock:
@@ -553,12 +567,18 @@ def locate(cfg: Settings, accent: str, text: str) -> tuple[Clip, str, str]:
     """``(clip, provider, voice)`` for a normalised ``text``: where the clip lives (it may not exist yet) and what makes it.
 
     Raises ``AudioError('off')`` without a provider and ``AudioError('failed')`` when ``say`` has no usable English voice — or,
-    for :data:`ZH`, no Chinese one. Chinese under another provider is ``missing`` (``cache``: the mirror holds English clips only)
+    for :data:`ZH`, no Chinese one. Chinese outside say and polly is ``missing`` (``cache``: the mirror holds English clips only)
     or ``failed`` (``bailian`` / ``youdao``: no Chinese voice is configured there), never a lookup in a two-accent voice map.
     """
     provider = provider_for(cfg)
     if provider == "off":
         raise AudioError("off")
+    if isinstance(cfg, personal_audio.AccountSettings):
+        path = personal_audio.clip_path(cfg.recordings, accent, text)
+        return Clip(path, "audio/mp4"), provider, personal_audio.VOICES[accent]
+    if provider == "polly":
+        path = polly.clip_path(cfg.data_dir / "polly", cfg.polly_engine, accent, text)
+        return Clip(path, "audio/mpeg"), provider, polly.VOICES[accent]
     if accent == ZH and provider != "say":
         if provider == "cache":
             raise AudioError("missing", "the read-only cache mirrors English clips only — no Chinese clip exists for any text yet")
@@ -577,9 +597,14 @@ def locate(cfg: Settings, accent: str, text: str) -> tuple[Clip, str, str]:
 def lookup(cfg: Settings, accent: str, text: str) -> Clip | None:
     """The cached clip (touched, so pruning removes the least recently played first), or None when it has to be synthesised."""
     clip, provider, _voice = locate(cfg, accent, text)
+    if provider in ("polly", "personal"):
+        try:
+            return clip if polly.check_clip(clip.path) else None
+        except (OSError, ValueError):
+            return None
     if not clip.path.is_file():
         return None
-    if provider != "cache":  # a mirrored clip is pruned by the host that made it; touching it would only make rsync re-send it
+    if provider != "cache":  # do not touch read-only recordings during playback
         try:
             os.utime(clip.path)
         except OSError:
@@ -594,6 +619,11 @@ _waiters = threading.BoundedSemaphore(MAX_WAITERS)
 def synthesize(cfg: Settings, accent: str, text: str) -> Clip:
     """The clip for ``text`` (normalised), produced now when it is not cached. Atomic: the file appears complete or not at all."""
     clip, provider, voice = locate(cfg, accent, text)
+    if provider in ("polly", "personal"):
+        cached = lookup(cfg, accent, text)
+        if cached is not None:
+            return cached
+        raise AudioError("missing", "missing prepared recording for this voice")
     if clip.path.is_file():
         return clip
     if provider == "cache":
@@ -1195,6 +1225,12 @@ def cmd_audio_voices(args: argparse.Namespace) -> int:
         print(f"wd audio-voices: configuration error: {e}", file=sys.stderr)
         return 2
     provider = provider_for(cfg)
+    if provider == "polly":
+        print(f"provider: polly ({cfg.polly_engine}, read-only)")
+        for lang, voice in polly.VOICES.items():
+            recordings = _scan(cfg.data_dir / "polly" / cfg.polly_engine / lang)
+            print(f"{lang} → {voice}, {len(recordings)} clip(s)")
+        return 0
     if provider == "cache":
         clips = _scan(cfg.audio_dir)
         print(f"provider: cache (WD_AUDIO_PROVIDER={cfg.audio_provider}) — a read-only mirror of the `say` clips another host synthesised: {len(clips)} clip(s), {sum(size for _m, size, _p in clips) / MB:.1f} MB (WD_AUDIO_CACHE_MB is not enforced here: the host that synthesises bounds it)")
@@ -1311,6 +1347,9 @@ def cmd_audio_prewarm(args: argparse.Namespace) -> int:
     provider = provider_for(cfg)
     if provider == "off":
         print("wd audio-prewarm: WD_AUDIO_PROVIDER resolves to off — nothing can synthesise (say on a Mac, bailian or youdao, in .env)", file=sys.stderr)
+        return 2
+    if provider == "polly":
+        print("wd audio-prewarm: polly is read-only. Use scripts/prepare_polly.py on the batch host.", file=sys.stderr)
         return 2
     if provider == "cache":
         print("wd audio-prewarm: WD_AUDIO_PROVIDER=cache serves clips another host synthesised — `wd audio-texts > texts.txt` here, `wd audio-prewarm --texts texts.txt` on the host with say, then sync audio/ back (DEPLOY §9)", file=sys.stderr)

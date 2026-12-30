@@ -195,7 +195,7 @@ export interface LookupPreview {
   suggestions: WordBrief[];                                   // ≤ 5 prefix matches
   mine: UserWord | null;
 }
-export interface ScreenWord { word: WordBrief; phonetic: string | null }
+export interface ScreenWord { word: WordBrief; phonetic: string | null; dance?: DanceSpec | null }
 export interface ScreenResponse {
   word_id: number; verdict: ScreenVerdict; mine: UserWord | null; added_to_today: boolean;
   study_item: StudyItem | null; today: TodayCounts | null; // counts of today's batch when one exists (「明天开始学」 when added_to_today is false), else null
@@ -277,6 +277,29 @@ export interface BankPlaylist { state: BankStudyState; total: number; items: Lis
 export interface BankQuizQuestion { word_id: number; display: string; phonetic: string | null; options: string[]; answer: number }   // endpoint 134: `options` = exactly four Chinese glosses without part-of-speech labels, `answer` = the index (0–3) of the word's own
 export interface BankQuiz { state: BankStudyState; questions: BankQuizQuestion[] }   // endpoint 134: at most 10 questions over the set, drawn at random; fewer (or none) when fewer words can be asked
 export type ListenSource = 'today' | 'learning' | 'known';   // 会员 (endpoints 135–141): a 磨耳朵 list — today = endpoint 123, learning / known = the two sets of endpoint 133
+export interface ListenExportOptions {
+  source: ListenSource | 'sample' | 'library';
+  assigned_only: boolean;
+  start: number;
+  start_word_id: number;
+  minutes: 15 | 30 | 45 | 60;
+  zh: boolean;
+  sentence: boolean;
+  loop: boolean;
+}
+export interface ListenExport {
+  id: string;
+  options: ListenExportOptions;
+  state: 'running' | 'ready' | 'failed';
+  count: number;
+  seconds: number;
+  size: number;
+  missing_at: number | null;
+}
+export interface ListenExportStatus {
+  available: boolean;
+  job: ListenExport | null;
+}
 export type MemberVia = 'self' | 'guardian' | 'admin';       // where a membership comes from: the account's own, its guardian's (a child account), the admin role
 export type MemberBlocked = 'child' | 'minor' | 'undeclared' | 'admin';   // why the account cannot redeem a 兑换码 (§9.1)
 export type MemberWarning = 'audio_licence' | 'model_licence';   // what is not in place for selling

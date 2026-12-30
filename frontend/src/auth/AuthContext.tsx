@@ -14,7 +14,7 @@ import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router';
 import { AUTH_EXPIRED_EVENT, AUTH_SIGNED_OUT_EVENT, isApiError } from '@/api/client';
 import * as endpoints from '@/api/endpoints';
 import type { AuthResponse, HealthResponse, RegisterBody, SettingsUpdate } from '@/api/endpoints';
-import { setServerAudio } from '@/audio/serverAudio';
+import { resetServerAudio, setServerAudio } from '@/audio/serverAudio';
 import type { Counters, ServerFlags, SessionInfo, Settings, User } from '@/api/types';
 import { useToast } from '@/hooks/useToast';
 import { zh } from '@/i18n/zh';
@@ -57,7 +57,7 @@ export interface AuthContextValue extends AuthState {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const signedOut = { user: null, settings: null, counters: null, session: null } as const;
+const signedOut = { user: null, settings: null, counters: null, session: null, server: null } as const;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ user: null, settings: null, server: null, counters: null, session: null, health: null, loading: true });
@@ -65,6 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Whether a session is currently held — lets the auth:expired listener ignore the expected 401 of
   // the bootstrap /me call (the client dispatches the event for every 401 `unauthorized`).
   const hasSession = useRef(false);
+  const sessionVersion = useRef(0);
   useEffect(() => {
     hasSession.current = state.user !== null;
   }, [state.user]);
@@ -80,14 +81,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   /** Loads /api/auth/me; resolves false when logged out (401), throws on other failures. */
   const loadMe = useCallback(async (): Promise<boolean> => {
+    const version = sessionVersion.current;
     try {
       const me = await endpoints.getMe();
+      if (version !== sessionVersion.current) return hasSession.current;
       setServerAudio(me.server.audio, me.server.audio_key, me.server.audio_zh); // the module-level speak() (auto-pronounce, key P) and the listen page's utter() read the flags without the context
       setState((s) => ({ ...s, user: me.user, settings: me.settings, server: me.server, counters: me.counters, session: me.session ?? null }));
       return true;
     } catch (e) {
+      if (version !== sessionVersion.current) return hasSession.current;
       if (isApiError(e) && e.status === 401) {
-        setServerAudio(false); // nobody is signed in: GET /media/audio would answer 401 — the login page's demo card speaks with the device again
+        resetServerAudio();
         setState((s) => ({ ...s, ...signedOut }));
         return false;
       }
@@ -118,7 +122,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const onExpired = () => {
       if (!hasSession.current) return;
       hasSession.current = false;
-      setServerAudio(false);
+      sessionVersion.current += 1;
+      resetServerAudio();
       setState((s) => ({ ...s, ...signedOut }));
       void refreshHealth();
     };
@@ -128,7 +133,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const applyAuth = useCallback(
     async (res: AuthResponse) => {
-      setState((s) => ({ ...s, user: res.user, settings: res.settings, session: null })); // the previous session's bar / stamp never outlives it
+      sessionVersion.current += 1;
+      resetServerAudio();
+      setState((s) => ({ ...s, ...signedOut, user: res.user, settings: res.settings }));
       await loadMe().catch(() => undefined); // server flags + counters + session; the cookie session itself is already established
     },
     [loadMe],
@@ -142,7 +149,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await endpoints.logout();
     } finally {
-      setServerAudio(false); // the clips need a session: without this an iPhone / iPad (the server's clip first, hooks/useSpeech.ts) is mute on the login page until a reload
+      sessionVersion.current += 1;
+      resetServerAudio();
       setState((s) => ({ ...s, ...signedOut }));
       window.dispatchEvent(new Event(AUTH_SIGNED_OUT_EVENT)); // an explicit sign-out (the native shell cancels its reminder on it)
       void refreshHealth();

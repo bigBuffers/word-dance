@@ -25,8 +25,9 @@ import sqlite3
 from datetime import datetime
 from typing import Any, Mapping
 
-from .. import audio
+from .. import audio, personal_audio
 from ..clock import local_date as clock_local_date
+from ..config import Settings
 from . import bank, bank_study, batches, words
 
 # of the spoken gloss (≈ 10 s of Chinese): whole senses are read while they fit. No count of senses any more — until 2026-11-21 only
@@ -227,6 +228,32 @@ WHERE uw.user_id = :me AND uw.state = :state AND w.merged_into_word_id IS NULL
 ORDER BY uw.added_at DESC, uw.id DESC
 """
 _CONTENT_COLUMNS = ("wc_id", "wc_content_json")  # of a _BANK_PLAYLIST_SQL row: everything else is the `words` row
+
+
+def sample_playlist(conn: sqlite3.Connection, cfg: Settings) -> list[dict[str, Any]]:
+    """Optional, server-curated US/Chinese sound check. Never read or modify a learner's bank."""
+    if cfg.audio_provider_effective != "polly":
+        return []
+    path = personal_audio.sample_path(cfg)
+    try:
+        if not path.is_file() or path.is_symlink() or path.stat().st_size > 4096:
+            return []
+        lemmas = [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    except (OSError, UnicodeError):
+        return []
+    if len(lemmas) > 20 or len(set(lemmas)) != len(lemmas):
+        return []
+    items = []
+    for lemma in lemmas:
+        word = words.word_by_lemma(conn, lemma)
+        if not word or word["merged_into_word_id"] is not None:
+            return []
+        item = listen_word(word, None)  # dictionary meaning only, even after content is generated
+        for lang, key in (("en-US", "spoken_en"), (audio.ZH, "gloss_zh")):
+            if not item[key] or audio.lookup(cfg, lang, item[key]) is None:
+                return []
+        items.append(item)
+    return items
 
 
 def bank_playlist(conn: sqlite3.Connection, user_id: int, state: str) -> dict[str, Any]:
