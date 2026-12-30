@@ -115,6 +115,14 @@
   min-width: 0;
 }
 
+/* the membership standing is a sentence, not a value: it may wrap — between its parts, not inside a date — and stays against
+   the right edge when it does */
+.settings__member-state {
+  text-align: right;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
 .settings__hint {
   margin: var(--space-1) 0 var(--space-2);
   color: var(--muted);

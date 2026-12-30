@@ -47,6 +47,26 @@
   margin-bottom: var(--space-3);
 }
 
+/* membership: a preview of a member list says so under the source switch — quietly: neither a warning nor an advertisement */
+.listen__preview {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--ink-soft);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.listen__preview a {
+  font-weight: 600;
+}
+
 .listen__groups {
   flex: none;
   display: flex;

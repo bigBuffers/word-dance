@@ -16,7 +16,7 @@ the person running the box. Paths are the defaults of DEPLOY §1: checkout `/hom
 | Liveness | `curl -fsS http://127.0.0.1:8000/api/health` → `{"status":"ok","needs_setup":false,…}` |
 | Live log | `journalctl -u word-dance -f` · `journalctl -u word-dance --since today -p warning` |
 | Last 200 log lines | `journalctl -u word-dance -n 200 -o cat` (JSON lines, DEPLOY §6). `wd logs --tail N` is **not** this: it tails `WD_LOG_FILE` when that is set (empty by default) and otherwise prints only a hint, because the 2000-line ring buffer it reads lives inside the `wd serve` process |
-| Self-check | `wd check all` (db · claude · smtp · providers). `wd check db` also prints the stage-model invariants `stage_min_consistent` / `xs_subset_zk` / `stages_json_known` / `seed_version_matches_file` and, from schema 14, the learning-order invariants `learn_rank_present` / `learn_order_current` / `learn_rank_matches_policy` / `calendar_words_in_xs` (`docs/releases/2026-11-learn-order.md`; one command repairs the first three: `wd learn-order`) — `ok` or `N violation(s)`; any violation → `[FAIL] db`, exit 1 (`json_each` is built into SQLite ≥ 3.38; an older build prints `query failed` for the third line, which is reported but not counted) |
+| Self-check | `wd check all` (db · claude · smtp · providers · membership — the last one fails only when 会员 is on with a price list and a licence is missing, §11). `wd check db` also prints the stage-model invariants `stage_min_consistent` / `xs_subset_zk` / `stages_json_known` / `seed_version_matches_file` and, from schema 14, the learning-order invariants `learn_rank_present` / `learn_order_current` / `learn_rank_matches_policy` / `calendar_words_in_xs` (`docs/releases/2026-11-learn-order.md`; one command repairs the first three: `wd learn-order`) — `ok` or `N violation(s)`; any violation → `[FAIL] db`, exit 1 (`json_each` is built into SQLite ≥ 3.38; an older build prints `query failed` for the third line, which is reported but not counted) |
 | Admin view | log in as an admin → 管理 (overview: spend, queue, provider quotas, events, health incl. `last_backup`) |
 
 Log lines are JSON (`ts level logger msg request_id user_id method path status duration_ms job_id job_type worker
@@ -407,3 +407,69 @@ the P0 "migrate twice" and WP1 full-seed acceptance green). Left open deliberate
   `WD_FULL_SEED_DB=<that DB> PYTHONPATH=backend .venv/bin/pytest -q backend/tests -m full_seed`.
 * Dev environment: always run the suite with `PYTHONPATH=backend` (what `make test` does). The venv's editable install
   maps `wd` to the main checkout, so a git worktree run without that variable imports the main checkout's modules.
+
+## 11. 会员 (membership)
+
+会员 lets the site carry its own server cost: an account is a **member** until a date, and a non-member hears only the first 20
+words of the 学习中 / 已认识 sets in 磨耳朵 (DESIGN §6.9, API.md 135–141, `docs/MEMBERSHIP_DESIGN.md`). It ships **off**
+(`WD_MEMBERSHIP_ENABLED="0"`): migration 0023 only adds three empty tables, and nothing a learner sees changes until the switch
+is set. The settings are the six `WD_MEMBER*` rows of DEPLOY §4; the two commands are in DEPLOY §9. Membership comes from a
+**兑换码** (you make it, an adult redeems it on the 会员 page) or from a direct grant; nothing is charged by the server.
+
+**Before switching on — the checklist**
+
+1. **Decide who keeps the bank sets.** From the restart on, every non-member — every existing account — gets the 20-word preview
+   of 学习中 / 已认识. Family, testers and anyone you promised it to: `wd member-grant <username> --days N` right after the
+   switch (or codes, below). An admin is always a member; a child is covered by its guardian, so grant the guardian.
+2. **Tell users ahead** — a notice a few days before, saying what changes (磨耳朵 of the bank sets) and what stays free (the
+   daily study, review, 筛词, 自由复习, 抽查, the bank, 磨耳朵 of 今日词汇).
+3. **Know who cannot redeem.** Only an account that declared itself an adult can; a child account never needs to. An
+   independent 14+ learner and an emancipated child (独立) can neither redeem nor be covered — you grant them
+   (`wd member-grant`, or 管理 → 会员 → 给账号调整会员). An account that never declared an age band is asked to do so on the page.
+4. **Look at it as a non-member.** Check the non-member page, the preview in 磨耳朵 and the lapsed view (grant one day, then
+   `--days -2`: it ends at once) with a second, **non-admin** account: an admin is always a member and never sees any of them.
+5. **Behind a proxy, confirm `WD_TRUST_PROXY="1"`** (Caddy / nginx / the relay): otherwise every consent record of a redemption
+   (`member_events.ip`) carries `127.0.0.1` instead of the redeemer's address.
+6. **Before a price is set, `wd check membership` must print no `before a price is set (informational)` line.** The check
+   itself is always `[ok]` while `WD_MEMBER_PLANS` is empty: the page then says the codes are gifts, and that line only *prints*
+   what a price would still need. Setting a price is an offer for sale: the pronunciation must come from the licensed cloud
+   voice (`WD_AUDIO_PROVIDER="bailian"` — the macOS `say` voices are personal, non-commercial) and the learners' model must not
+   be a free, non-commercial tier — then the line is gone. Run the check again after setting the price and restarting: it must
+   still be OK. Before the price, also:
+   **`bailian` has no Chinese clips** (`audio_zh: false`) — 磨耳朵's Chinese (the gloss, the translated sentence) then comes
+   from the device's own voice, and a device without TTS, such as the HarmonyOS NEXT tablet, hears none (§6, the row 「磨耳朵
+   plays the English only」; `wd check providers` prints `audio zh-CN: none`). 磨耳朵 is what a member gets, so decide this
+   knowingly. **Fill the 〔7〕 / 〔…〕 placeholders of `frontend/public/legal/terms.html#membership`** (the refund period, the
+   refund method and contact): the 会员 page links there as soon as a price is shown. **The entity, the merchant account, 备案
+   and the lawyer's opinion** (DEPLOY §4 `WD_MEMBER_PLANS` / `WD_MEMBER_PLAN_MAX_DAYS`) are yours to have first — until the
+   entity and its merchant account exist, codes are handed out free: never take money for a code through a personal 收款码 /
+   赞赏码 / 爱发电 (the page says the codes are gifts).
+7. **Do not submit an iOS build for App Store review with the switch on.** The app is a shell around this site; the 会员 page
+   hides the offer and the form inside the iOS shell, but whether a code-unlocked feature passes review is unverified.
+
+Then: `WD_MEMBERSHIP_ENABLED="1"` in `.env`, `sudo systemctl restart word-dance`, `wd check membership`, and step 1's grants.
+Switching off again is the same edit with `"0"`: memberships and codes stay in the database and nothing is gated.
+Time already granted keeps running while the switch is off: a membership ends on its date whether or not anything was gated.
+
+**Day to day**
+
+| Task | How |
+|---|---|
+| Make codes | `wd member-codes --days 30 --count 5 --note "十二月赠送"` — prints the codes alone, one per line, **once** (only hashes are stored; lost codes cannot be shown again, void them and make new ones) — or 管理 → 会员 → 生成兑换码. `--expires-in-days X` is for gift codes that should not lie around; a code longer than `WD_MEMBER_PLAN_MAX_DAYS` (93) is for giving away, never for sale. Codes stack: redeeming a second one adds its days to the end |
+| Grant or extend without a code | `wd member-grant <username> --days N [--note …]` (prints the new end) or 管理 → 会员 → 给账号调整会员 (API.md 141). Days are calendar days in the learner's timezone: the end is always the end of a local day there |
+| Take a code back | 管理 → 会员 → 作废 on an unused code (API.md 139). A redeemed code cannot be voided — and voiding never takes days back |
+| Refund | return the money **outside the app** first, then take the days back: `wd member-grant <username> --days -N --note refund` (or the form, with negative days and the note `refund`). `-N` larger than what is left ends the membership at once; void any code of the same sale that was not redeemed yet |
+| Who is a member, what happened | 管理 → 会员 (codes by status, member accounts); `system_events` kinds `member_codes_created` / `member_code_voided` / `member_redeemed` / `member_adjusted` (管理 → 事件); the record of one account, with the adult / guardian declaration and the address of each redemption: `SELECT created_at, kind, days, until_after, adult_declared, declaration, ip, note FROM member_events WHERE user_id = <id> ORDER BY id` |
+| A learner says a code does not work | the page answers one sentence for unknown, used, voided and expired codes on purpose. Look the code up by its last four characters in 管理 → 会员 (`tail`, status). After 10 wrong codes in an hour the account waits (429) — the window ends by itself; `DELETE FROM auth_throttle WHERE key = 'member_redeem:user:<id>'` lifts it now |
+| A child should be a member | nothing to do for the child: redeem (or grant) on the **guardian's** account — one membership covers the guardian and all of its children |
+
+**Two traps**
+
+* **Restoring a database snapshot older than a redemption revives the code.** The restored database has the code unused again
+  and the membership gone. Before you delete the `word-dance.db.bak-<ts>` that `wd restore` kept (§3), list what was redeemed
+  after the snapshot — `SELECT created_at, detail_json FROM system_events WHERE kind = 'member_redeemed' AND created_at >
+  '<snapshot time>'` in the `.bak` (`{user_id, code_id, days}`) — then void those code ids (API.md 139) and grant those accounts
+  their days again (`wd member-grant`). `member_adjusted` rows after the snapshot are re-applied the same way.
+* **Days granted while the switch is off count at once.** `wd member-grant` — the only way to grant then: endpoint 141 answers 409
+  while the switch is off — starts the period the moment it runs, long before anything is gated; the command says so. Before the switch is on, hand out **codes**: a code
+  starts counting when it is redeemed.

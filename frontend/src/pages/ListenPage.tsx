@@ -25,10 +25,21 @@
 // skipping through the playlist. The options live in localStorage['wd.listen'] (per device, FRONTEND §3). The
 // player stops when the page unmounts, not when it is hidden; while it plays the screen is asked to stay on and the headset /
 // lock-screen controls are bound (listen/screenAwake.ts, listen/mediaSession.ts — both no-ops where the browser lacks the API).
+//
+// Membership (FRONTEND §5.9, API.md §9.1): a playlist that answers `locked > 0` is a preview — the first words of a member list,
+// the rest withheld by the server. The page then (1) says so under the source switch on the player, the answer sheet, the end
+// screen and the no-voice screen (`zh.listen.preview`), with the link `zh.listen.aboutMember` to /membership only for a viewer
+// who could redeem a code here (`mayRedeem && redeemHere`) and whose session says the feature is on (`server.membership` — a
+// session read before the switch was turned on would be sent on from /membership to /settings) and the plain sentence
+// `zh.listen.previewRest` for everyone else — never a price; (2) asks endpoint 135 once, while `server.membership`, and
+// leads the notice with `zh.member.status.expired` for a member whose time ran out; (3) shows `zh.listen.memberOnly` when
+// the preview holds no word at all; (4) titles the `follow` end screen `zh.listen.previewEnded`; (5) leaves the bookmark
+// alone — not read, not written, not cleared, so a lapsed member keeps the place; (6) leaves out the set's size next to the
+// group select. With `locked === 0` nothing of this exists.
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/client';
-import { getBankPlaylist, getListenPlaylist } from '@/api/endpoints';
+import { getBankPlaylist, getListenPlaylist, getMembership } from '@/api/endpoints';
 import type { BankStudyState, ListenItem, ListenWord } from '@/api/types';
 import { stopUtter, utter, utterAvailable } from '@/audio/utter';
 import { useAuth } from '@/auth/AuthContext';
@@ -53,6 +64,7 @@ import { bindMediaSession, describeMediaSession } from '@/listen/mediaSession';
 import { DEFAULT_OPTIONS, INITIAL_STATE, LISTEN_GAPS, LISTEN_REPEATS, ListenPlayer, sanitizeOptions, timerWait, WORD_PAUSE_MS, type ListenMode, type ListenOptions, type ListenState, type SegmentKind, type SegmentLang } from '@/listen/player';
 import { keepScreenAwake } from '@/listen/screenAwake';
 import { routePaths } from '@/routes';
+import { lapsedDayLabel, mayRedeem, redeemHere } from '@/utils/membership';
 import './ListenPage.css';
 
 /** localStorage key of the options (FRONTEND §3): mode, sentence, Chinese, readings, gap — per device, never synced. */
@@ -73,10 +85,11 @@ const MODE_OPTIONS: { value: ListenMode; label: string }[] = [
 const REPEAT_OPTIONS = LISTEN_REPEATS.map((n) => ({ value: String(n), label: zh.listen.repeats(n) }));
 const GAP_OPTIONS = LISTEN_GAPS.map((n) => ({ value: String(n), label: zh.listen.gaps(n) }));
 
-/** What one request brought, with the source it was asked for: the answer of another source is nobody's list. */
+/** What one request brought, with the source it was asked for: the answer of another source is nobody's list. `locked` > 0: a preview. */
 interface Loaded {
   source: ListenSource;
   items: ListenItem[];
+  locked: number;
 }
 
 /** Which group of which list is open, and — until the word on stage is another one — the place in the set a list that arrived was entered at. */
@@ -104,7 +117,7 @@ function line(base: string, segment: SegmentKind | null, kind: SegmentKind) {
 
 export default function ListenPage() {
   usePageTitle(zh.listen.title);
-  const { settings, user } = useAuth();
+  const { settings, user, session, server } = useAuth();
   const userId = user?.id ?? null;
   const accent = settings?.accent ?? 'en-US';
   const repeatLabel = useId();
@@ -126,11 +139,21 @@ export default function ListenPage() {
   // one request per visit of a source. Nothing of the source that was left is kept (`keepPreviousData: false`, and the tag
   // covers the render before that takes effect): its list must not stay on stage while the next one loads
   const { data, error, reload } = useApi<Loaded>(
-    async (signal) => (source === 'today' ? { source, items: (await getListenPlaylist(signal)).items } : { source, items: (await getBankPlaylist(source, signal)).items.map(toItem) }),
+    async (signal) => {
+      if (source === 'today') {
+        const today = await getListenPlaylist(signal);
+        return { source, items: today.items, locked: today.locked };
+      }
+      const set = await getBankPlaylist(source, signal);
+      return { source, items: set.items.map(toItem), locked: set.locked };
+    },
     [source],
     { keepPreviousData: false },
   );
   const loaded = data !== null && data.source === source ? data : null;
+  // membership: the server withheld `locked` words of this list — what is here is a preview of it
+  const locked = loaded?.locked ?? 0;
+  const preview = locked > 0;
   // assignments (API.md 124–129): when only some of today's words were assigned the listener may narrow the playlist to them
   const [scope, setScope] = useState<'all' | 'assigned'>('all');
   const everything = loaded?.items ?? null;
@@ -248,7 +271,8 @@ export default function ListenPage() {
   //      `arrivedAt`: opening a set does not rewrite its bookmark ----
   useEffect(() => {
     if (!list) return;
-    const point = bank !== null && userId !== null ? resumePoint(readBookmark(userId, bank), list, effectiveRef.current.mode === 'follow') : null;
+    // a preview is entered at its first word: the bookmark belongs to the whole set and is not looked at
+    const point = bank !== null && userId !== null && !preview ? resumePoint(readBookmark(userId, bank), list, effectiveRef.current.mode === 'follow') : null;
     enter(list, point?.group ?? 0, { arrivedAt: point ? (point.index ?? 0) : null, offset: point?.offset ?? 0 });
   }, [list]);
 
@@ -295,16 +319,17 @@ export default function ListenPage() {
   //      group it is the next group's first word, past the end of the set it is gone. The place a set was entered at when it
   //      arrived is not written — nothing was read yet, and `dictation` enters the group of the bookmarked word at its first
   //      word: the mode is every source's, so opening the set would move a `follow` listener back by up to 19 words. The
-  //      bookmark is written from the first change of the word on (or the end of the group) ----
+  //      bookmark is written from the first change of the word on (or the end of the group). A preview writes and clears
+  //      nothing: its places are places in the first words only, and the end of a preview is not the end of the set ----
   const here = bank !== null && isOpen && list !== null && total > 0 ? standingAt(group, state.index, finished, list.length) : undefined;
   const arrivedAt = open?.arrivedAt ?? null;
   const untouched = arrivedAt !== null && arrivedAt === here;
   useEffect(() => {
-    if (bank === null || userId === null || list === null || here === undefined || untouched) return;
+    if (preview || bank === null || userId === null || list === null || here === undefined || untouched) return;
     const word = here === null ? undefined : list[here];
     if (here === null) clearBookmark(userId, bank);
     else if (word) writeBookmark(userId, bank, { word_id: word.word_id, index: here });
-  }, [bank, userId, list, here, untouched]);
+  }, [preview, bank, userId, list, here, untouched]);
   // the note about the bookmark stands by the word the listener came back to — the set's very first word is not a return and
   // gets none — and goes for good when the word changes. Only the flag is cleared, on whatever is open by then: the word may
   // have changed because it was the last of its group, and the effect that goes on from a finished group has opened the next
@@ -313,6 +338,29 @@ export default function ListenPage() {
   useEffect(() => {
     if (arrivedAt !== null && !untouched) setOpened((was) => (was !== null && was.arrivedAt !== null ? { ...was, arrivedAt: null } : was));
   }, [arrivedAt, untouched]);
+
+  // ---- membership: what a preview says about itself. The way to the membership page is offered only to a viewer who could
+  //      redeem a code on this device; a child account, a switched session, a minor, an undeclared account and the iOS shell
+  //      read a plain sentence — and so does a session that has not heard of the feature yet (read before the switch was turned
+  //      on): the membership page would send it on to /settings. Endpoint 135 is asked once, for the one thing the playlist
+  //      cannot tell: a member whose time ran out ----
+  const membershipOn = server?.membership === true;
+  const offer = preview && membershipOn && mayRedeem(user, session) && redeemHere();
+  const [standingAsked, setStandingAsked] = useState(false);
+  useEffect(() => {
+    if (preview && membershipOn) setStandingAsked(true);
+  }, [preview, membershipOn]);
+  const standing = useApi((signal) => getMembership(signal), [], { enabled: standingAsked }).data;
+  const ranOut = preview && standing && !standing.member ? lapsedDayLabel(standing.until, settings?.timezone) : '';
+  const lapsed = ranOut ? zh.member.status.expired(ranOut) : null;
+  const memberLink = offer ? <Link to={routePaths.membership}>{zh.listen.aboutMember}</Link> : null;
+  const notice = preview && everything && (
+    <p className="listen__preview" role="note">
+      {lapsed && <span>{lapsed}</span>}
+      <span>{zh.listen.preview(everything.length, everything.length + locked)}</span>
+      {memberLink ?? <span>{zh.listen.previewRest}</span>}
+    </p>
+  );
 
   // ---- the finished screens replace the transport bar: a keyboard focus that sat on it falls to <body>, and the screen's
   //      heading takes it — announced, and Tab goes on from there. A focus that is still on a control (the options) stays ----
@@ -403,6 +451,26 @@ export default function ListenPage() {
     );
   }
 
+  if (preview && total === 0) {
+    // a member list of which nothing is free to hear (a preview of 0 words): not an empty set, and said so
+    return (
+      <section className="page listen">
+        {head}
+        <EmptyState
+          title={zh.listen.memberOnly}
+          description={
+            (lapsed || memberLink) && (
+              <>
+                {lapsed} {memberLink}
+              </>
+            )
+          }
+          action={{ label: exitLabel, to: exitTo }}
+        />
+      </section>
+    );
+  }
+
   if (total === 0) {
     return (
       <section className="page listen">
@@ -416,6 +484,7 @@ export default function ListenPage() {
     return (
       <section className="page listen">
         {head}
+        {notice}
         <EmptyState title={zh.listen.noVoice} action={{ label: studyLabel, to: studyTo }} />
       </section>
     );
@@ -430,6 +499,7 @@ export default function ListenPage() {
   return (
     <section className="page listen">
       {head}
+      {notice}
       {grouped && list && (
         // the groups of a bank set: the select names the one on stage and jumps to any other, which then plays from its first word
         <div className="listen__groups">
@@ -443,7 +513,7 @@ export default function ListenPage() {
               );
             })}
           </select>
-          <span className="listen__count">{zh.bank.counts(list.length)}</span>
+          {!preview && <span className="listen__count">{zh.bank.counts(list.length)}</span>}
         </div>
       )}
       <div className="listen__meter" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={position} aria-label={zh.listen.title}>
@@ -532,10 +602,11 @@ export default function ListenPage() {
           </div>
         </div>
       ) : ended ? (
-        // `follow` at its end — of the list, or of the last group of a set (a group with another behind it never gets here)
+        // `follow` at its end — of the list, or of the last group of a set (a group with another behind it never gets here);
+        // the end of a preview is named as that, grouped or not: more words exist
         <div className="listen__finished">
           <p className="listen__finished-title" role="status" tabIndex={-1} ref={finishedTitleRef}>
-            {grouped ? zh.listen.finishedAll : zh.listen.finished}
+            {preview ? zh.listen.previewEnded : grouped ? zh.listen.finishedAll : zh.listen.finished}
           </p>
           {skipped}
           <div className="listen__actions">

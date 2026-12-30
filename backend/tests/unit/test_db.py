@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import sqlite3
 from pathlib import Path
@@ -19,6 +20,7 @@ EXPECTED_TABLES = {
     "family_codes",  # 0019 (docs/AUTH_SIGNUP_DESIGN.md §5.1–5.2: child login codes + claim codes, slice 1-B)
     "wechat_tickets",  # 0020 (docs/AUTH_SIGNUP_DESIGN.md §5.3: the WeChat login bridge, slice 2-A)
     "assignments", "assignment_words",  # 0022 (布置词汇, docs/releases/2026-11-assignments.md)
+    "memberships", "member_codes", "member_events",  # 0023 (会员, wd/membership.py)
 }
 
 
@@ -53,7 +55,7 @@ def test_fresh_migration_creates_schema_and_one_bookkeeping_row_per_file(setting
         assert result.from_version == 0 and result.to_version == shipped[-1][0]
         tables = set(db.table_names(c))
         assert tables == EXPECTED_TABLES
-        assert len(tables) == 32
+        assert len(tables) == 35
         assert db.view_names(c) == ["v_bank"]
         rows = c.execute("SELECT version, name FROM schema_migrations ORDER BY version").fetchall()
         assert [tuple(r) for r in rows] == shipped  # one row per file, written by the runner
@@ -62,6 +64,14 @@ def test_fresh_migration_creates_schema_and_one_bookkeeping_row_per_file(setting
         assert not c.in_transaction
     finally:
         c.close()
+
+
+def test_the_rehearsal_script_expects_the_migrated_table_count(conn):
+    """``scripts/rehearse_migration.py`` checks a migrated copy of the live database against its own ``EXPECTED_TABLE_COUNT``: a
+    migration that adds a table moves that constant with the 35 above (it stood at 30 from 0020 until 0023)."""
+    script = (Path(__file__).resolve().parents[3] / "scripts" / "rehearse_migration.py").read_text(encoding="utf-8")
+    [expected] = re.findall(r"^EXPECTED_TABLE_COUNT = (\d+)\b", script, flags=re.MULTILINE)
+    assert int(expected) == len(db.table_names(conn))
 
 
 def test_second_run_has_nothing_pending(conn):

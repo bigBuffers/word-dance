@@ -2,14 +2,19 @@
 // test is offered only once the switch is on AND a URL is saved (the server requires both), its failures are
 // reported in zh from the response's closed-set `reason` (API.md 17; HTTP status / connection advice as the fallback,
 // never the transport text), and the queued test e-mail is announced as queued, not as a success.
+// The last block is the membership row of the account section (API.md 135): absent — and nothing asked — while the server flag is
+// off; the standing and the link per viewer kind; a child account and a switched session read plain text, and only while a member;
+// the extra line of the delete sheet.
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Settings, ThirdPartyProvider, User } from '@/api/types';
+import type { Membership, SessionInfo, Settings, ThirdPartyProvider, User } from '@/api/types';
 import { AuthProvider } from '@/auth/AuthContext';
 import { ToastProvider } from '@/components/ui/Toast';
 import { exportAccountUrl } from '@/api/endpoints';
 import { zh } from '@/i18n/zh';
+import { localDateIn, parseLocalDate } from '@/utils/date';
+import { lapsedDayLabel, lastDayLabel } from '@/utils/membership';
 import SettingsPage, { buildImportBody, THIRD_PARTY_PROVIDERS, toggleStageSetting, webhookFailureReason } from './SettingsPage';
 
 const HOOK = 'https://hooks.example.com/x';
@@ -19,7 +24,10 @@ let lastLoginMethod = false; // the server's `ways_in` verdict for a third-party
 const baseUser: User = { id: 1, username: 'alice', display_name: 'alice', email: 'a@example.com', email_verified: true, role: 'user', onboarding_state: 'done', created_at: '2026-10-14T00:00:00Z', has_password: true, phone_masked: null, needs_profile: false, age_band: null, account_kind: 'learner', is_child: false, needs_profile_prompt: false, providers: [] };
 let user: User = baseUser;
 const baseServer = { version: '0.1.0', registration_mode: 'open', email_configured: true, ai_enabled: true, images_enabled: true, dev: false, needs_setup: false, audio: false, audio_key: '', audio_zh: false, sms_enabled: false, wechat_enabled: false, qq_enabled: false, apple_enabled: false };
-let server = baseServer;
+let server: typeof baseServer & { membership?: boolean } = baseServer;
+const OWN_SESSION: SessionInfo = { guardian: null, gate_until: null };
+let session: SessionInfo = OWN_SESSION; // set to a switched session by the membership block only
+let membership: Membership | null = null; // what endpoint 135 answers; null = the endpoint is not there (404)
 
 let settings: Settings;
 let calls: { method: string; path: string; body: unknown; status: number }[];
@@ -37,7 +45,8 @@ function installFetch() {
         calls.push({ method, path, body, status });
         return json(status, payload);
       };
-      if (method === 'GET' && path === '/api/auth/me') return respond(200, { user, settings, server, counters: { suggestions_open: 0, attention: 0 }, session: { guardian: null, gate_until: null } });
+      if (method === 'GET' && path === '/api/auth/me') return respond(200, { user, settings, server, counters: { suggestions_open: 0, attention: 0 }, session });
+      if (method === 'GET' && path === '/api/membership' && membership) return respond(200, membership);
       if (method === 'GET' && path === '/api/settings/timezones') return respond(200, { items: ['Asia/Shanghai'] });
       if (method === 'PUT' && path === '/api/settings') {
         const changes = body ?? {};
@@ -799,5 +808,191 @@ describe('account - guardian and child accounts (FRONTEND 5.8, API.md 8 / 108 / 
     fireEvent.click(submit);
     await waitFor(() => expect(calls.filter((c) => c.method === 'DELETE' && c.path === '/api/account').map((c) => c.body)).toEqual([{ password: 'secret123' }, { password: 'secret123', delete_children: true }]));
     expect(await screen.findByText('login-page')).toBeTruthy();
+  });
+});
+
+describe('account - membership (FRONTEND 5.8, API.md 135)', () => {
+  const TZ = 'Asia/Shanghai';
+  const FAR = '2031-01-01T16:00:00Z'; // the start of 2031-01-02 in Shanghai: the last day is 2031-01-01
+  const PAST = '2020-03-01T16:00:00Z';
+  const CUT = '2020-03-01T10:00:00Z'; // 18:00 in Shanghai: an end an admin deduction left inside a day
+  /** An end `n` days ahead as the server rounds it: the instant the day after that one starts in Shanghai. */
+  const endIn = (n: number) => new Date(parseLocalDate(localDateIn(new Date(), TZ))!.getTime() + (n + 1) * 86_400_000 - 8 * 3_600_000).toISOString();
+  const none: Membership = { enabled: true, member: false, until: null, via: null, can_redeem: true, blocked: null, listen_sources: ['learning', 'known'], listen_preview: 20, plans: [{ days: 30, price: '15' }], contact: 'ask', events: [], warnings: [] };
+  const adult: User = { ...baseUser, age_band: 'adult' };
+  const childUser: User = { ...baseUser, id: 4, is_child: true, has_password: false, age_band: 'u14' };
+  const PRICE = /[\u00a5\uffe5]/;
+
+  beforeEach(() => {
+    calls = [];
+    user = adult;
+    server = { ...baseServer, membership: true };
+    session = OWN_SESSION;
+    membership = none;
+    settings = {
+      stages: ['xs'], current_stage: 'xs', timezone: TZ, push_time: '08:00', push_enabled: false, email_enabled: false, email_verified: true,
+      webhook_enabled: false, webhook_url: null, webhook_format: 'generic', daily_new_count: 5, daily_screen_count: 5, max_reviews: 60,
+      show_images: true, zh_examples: 'tap', auto_pronounce: false, accent: 'en-US', dance_mode: 'full', image_word: true, next_push_at: null,
+    } as unknown as Settings;
+    installFetch();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    session = OWN_SESSION;
+    membership = null;
+    server = baseServer;
+  });
+
+  const accountSection = async () => (await screen.findByRole('heading', { name: zh.settings.account })).closest('section') as HTMLElement;
+  /** The membership row (its label is the row's first span), or null. */
+  const memberRow = (section: HTMLElement) => {
+    const label = within(section).queryByText(zh.settings.member, { selector: '.settings__row > span' });
+    return label ? (label.closest('.settings__row') as HTMLElement) : null;
+  };
+  const asked = () => calls.filter((c) => c.path === '/api/membership');
+  /** The row once endpoint 135 has answered. */
+  const rowOf = async () => {
+    const section = await accountSection();
+    await waitFor(() => expect(memberRow(section)).not.toBeNull());
+    return memberRow(section) as HTMLElement;
+  };
+  /** The text of the row's state, without its label and its button. */
+  const stateOf = (row: HTMLElement) => row.querySelector('.settings__member-state')?.textContent ?? null;
+
+  it('while the server flag is off there is no row, no request and no extra line in the delete sheet', async () => {
+    server = baseServer; // an older server: the flag is not even there
+    const old = renderSettings();
+    let section = await accountSection();
+    await screen.findByText(zh.settings.export);
+    expect(memberRow(section)).toBeNull();
+    old.unmount();
+
+    server = { ...baseServer, membership: false };
+    renderSettings();
+    section = await accountSection();
+    await screen.findByText(zh.settings.export);
+    expect(memberRow(section)).toBeNull();
+    fireEvent.click(within(section).getByRole('button', { name: zh.settings.deleteAccount }));
+    const sheet = (await screen.findByRole('heading', { name: zh.settings.deleteAccount })).closest('dialog') as HTMLElement;
+    expect(within(sheet).queryByText(zh.settings.deleteMember)).toBeNull();
+    expect(asked()).toEqual([]);
+  });
+
+  it('an account that is not a member reads so, with the link to the membership page; endpoint 135 is asked once', async () => {
+    renderSettings();
+    const row = await rowOf();
+    expect(stateOf(row)).toBe(zh.settings.memberNone);
+    expect(within(row).getByRole('link', { name: zh.settings.memberView }).getAttribute('href')).toBe('/membership');
+    expect(row.textContent).not.toMatch(PRICE); // the payload carried a price list: the row never prints one
+    fireEvent.click(screen.getByRole('switch', { name: zh.settings.pushEnabled })); // a change elsewhere on the page asks nothing again
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
+    expect(asked()).toHaveLength(1);
+  });
+
+  it('the state text per standing: the last day (with the days left in the last week), lapsed, admin; a minor reads its state like anyone', async () => {
+    const cases: [string, Partial<Membership>, Partial<User>, string][] = [
+      ['member', { member: true, until: FAR, via: 'self' }, {}, zh.settings.memberUntil(lastDayLabel(FAR, TZ))],
+      ['last week', { member: true, until: endIn(3), via: 'self' }, {}, `${zh.settings.memberUntil(lastDayLabel(endIn(3), TZ))} · ${zh.member.status.daysLeft(3)}`],
+      ['last day', { member: true, until: endIn(0), via: 'self' }, {}, `${zh.settings.memberUntil(lastDayLabel(endIn(0), TZ))} · ${zh.member.status.daysLeft(0)}`],
+      ['lapsed', { until: PAST }, {}, zh.settings.memberExpired(lapsedDayLabel(PAST, TZ))],
+      ['lapsed at an end that is no day boundary', { until: CUT }, {}, zh.settings.memberExpired(lapsedDayLabel(CUT, TZ))], // the day it ran out, not the one before
+      ['admin', { member: true, via: 'admin', can_redeem: false, blocked: 'admin' }, { role: 'admin' }, zh.settings.memberAdmin],
+      ['minor', { can_redeem: false, blocked: 'minor', plans: [], contact: '' }, { age_band: '14plus' }, zh.settings.memberNone],
+      ['undeclared', { can_redeem: false, blocked: 'undeclared', plans: [], contact: '' }, { age_band: null }, zh.settings.memberNone],
+    ];
+    for (const [name, standing, who, text] of cases) {
+      membership = { ...none, ...standing };
+      user = { ...adult, ...who };
+      const view = renderSettings();
+      const row = await rowOf();
+      expect([name, stateOf(row)]).toEqual([name, text]);
+      expect([name, within(row).getAllByRole('link').map((a) => a.getAttribute('href'))]).toEqual([name, ['/membership']]);
+      expect(row.textContent).not.toMatch(PRICE);
+      view.unmount();
+    }
+  });
+
+  it('a child account has the row only while it is a member — plain text, nothing to tap', async () => {
+    user = childUser;
+    membership = { ...none, can_redeem: false, blocked: 'child' };
+    const first = renderSettings();
+    const section = await accountSection();
+    await waitFor(() => expect(asked()).toHaveLength(1));
+    await screen.findByText(zh.settings.childManaged);
+    expect(memberRow(section)).toBeNull();
+    expect(section.textContent).not.toContain(zh.settings.memberNone);
+    first.unmount();
+
+    membership = { ...none, member: true, until: endIn(2), via: 'guardian', can_redeem: false, blocked: 'child' };
+    const member = renderSettings();
+    let row = await rowOf();
+    expect(stateOf(row)).toBe(zh.member.status.until(lastDayLabel(endIn(2), TZ))); // no countdown
+    expect([within(row).queryAllByRole('link'), within(row).queryAllByRole('button')]).toEqual([[], []]);
+    expect(row.textContent).not.toMatch(PRICE);
+    member.unmount();
+
+    membership = { ...none, member: true, until: null, via: 'guardian', can_redeem: false, blocked: 'child' }; // the guardian is an admin: no end
+    renderSettings();
+    row = await rowOf();
+    expect(stateOf(row)).toBe(zh.member.status.active);
+    expect(within(row).queryAllByRole('link')).toEqual([]);
+  });
+
+  it('a device switched into a child account is treated like the child', async () => {
+    user = childUser;
+    session = { guardian: { id: 1, display_name: 'Mom' }, gate_until: null };
+    membership = { ...none, until: PAST, can_redeem: false, blocked: 'child' };
+    const first = renderSettings();
+    const section = await accountSection();
+    await waitFor(() => expect(asked()).toHaveLength(1));
+    await screen.findByText(zh.settings.childManaged);
+    expect(memberRow(section)).toBeNull(); // not a member: not even the lapsed line
+    first.unmount();
+
+    membership = { ...none, member: true, until: FAR, via: 'guardian', can_redeem: false, blocked: 'child' };
+    renderSettings();
+    const row = await rowOf();
+    expect(stateOf(row)).toBe(zh.member.status.until(lastDayLabel(FAR, TZ)));
+    expect([within(row).queryAllByRole('link'), within(row).queryAllByRole('button')]).toEqual([[], []]);
+  });
+
+  it('the switched session alone is enough: a user that does not look like a child gets no link either', async () => {
+    user = adult; // `is_child: false` — never the server's answer in a switched session; the session decides by itself
+    session = { guardian: { id: 1, display_name: 'Mom' }, gate_until: null };
+    membership = { ...none, member: true, until: FAR, via: 'guardian' }; // and a payload that would let it redeem
+    const member = renderSettings();
+    const row = await rowOf();
+    expect(stateOf(row)).toBe(zh.member.status.until(lastDayLabel(FAR, TZ)));
+    expect([within(row).queryAllByRole('link'), within(row).queryAllByRole('button')]).toEqual([[], []]);
+    expect(row.textContent).not.toMatch(PRICE);
+    member.unmount();
+
+    membership = none; // not a member: no row at all, so nothing that leads to the membership page
+    calls = [];
+    renderSettings();
+    const section = await accountSection();
+    await waitFor(() => expect(asked()).toHaveLength(1));
+    await screen.findByText(zh.settings.export);
+    expect(memberRow(section)).toBeNull();
+    expect(within(section).queryByRole('link', { name: zh.settings.memberView })).toBeNull();
+  });
+
+  it("the delete sheet warns about the remaining time only while the account's own membership is in force", async () => {
+    const lineFor = async (standing: Partial<Membership>, who: Partial<User> = {}) => {
+      membership = { ...none, ...standing };
+      user = { ...adult, ...who };
+      const view = renderSettings();
+      await rowOf();
+      fireEvent.click(screen.getByRole('button', { name: zh.settings.deleteAccount }));
+      const sheet = (await screen.findByRole('heading', { name: zh.settings.deleteAccount })).closest('dialog') as HTMLElement;
+      const shown = within(sheet).queryByText(zh.settings.deleteMember) !== null;
+      view.unmount();
+      return shown;
+    };
+    expect(await lineFor({ member: true, until: FAR, via: 'self' })).toBe(true);
+    expect(await lineFor({ member: true, until: FAR, via: 'self' }, { account_kind: 'guardian' })).toBe(true);
+    expect(await lineFor({})).toBe(false);
+    expect(await lineFor({ until: PAST })).toBe(false);
+    expect(await lineFor({ member: true, via: 'admin', can_redeem: false, blocked: 'admin' }, { role: 'admin' })).toBe(false);
   });
 });

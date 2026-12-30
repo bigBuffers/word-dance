@@ -1,0 +1,99 @@
+/* MembershipPage — 会员 (FRONTEND §5.8). Cards on the narrow page; colours from tokens only. */
+.member__card {
+  margin-bottom: var(--space-4);
+}
+
+.member__card h2 {
+  margin-bottom: var(--space-3);
+  font-size: var(--text-md);
+}
+
+.member__card p {
+  margin: 0 0 var(--space-2);
+  line-height: 1.6;
+}
+
+.member__card > :last-child {
+  margin-bottom: 0;
+}
+
+/* the standing: the one thing every viewer gets, so it is the largest text on the page */
+.member__status {
+  border-left: 4px solid var(--line);
+}
+
+.member__status.is-member {
+  border-left-color: var(--good);
+  background: var(--good-soft);
+}
+
+.member__card .member__status-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.member__card .member__status-note {
+  margin: var(--space-1) 0 0;
+  color: var(--hard-ink);
+  font-size: var(--text-sm);
+}
+
+.member__plans {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.member__plan {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--brand-soft);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the operator's own words (WD_MEMBER_CONTACT): kept as written, long addresses wrap */
+.member__card .member__contact {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.member__card .member__hint {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.member__form {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.member__events {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.member__event {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  /* a row breaks between its parts (at the spaces), not inside a date */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.member__event:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}

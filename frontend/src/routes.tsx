@@ -10,6 +10,9 @@
 // so onboarded and bare like `/study`, unlike the rest of `/bank*`.
 // Spot check: `/bank/quiz?state=learning|known` (up to ten four-choice questions over the same two sets, endpoint 134) — onboarded
 // and bare like the free review it belongs to.
+// Membership: `/membership` (the viewer's standing, what a member gets, the offer and the redeem form, the record — endpoints 135 /
+// 136) — under the shell beside `/settings`, no onboarding guard; the page itself sends the visitor to /settings while
+// `server.membership` is off.
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import type { BankStudyState } from '@/api/types';
@@ -37,6 +40,7 @@ const SuggestionsPage = lazy(() => import('@/pages/SuggestionsPage'));
 const HistoryPage = lazy(() => import('@/pages/HistoryPage'));
 const BatchPage = lazy(() => import('@/pages/BatchPage'));
 const SettingsPage = lazy(() => import('@/pages/SettingsPage'));
+const MembershipPage = lazy(() => import('@/pages/MembershipPage'));
 const ChildrenPage = lazy(() => import('@/pages/ChildrenPage'));
 const AssignPage = lazy(() => import('@/pages/AssignPage'));
 const ChildLoginPage = lazy(() => import('@/pages/ChildLoginPage'));
@@ -69,6 +73,7 @@ export const routePaths = {
   history: '/history',
   batch: (batchId: number) => `/history/${batchId}`,
   settings: '/settings',
+  membership: '/membership',
   children: '/children',
   assign: '/assign',
   admin: '/admin',
@@ -129,6 +134,7 @@ export function AppRoutes() {
             <Route path="/bank/add" element={<AddWordsPage />} />
             <Route path="/bank/suggestions" element={<SuggestionsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/membership" element={<MembershipPage />} />
             <Route path="/children" element={<ChildrenPage />} />
             <Route path="/assign" element={<AssignPage />} />
 

@@ -2,10 +2,13 @@
 // whether new-account sends are still open), the users table marks accounts without a password and shows the masked phone, and
 // the disputed-bindings card lists endpoint 92's rows with the restore action → endpoint 93 (the row leaves the list on success; a 409
 // `identity_taken` is a toast and the row stays).
+// The membership tab (API.md 135 / 137–141) exists only while `server.membership`: the selling banner from `Membership.warnings`,
+// codes made through endpoint 138 and shown once, the status filter of the code list, the void action behind a confirmation
+// (139), the member list (140) and the adjustment form (141).
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AdminHealth, AdminOverview, AdminUser, DisputedIdentity, Page, Settings, User } from '@/api/types';
+import type { AdminHealth, AdminMember, AdminMemberCode, AdminOverview, AdminUser, DisputedIdentity, Membership, Page, Settings, User } from '@/api/types';
 import { AuthProvider } from '@/auth/AuthContext';
 import { ToastProvider } from '@/components/ui/Toast';
 import { zh } from '@/i18n/zh';
@@ -20,7 +23,8 @@ const settings: Settings = {
   show_images: true, zh_examples: 'tap', auto_pronounce: false, accent: 'en-US', dance_mode: 'full', image_word: true, email_enabled: false, webhook_enabled: false, webhook_url: null, webhook_format: 'generic',
   next_push_at: null, email_verified: true, updated_at: ISO,
 };
-const me = () => json(200, { user: admin, settings, server: { version: '0.1.0', registration_mode: 'verified', email_configured: true, ai_enabled: true, images_enabled: true, dev: false, needs_setup: false, audio: false, audio_key: '', audio_zh: false, sms_enabled: true, wechat_enabled: false, qq_enabled: false, apple_enabled: false }, counters: { suggestions_open: 0, attention: 0 }, session: { guardian: null, gate_until: null } });
+let membershipOn = false; // `ServerFlags.membership`: the membership tab exists only while it is true
+const me = () => json(200, { user: admin, settings, server: { version: '0.1.0', registration_mode: 'verified', email_configured: true, ai_enabled: true, images_enabled: true, dev: false, needs_setup: false, audio: false, audio_key: '', audio_zh: false, sms_enabled: true, wechat_enabled: false, qq_enabled: false, apple_enabled: false, membership: membershipOn }, counters: { suggestions_open: 0, attention: 0 }, session: { guardian: null, gate_until: null } });
 
 const overview: AdminOverview = {
   users: { total: 12, active_7d: 5 },
@@ -54,6 +58,7 @@ const disputedRow: DisputedIdentity = { id: 7, user: { id: 2, username: 'u_ab23c
 const disputed = (): Page<DisputedIdentity> => ({ items: [disputedRow], page: 1, page_size: 50, total: 1 });
 
 type Handler = (init?: RequestInit) => Response;
+const L_NOTE = zh.admin.labels.note;
 function mockFetch(routes: Record<string, Handler>) {
   const fn = vi.fn<typeof fetch>((input, init) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
@@ -167,5 +172,208 @@ describe('AdminPage', () => {
     expect(await screen.findByText('the number is live elsewhere')).toBeTruthy(); // identity_taken shows the server's wording (it names the identity)
     expect(within(card).getByText('138****8001')).toBeTruthy();
     expect(screen.queryByText(zh.admin.restored)).toBeNull();
+  });
+});
+
+// ---- the membership tab (API.md 135, 137–141) ----
+
+const M = zh.admin.member;
+const standing: Membership = { enabled: true, member: true, until: null, via: 'admin', can_redeem: false, blocked: 'admin', listen_sources: ['learning', 'known'], listen_preview: 20, plans: [], contact: '', events: [], warnings: [] };
+const code = (over: Partial<AdminMemberCode> = {}): AdminMemberCode => ({ id: 8, tail: 'PQRS', days: 30, note: 'gift', status: 'unused', created_at: ISO, expires_at: null, redeemed_at: null, redeemed_by: null, redeemed_username: null, voided_at: null, ...over });
+const member = (over: Partial<AdminMember> = {}): AdminMember => ({ user_id: 5, username: 'bob', display_name: 'Bob', member: true, until: '2027-01-01T16:00:00Z', updated_at: ISO, ...over });
+const pageOf = <T,>(items: T[]): Page<T> => ({ items, page: 1, page_size: 50, total: items.length });
+const bodyOf = (init?: RequestInit) => (typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : null);
+const memberRoutes = (over: Record<string, Handler> = {}): Record<string, Handler> => ({
+  ...baseRoutes(),
+  '/api/membership': () => json(200, standing),
+  '/api/admin/member-codes': () => json(200, pageOf([code(), code({ id: 7, tail: 'WXYZ', status: 'redeemed', redeemed_at: ISO, redeemed_by: 5, redeemed_username: 'bob' })])),
+  '/api/admin/members': () => json(200, pageOf([member()])),
+  ...over,
+});
+/** The requests to `path` so far, as `METHOD url`. */
+const requests = (fetchMock: ReturnType<typeof mockFetch>, path: string) => fetchMock.mock.calls.filter(([u]) => String(u).split('?')[0] === path).map(([u, init]) => `${init?.method ?? 'GET'} ${String(u)}`);
+const card = async (title: string) => (await screen.findByRole('heading', { name: title })).closest('section') as HTMLElement;
+const openMembers = async () => fireEvent.click(await screen.findByRole('tab', { name: zh.admin.tabs.members }));
+
+describe('AdminPage · the membership tab', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.localStorage.clear();
+    membershipOn = false;
+  });
+
+  it('is not there while the server flag is off — also when it was the tab left open — and nothing of it is asked', async () => {
+    window.localStorage.setItem('wd.adminTab', JSON.stringify('members')); // left open before the flag went off
+    const fetchMock = mockFetch(memberRoutes());
+    renderAdmin();
+    await screen.findByText('150 / 200'); // the overview, not an empty panel
+    expect(screen.queryByRole('tab', { name: zh.admin.tabs.members })).toBeNull();
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([zh.admin.tabs.overview, zh.admin.tabs.users, zh.admin.tabs.jobs, zh.admin.tabs.ai, zh.admin.tabs.reports, zh.admin.tabs.events, zh.admin.tabs.config]);
+    for (const path of ['/api/membership', '/api/admin/member-codes', '/api/admin/members']) expect(requests(fetchMock, path)).toEqual([]);
+  });
+
+  it('with the flag on the tab stands after the users tab and shows the three cards; no banner while nothing is missing', async () => {
+    membershipOn = true;
+    const fetchMock = mockFetch(memberRoutes());
+    renderAdmin();
+    await openMembers();
+    expect(screen.getAllByRole('tab').map((t) => t.textContent).slice(0, 3)).toEqual([zh.admin.tabs.overview, zh.admin.tabs.users, zh.admin.tabs.members]);
+    const codes = await card(M.codes);
+    const row = (await within(codes).findByText('PQRS')).closest('tr') as HTMLElement;
+    expect(within(row).getByText(M.statuses.unused)).toBeTruthy();
+    expect(within(row).getByRole('button', { name: M.void })).toBeTruthy();
+    const used = within(codes).getByText('WXYZ').closest('tr') as HTMLElement;
+    expect(within(used).getByText(M.statuses.redeemed)).toBeTruthy();
+    expect(within(used).getByText('bob')).toBeTruthy();
+    expect(within(used).queryByRole('button', { name: M.void })).toBeNull(); // only an unused code can be voided
+    const members = await card(M.members);
+    const bob = (await within(members).findByText('Bob')).closest('tr') as HTMLElement;
+    expect(within(bob).getByText(M.inForce)).toBeTruthy();
+    expect(bob.textContent).toMatch(/2027/); // an end may lie years ahead: the year is printed
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText(M.daysHint)).toBeTruthy();
+    expect(screen.getByText(M.expiresHint)).toBeTruthy();
+    expect(requests(fetchMock, '/api/admin/member-codes')).toEqual(['GET /api/admin/member-codes?status=all&page=1&page_size=50']);
+    expect(requests(fetchMock, '/api/admin/members')).toEqual(['GET /api/admin/members?page=1&page_size=50']);
+  });
+
+  it('the banner lists what is not in place for selling, in plain words', async () => {
+    membershipOn = true;
+    mockFetch(memberRoutes({ '/api/membership': () => json(200, { ...standing, warnings: ['audio_licence', 'model_licence'] }) }));
+    renderAdmin();
+    await openMembers();
+    const banner = await screen.findByRole('alert');
+    expect(within(banner).getByText(M.warningsTitle)).toBeTruthy();
+    expect(within(banner).getAllByRole('listitem').map((li) => li.textContent)).toEqual([M.warnings.audio_licence, M.warnings.model_licence]);
+  });
+
+  it('making codes posts endpoint 138 and shows the plain codes once, with copy-all; the list is asked again', async () => {
+    membershipOn = true;
+    const posted: unknown[] = [];
+    const fetchMock = mockFetch(
+      memberRoutes({
+        '/api/admin/member-codes': (init) => {
+          if (init?.method !== 'POST') return json(200, pageOf([code()]));
+          posted.push(bodyOf(init));
+          return json(201, { codes: ['AAAA-BBBB-CCCC-DDDD', 'EEEE-FFFF-GGGG-HHHH'], days: 90, expires_at: '2027-03-01T00:00:00Z' });
+        },
+      }),
+    );
+    const copied: string[] = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (text: string) => (copied.push(text), Promise.resolve()) } });
+    renderAdmin();
+    await openMembers();
+    const create = await card(M.create);
+    const submit = within(create).getByRole('button', { name: M.submit }) as HTMLButtonElement;
+    fireEvent.change(within(create).getByLabelText(M.count), { target: { value: '500' } });
+    expect(submit.disabled).toBe(true); // beyond the limit: refused here, never quietly cut to 100
+    fireEvent.change(within(create).getByLabelText(M.count), { target: { value: '2' } });
+    fireEvent.change(within(create).getByLabelText(M.days), { target: { value: '90' } });
+    fireEvent.change(within(create).getByLabelText(M.expiresIn), { target: { value: '60' } });
+    fireEvent.change(within(create).getByLabelText(L_NOTE), { target: { value: ' spring gift ' } });
+    expect(submit.disabled).toBe(false);
+    fireEvent.click(submit);
+    const shown = (await within(create).findByText(M.once)).closest('.member-codes') as HTMLElement;
+    expect(posted).toEqual([{ count: 2, days: 90, expires_in_days: 60, note: 'spring gift' }]);
+    expect(shown.querySelector('.member-codes__list')?.textContent).toBe('AAAA-BBBB-CCCC-DDDD\nEEEE-FFFF-GGGG-HHHH');
+    expect(shown.textContent).toContain(M.created(2, 90));
+    expect(shown.textContent).toMatch(/2027/); // the expiry of these codes
+    fireEvent.click(within(shown).getByRole('button', { name: M.copyAll }));
+    await waitFor(() => expect(copied).toEqual(['AAAA-BBBB-CCCC-DDDD\nEEEE-FFFF-GGGG-HHHH']));
+    expect(await screen.findByText(zh.common.copied)).toBeTruthy();
+    await waitFor(() => expect(requests(fetchMock, '/api/admin/member-codes').filter((r) => r.startsWith('GET'))).toHaveLength(2));
+    // the plain codes are nowhere else: the list knows a code by its last four characters
+    expect((await card(M.codes)).textContent).not.toContain('AAAA-BBBB');
+
+    // an empty expiry means none (null on the wire), an empty note is left out
+    fireEvent.change(within(create).getByLabelText(M.expiresIn), { target: { value: '' } });
+    fireEvent.change(within(create).getByLabelText(L_NOTE), { target: { value: '  ' } });
+    fireEvent.click(submit);
+    await waitFor(() => expect(posted).toHaveLength(2));
+    expect(posted[1]).toEqual({ count: 2, days: 90, expires_in_days: null });
+  });
+
+  it('the status filter asks endpoint 137 for that status from page 1', async () => {
+    membershipOn = true;
+    const fetchMock = mockFetch(memberRoutes());
+    renderAdmin();
+    await openMembers();
+    const codes = await card(M.codes);
+    await within(codes).findByText('PQRS');
+    const select = within(codes).getByRole('combobox') as HTMLSelectElement;
+    expect(Array.from(select.options).map((o) => o.textContent)).toEqual([M.statuses.all, M.statuses.unused, M.statuses.redeemed, M.statuses.voided, M.statuses.expired]);
+    fireEvent.change(select, { target: { value: 'voided' } });
+    await waitFor(() => expect(requests(fetchMock, '/api/admin/member-codes')).toEqual(['GET /api/admin/member-codes?status=all&page=1&page_size=50', 'GET /api/admin/member-codes?status=voided&page=1&page_size=50']));
+  });
+
+  it('void asks first, posts endpoint 139 and the row turns voided; cancelling posts nothing', async () => {
+    membershipOn = true;
+    const fetchMock = mockFetch(memberRoutes({ '/api/admin/member-codes/8/void': () => json(200, code({ status: 'voided', voided_at: ISO })) }));
+    renderAdmin();
+    await openMembers();
+    const codes = await card(M.codes);
+    const row = (await within(codes).findByText('PQRS')).closest('tr') as HTMLElement;
+    fireEvent.click(within(row).getByRole('button', { name: M.void }));
+    const dialog = screen.getByRole('alertdialog');
+    expect(within(dialog).getByText(M.voidConfirm('PQRS'))).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: zh.common.cancel }));
+    expect(requests(fetchMock, '/api/admin/member-codes/8/void')).toEqual([]);
+
+    fireEvent.click(within(row).getByRole('button', { name: M.void }));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: M.void }));
+    await waitFor(() => expect(requests(fetchMock, '/api/admin/member-codes/8/void')).toEqual(['POST /api/admin/member-codes/8/void']));
+    await waitFor(() => expect(within(row).getByText(M.statuses.voided)).toBeTruthy());
+    expect(within(row).queryByRole('button', { name: M.void })).toBeNull();
+    expect(await screen.findByText(zh.common.saved)).toBeTruthy();
+  });
+
+  it('a void the server refuses (redeemed meanwhile) is a toast, and the list is read again', async () => {
+    membershipOn = true;
+    const fetchMock = mockFetch(memberRoutes({ '/api/admin/member-codes/8/void': () => json(409, { error: { code: 'invalid_transition', message: 'already redeemed' } }) }));
+    renderAdmin();
+    await openMembers();
+    const row = (await within(await card(M.codes)).findByText('PQRS')).closest('tr') as HTMLElement;
+    fireEvent.click(within(row).getByRole('button', { name: M.void }));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: M.void }));
+    expect(await screen.findByText('already redeemed')).toBeTruthy();
+    await waitFor(() => expect(requests(fetchMock, '/api/admin/member-codes')).toHaveLength(2));
+  });
+
+  it('the adjustment form posts endpoint 141 — days may be negative, never 0 — toasts the new end and reads the member list again', async () => {
+    membershipOn = true;
+    const posted: unknown[] = [];
+    const fetchMock = mockFetch(
+      memberRoutes({
+        '/api/admin/users/5/membership': (init) => {
+          posted.push(bodyOf(init));
+          return json(200, member({ until: '2026-12-20T16:00:00Z' }));
+        },
+        '/api/admin/users/99/membership': () => json(404, { error: { code: 'not_found', message: '' } }),
+      }),
+    );
+    renderAdmin();
+    await openMembers();
+    const members = await card(M.members);
+    await within(members).findByText('Bob');
+    const submit = within(members).getByRole('button', { name: M.adjustSubmit }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    expect(within(members).getByText(M.adjustHint)).toBeTruthy();
+    fireEvent.change(within(members).getByLabelText(M.userId), { target: { value: '5' } });
+    fireEvent.change(within(members).getByLabelText(M.days), { target: { value: '0' } });
+    expect(submit.disabled).toBe(true);
+    fireEvent.change(within(members).getByLabelText(M.days), { target: { value: '-30' } });
+    fireEvent.change(within(members).getByLabelText(L_NOTE), { target: { value: 'refund' } });
+    expect(submit.disabled).toBe(false);
+    fireEvent.click(submit);
+    await waitFor(() => expect(posted).toEqual([{ days: -30, note: 'refund' }]));
+    const toast = await screen.findByText(/2026.*12.*2[01]/); // the new end, with its year
+    expect(toast.textContent).toContain(M.adjusted('').trim().slice(0, 3));
+    await waitFor(() => expect(requests(fetchMock, '/api/admin/members')).toHaveLength(2));
+    expect((within(members).getByLabelText(M.days) as HTMLInputElement).value).toBe(''); // the id stays for a second adjustment, the days do not
+
+    fireEvent.change(within(members).getByLabelText(M.userId), { target: { value: '99' } });
+    fireEvent.change(within(members).getByLabelText(M.days), { target: { value: '7' } });
+    fireEvent.click(submit);
+    expect(await screen.findByText(zh.errors.notFound)).toBeTruthy();
   });
 });

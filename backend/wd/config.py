@@ -54,7 +54,14 @@ Validation rules:
   at call time and never lands in ``Settings``); the two callback URLs must be ``https://`` (``http://`` only under ``WD_DEV=1``);
   ``WD_WECHAT_ENV`` is ``release`` / ``trial`` / ``develop``; ``WD_AUTH_FAKE_PROVIDERS=1`` (the fake WeChat / QQ / Apple clients and the
   fake consent routes) refuses to start without ``WD_DEV=1``. Nothing here is a secret for ``GET /api/admin/config`` — the paths are
-  shown, the files' contents never read into Settings (``SECRET_KEYS`` unchanged).
+  shown, the files' contents never read into Settings (``SECRET_KEYS`` unchanged);
+* 会员 (wd/membership.py, DEPLOY §4 — everything ships dark): ``WD_MEMBERSHIP_ENABLED`` is the master switch (default ``0``: nothing a
+  learner sees changes); ``WD_MEMBER_LISTEN_SOURCES`` is a comma list out of ``today`` / ``learning`` / ``known`` (lower-cased,
+  de-duplicated, kept in that order; an empty or blank value is the default ``learning,known`` — the ``WD_AI_FALLBACK_KINDS`` rule:
+  "gate nothing" is the master switch); ``WD_MEMBER_LISTEN_PREVIEW`` 0–200; ``WD_MEMBER_PLAN_MAX_DAYS`` 1–3660 bounds the periods of
+  ``WD_MEMBER_PLANS``, a comma list of ``days:price`` (at most six, no period twice, the price up to five digits and two decimals; kept
+  as normalised ``days:price`` strings in ascending order of days — ``Settings.member_plan_list`` holds the pairs); a price list
+  refuses to start without ``WD_MEMBER_CONTACT`` (free text, at most 200 characters).
 """
 
 from __future__ import annotations
@@ -62,6 +69,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import secrets
 import stat
 from dataclasses import dataclass, field, fields
@@ -86,6 +94,12 @@ MAIL_PROVIDERS = ("smtp", "aliyun_dm")  # aliyun_dm = Aliyun DirectMail SingleSe
 CAPTCHA_MODES = ("on", "off")  # the self-hosted image captcha in front of the public code sends (endpoints 79, 80, 90)
 # third-party sign-in (docs/AUTH_SIGNUP_DESIGN.md §5.3, slice 2-A)
 WECHAT_ENVS = ("release", "trial", "develop")  # WD_WECHAT_ENV — the `env_version` of the 小程序码 (develop / trial while the mini program is unpublished)
+# 会员 (wd/membership.py): the 磨耳朵 sources WD_MEMBER_LISTEN_SOURCES may name, in their canonical order — mirrors schemas.ListenSource
+MEMBER_LISTEN_SOURCES = ("today", "learning", "known")  # today = endpoint 123, learning / known = the two sets of endpoint 133
+DEFAULT_MEMBER_LISTEN_SOURCES = ("learning", "known")  # today's list stays free
+MEMBER_PLANS_MAX = 6  # entries of WD_MEMBER_PLANS
+MEMBER_CONTACT_MAX_CHARS = 200  # WD_MEMBER_CONTACT
+MEMBER_PRICE_RE = re.compile(r"\d{1,5}(\.\d{1,2})?", re.ASCII)  # the price half of a WD_MEMBER_PLANS entry (CNY, shown as written)
 COOKIE_SECURE_MODES = ("auto", "1", "0")
 IMAGE_PROVIDERS = ("wikimedia", "openverse", "pixabay", "pexels")
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
@@ -143,6 +157,29 @@ def parse_cache_voices(raw: str, name: str = "WD_AUDIO_CACHE_VOICES") -> dict[st
             raise ConfigError(f"{name} names {accent} twice")
         out[accent] = voice
     return out
+
+
+def parse_member_plans(raw: str, max_days: int) -> tuple[tuple[int, str], ...]:
+    """``WD_MEMBER_PLANS`` — ``30:15,90:38`` → ``((30, "15"), (90, "38"))`` in ascending order of days: at most
+    :data:`MEMBER_PLANS_MAX` entries, days a plain integer from 1 to ``max_days`` (``WD_MEMBER_PLAN_MAX_DAYS``) and never twice, the
+    price as :data:`MEMBER_PRICE_RE` reads it (kept as written — it is shown, never computed with); :class:`ConfigError` on anything
+    else. Empty entries are skipped, so an empty or blank value is no plan at all."""
+    plans: dict[int, str] = {}
+    for part in (p.strip() for p in raw.split(",")):
+        if not part:
+            continue
+        days_text, sep, price = (x.strip() for x in part.partition(":"))
+        if not sep or not re.fullmatch(r"\d{1,4}", days_text, re.ASCII) or not MEMBER_PRICE_RE.fullmatch(price):
+            raise ConfigError(f"WD_MEMBER_PLANS must be a comma list of `days:price` such as `30:15,90:38` (price: up to 5 digits and 2 decimals), got {part!r}")
+        days = int(days_text)
+        if not 1 <= days <= max_days:
+            raise ConfigError(f"WD_MEMBER_PLANS: a period must be between 1 and {max_days} days (WD_MEMBER_PLAN_MAX_DAYS), got {part!r}")
+        if days in plans:
+            raise ConfigError(f"WD_MEMBER_PLANS names {days} days twice")
+        plans[days] = price
+    if len(plans) > MEMBER_PLANS_MAX:
+        raise ConfigError(f"WD_MEMBER_PLANS takes at most {MEMBER_PLANS_MAX} entries, got {len(plans)}")
+    return tuple(sorted(plans.items()))
 
 
 def bailian_endpoint(workspace_id: str, region: str) -> str:
@@ -285,6 +322,13 @@ class Settings:
     apple_app_id: str = ""  # the iOS bundle id, also accepted as `aud` — read but unused until the iOS Capacitor plugin exists
     apple_callback_url: str = ""  # https://<host>/api/auth/apple/callback, registered as a Return URL (must be https)
     auth_fake_providers: bool = False  # dev only (WD_DEV=1): the fake WeChat / QQ / Apple clients + the fake consent routes; the three flags read true
+    # --- 会员 (wd/membership.py — dark until WD_MEMBERSHIP_ENABLED=1) ----------------------------------------------------
+    membership_enabled: bool = False  # the master switch: off = nothing a learner sees changes (ServerFlags.membership false, playlists whole)
+    member_listen_sources: tuple[str, ...] = DEFAULT_MEMBER_LISTEN_SOURCES  # the 磨耳朵 sources that need membership, out of today | learning | known
+    member_listen_preview: int = 20  # words of such a source a non-member gets (0 = none)
+    member_plan_max_days: int = 93  # the longest period WD_MEMBER_PLANS may name a price for
+    member_plans: tuple[str, ...] = ()  # normalised "days:price" entries in ascending order of days; display only — member_plan_list holds the pairs
+    member_contact: str = ""  # free text shown with the plans: how to get a 兑换码; required once a price is set
     # --- logging / backups / misc ---------------------------------------------------
     log_level: str = "INFO"
     log_format: str = "json"
@@ -403,6 +447,12 @@ class Settings:
     def bailian_voice_map(self) -> dict[str, str]:
         """``accent → 百炼 voice`` of ``WD_BAILIAN_TTS_VOICES`` (validated in ``from_env``; both accents present under ``bailian``)."""
         return parse_cache_voices(self.bailian_tts_voices, name="WD_BAILIAN_TTS_VOICES")
+
+    @property
+    def member_plan_list(self) -> tuple[tuple[int, str], ...]:
+        """``(days, price)`` pairs of ``WD_MEMBER_PLANS`` in ascending order of days (validated and normalised by
+        :func:`parse_member_plans` in ``from_env``); the price stays the string it was written as."""
+        return tuple((int(days), price) for days, _, price in (entry.partition(":") for entry in self.member_plans))
 
     def runtime_dirs(self) -> tuple[Path, ...]:
         """Directories that must exist under the data dir (DEPLOY §1)."""
@@ -763,6 +813,26 @@ class Settings:
             # unlike WD_SMOKE_MOCK_HTTP (ignored with a warning) this is refused: the fake consent pages would sign anyone in as anyone
             raise ConfigError("WD_AUTH_FAKE_PROVIDERS=1 needs WD_DEV=1 (a production instance never installs the fake WeChat / QQ / Apple providers)")
 
+        # 会员 (wd/membership.py): the list is kept in the canonical order whatever the order written; like WD_AI_FALLBACK_KINDS an
+        # empty or blank value is the default — "gate nothing" is WD_MEMBERSHIP_ENABLED=0, not an empty list
+        named_sources: list[str] = []
+        for src in (x.strip().lower() for x in text("WD_MEMBER_LISTEN_SOURCES", ",".join(DEFAULT_MEMBER_LISTEN_SOURCES)).split(",")):
+            if not src:
+                continue
+            if src not in MEMBER_LISTEN_SOURCES:
+                raise ConfigError(f"WD_MEMBER_LISTEN_SOURCES contains an unknown source {src!r}; allowed: {', '.join(MEMBER_LISTEN_SOURCES)}")
+            if src not in named_sources:
+                named_sources.append(src)
+        member_listen_sources = tuple(s for s in MEMBER_LISTEN_SOURCES if s in named_sources) or DEFAULT_MEMBER_LISTEN_SOURCES
+        member_plan_max_days = integer("WD_MEMBER_PLAN_MAX_DAYS", 93, 1, 3660)
+        member_plans = tuple(f"{days}:{price}" for days, price in parse_member_plans(text("WD_MEMBER_PLANS", ""), member_plan_max_days))
+        member_contact = text("WD_MEMBER_CONTACT", "")
+        if len(member_contact) > MEMBER_CONTACT_MAX_CHARS:
+            raise ConfigError(f"WD_MEMBER_CONTACT takes at most {MEMBER_CONTACT_MAX_CHARS} characters, got {len(member_contact)}")
+        if member_plans and not member_contact:
+            # a price without a way to reach the seller: the 会员 page would show what a period costs and nowhere to get a code
+            raise ConfigError("WD_MEMBER_PLANS needs WD_MEMBER_CONTACT (how to get a 兑换码 — shown under the prices)")
+
         return cls(
             data_dir=data_dir,
             db_path=db_path,
@@ -886,6 +956,12 @@ class Settings:
             apple_app_id=text("WD_APPLE_APP_ID", ""),
             apple_callback_url=apple_callback_url,
             auth_fake_providers=auth_fake_providers,
+            membership_enabled=flag("WD_MEMBERSHIP_ENABLED", False),
+            member_listen_sources=member_listen_sources,
+            member_listen_preview=integer("WD_MEMBER_LISTEN_PREVIEW", 20, 0, 200),
+            member_plan_max_days=member_plan_max_days,
+            member_plans=member_plans,
+            member_contact=member_contact,
             log_level=log_level,
             log_format=choice("WD_LOG_FORMAT", "json", LOG_FORMATS),
             log_file=text("WD_LOG_FILE", ""),

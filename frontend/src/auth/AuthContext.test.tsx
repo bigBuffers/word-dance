@@ -50,7 +50,7 @@ function me(user: Partial<User> = {}): MeResponse {
       ...user,
     },
     settings,
-    server: { version: '0.1.0', registration_mode: 'invite', email_configured: false, ai_enabled: true, images_enabled: true, dev: true, needs_setup: false, audio: true, audio_key: 'k1a2b3c4', audio_zh: true, sms_enabled: false, wechat_enabled: false, qq_enabled: false, apple_enabled: false },
+    server: { version: '0.1.0', registration_mode: 'invite', email_configured: false, ai_enabled: true, images_enabled: true, dev: true, needs_setup: false, audio: true, audio_key: 'k1a2b3c4', audio_zh: true, sms_enabled: false, wechat_enabled: false, qq_enabled: false, apple_enabled: false, membership: false },
     counters: { suggestions_open: 2, attention: 1 },
     session: { guardian: null, gate_until: null },
   };

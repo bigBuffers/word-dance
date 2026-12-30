@@ -1,4 +1,4 @@
-"""Operator diagnostics (DEPLOY §6/§9, WP5): ``wd check [db|claude|smtp|providers|all] [--db PATH]``, ``wd logs --tail N``,
+"""Operator diagnostics (DEPLOY §6/§9, WP5): ``wd check [db|claude|smtp|providers|membership|all] [--db PATH]``, ``wd logs --tail N``,
 ``wd stats``.
 
 ``check`` exits 1 when any selected check fails (0 otherwise); it never spends money (the claude check inspects the
@@ -15,6 +15,11 @@ From schema 0014 on (:data:`LEARN_ORDER_INVARIANTS_FROM_VERSION`) four learning-
 ``services.learn_order.check_lines`` (docs/analysis/2026-11-06-learn-order/DESIGN.md §2.7; ``wd learn-order`` repairs the
 first three) — and the kv block carries ``kv.learn_order.version`` and the rendered ``kv.learn_order.stats`` line before
 ``kv.backup.last``: eight ``invariant`` lines after an import (``docs/releases/2026-11-learn-order.md``).
+
+``check membership`` (会员, wd/membership.py) prints the switch, the gated 磨耳朵 sources, the preview and the price list from
+the configuration alone and fails with one line per ``membership.selling_warnings`` entry — the feature is on, a price is set
+and the pronunciation voice or the learner-side model is not licensed for a paid service; without a price it never fails and
+says what a price would still need.
 """
 
 from __future__ import annotations
@@ -36,7 +41,7 @@ from .config import ConfigError, Settings
 from .logging_setup import RING
 from .schemas import STAGE_ORDER, stage_to_index
 
-CHECK_TARGETS: tuple[str, ...] = ("db", "claude", "smtp", "providers", "all")
+CHECK_TARGETS: tuple[str, ...] = ("db", "claude", "smtp", "providers", "membership", "all")
 SMTP_CONNECT_TIMEOUT_S = 3.0
 
 # Stage-model data invariants (PLAN §2.1 / §6 S6; stage-model SYNTHESIS §3.9, D-13 / D-22). Each query counts the rows that
@@ -311,8 +316,41 @@ def check_providers(cfg: Settings, conn: sqlite3.Connection | None) -> CheckResu
     return CheckResult("providers", ok, lines)
 
 
+# what each membership.selling_warnings entry means for the operator (`wd check membership`; the admin page says the same in zh)
+MEMBER_WARNING_LINES: dict[str, str] = {
+    "audio_licence": "audio_licence: the pronunciation provider is {audio} — the macOS `say` voices, `cache` mirrors of them and `youdao` are not licensed for a paid service; set WD_AUDIO_PROVIDER=bailian before selling",
+    "model_licence": "model_licence: learner-side jobs can run on the fallback model {model} without a price (WD_AI_FALLBACK_PRICE_JSON) — a free tier allows non-commercial use only; move to a paid model before selling",
+}
+
+
+def check_membership(cfg: Settings) -> CheckResult:
+    """会员 from the configuration alone (no database, nothing spent): the switch, the 磨耳朵 sources behind it, the preview and
+    the price list. FAIL with one line per ``membership.selling_warnings`` entry (the feature is on AND a price is set — an offer
+    for sale — while the voice or the learner-side model is not licensed for one); OK otherwise. Without a price the same two
+    conditions are printed as information: what must be in place BEFORE one is set."""
+    from . import membership  # late import: the `_seed_version_line` pattern (diag stays light for `wd logs`)
+
+    plans = ", ".join(f"{days} days ¥{price}" for days, price in cfg.member_plan_list)
+    lines = [
+        f"WD_MEMBERSHIP_ENABLED: {'1' if cfg.membership_enabled else '0'}" + ("" if cfg.membership_enabled else " (off: nothing is gated, no 会员 page)"),
+        f"磨耳朵 sources that need membership: {', '.join(cfg.member_listen_sources)} (WD_MEMBER_LISTEN_SOURCES); preview: {cfg.member_listen_preview} words (WD_MEMBER_LISTEN_PREVIEW)",
+        f"plans: {plans} (WD_MEMBER_PLANS; a price may be shown for at most {cfg.member_plan_max_days} days, WD_MEMBER_PLAN_MAX_DAYS)" if plans else "plans: none — no price is shown, 兑换码 are gifts (WD_MEMBER_PLANS empty)",
+        f"contact: {'set' if cfg.member_contact else '-'} (WD_MEMBER_CONTACT)",
+    ]
+    detail = {"audio": cfg.audio_provider_effective, "model": cfg.ai_fallback_model or "-"}
+    warnings = membership.selling_warnings(cfg)
+    lines += [MEMBER_WARNING_LINES[w].format(**detail) for w in warnings]
+    if not warnings:
+        gaps = membership.selling_gaps(cfg)
+        if gaps and not cfg.member_plans:
+            lines.append("before a price is set (informational): " + "; ".join(MEMBER_WARNING_LINES[g].format(**detail) for g in gaps))
+        elif gaps:
+            lines.append("once WD_MEMBERSHIP_ENABLED=1 this check FAILS (informational): " + "; ".join(MEMBER_WARNING_LINES[g].format(**detail) for g in gaps))
+    return CheckResult("membership", not warnings, lines)
+
+
 def run_checks(cfg: Settings, target: str, *, db_path: Path | None = None) -> list[CheckResult]:
-    targets = ("db", "claude", "smtp", "providers") if target == "all" else (target,)
+    targets = ("db", "claude", "smtp", "providers", "membership") if target == "all" else (target,)
     results: list[CheckResult] = []
     conn: sqlite3.Connection | None = None
     path = Path(db_path) if db_path else cfg.db_path
@@ -331,6 +369,8 @@ def run_checks(cfg: Settings, target: str, *, db_path: Path | None = None) -> li
                 results.append(check_smtp(cfg))
             elif t == "providers":
                 results.append(check_providers(cfg, conn))
+            elif t == "membership":
+                results.append(check_membership(cfg))
     finally:
         if conn is not None:
             conn.close()
@@ -427,7 +467,7 @@ def cmd_logs(args: argparse.Namespace) -> int:
 
 
 def register_cli(sub: argparse._SubParsersAction) -> None:
-    p = sub.add_parser("check", help="health checks: db | claude | smtp | providers | all (exit 1 on failure)")
+    p = sub.add_parser("check", help="health checks: db | claude | smtp | providers | membership | all (exit 1 on failure)")
     p.add_argument("target", nargs="?", choices=CHECK_TARGETS, default="all")
     p.add_argument("--db", default=None, help="check this database file instead of WD_DB_PATH (restore drills)")
     p.set_defaults(func=cmd_check)
@@ -447,6 +487,7 @@ __all__ = [
     "audio_lines",
     "check_claude",
     "check_db",
+    "check_membership",
     "check_providers",
     "third_party_state",
     "check_smtp",

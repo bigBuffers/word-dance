@@ -6,6 +6,9 @@
 // failure is ignored) → closed. A 409 `invalid_transition` (declared in another tab, or a placeholder account that must use
 // /welcome step 0) refreshes the session and closes. The module-level `shownForUser` set keeps the prompt from re-opening on every
 // route change in the same sitting; `resetProfilePrompt()` is for tests. Mounted by the shell (`AppLayout`) on every non-bare route.
+// A page may also open it on request (`open` / `onClose` — the membership page for an account that has to declare itself before
+// it can redeem): the dialog is then open exactly while `open` is true, whatever this sitting has shown, and leaving it without a
+// choice is not a snooze (no endpoint 111). The declaration reaches the page through the session (`applySession`).
 import { useEffect, useState, type FormEvent } from 'react';
 import { errorMessage, isApiError } from '@/api/client';
 import * as endpoints from '@/api/endpoints';
@@ -34,9 +37,18 @@ export function resetProfilePrompt(): void {
   shownForUser.clear();
 }
 
-export function ProfilePromptDialog() {
+export interface ProfilePromptDialogProps {
+  /** Opens the prompt on request; leave undefined for the shell's once-per-sitting prompt. */
+  open?: boolean;
+  /** Called when a requested prompt closes: declared, dismissed, or handed over to the claim sheet. */
+  onClose?: () => void;
+}
+
+export function ProfilePromptDialog({ open: requested, onClose }: ProfilePromptDialogProps = {}) {
   const { user, applySession, refresh } = useAuth();
-  const [open, setOpen] = useState(false);
+  const onRequest = requested !== undefined;
+  const [shown, setOpen] = useState(false);
+  const open = onRequest ? requested : shown;
   const [claimOpen, setClaimOpen] = useState(false);
   const [choice, setChoice] = useState<Declaration | null>(null);
   const [busy, setBusy] = useState(false);
@@ -45,10 +57,10 @@ export function ProfilePromptDialog() {
   const due = user !== null && user.needs_profile_prompt && user.onboarding_state === 'done';
   const userId = user?.id ?? null;
   useEffect(() => {
-    if (!due || userId === null || shownForUser.has(userId)) return;
+    if (onRequest || !due || userId === null || shownForUser.has(userId)) return;
     shownForUser.add(userId);
     setOpen(true);
-  }, [due, userId]);
+  }, [onRequest, due, userId]);
 
   if (!user) return null;
 
@@ -57,12 +69,13 @@ export function ProfilePromptDialog() {
     setChoice(null);
     setError(null);
     setBusy(false);
+    if (onRequest) onClose?.();
   };
 
   const later = () => {
     if (busy) return;
     close();
-    void endpoints.skipDeclare().catch(() => undefined); // a 30-day snooze; the prompt comes back later if this fails
+    if (!onRequest) void endpoints.skipDeclare().catch(() => undefined); // a 30-day snooze; the prompt comes back later if this fails
   };
 
   const declare = async (e: FormEvent) => {

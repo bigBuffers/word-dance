@@ -1,4 +1,4 @@
-// word-Dance typed endpoint wrappers — exactly one function per API.md §2 catalogue entry (1–134; 76 `GET /media/audio`
+// word-Dance typed endpoint wrappers — exactly one function per API.md §2 catalogue entry (1–141; 76 `GET /media/audio`
 // builds its URLs in audio/serverAudio.ts and has no wrapper; 114 is the `<img src>` of `WechatTicket.qr_url`; the redirect
 // endpoints 118–122 are plain `<a href>` navigations — `oauthStartUrl` builds 118 / 120 —, so they have no wrapper either and
 // are listed under `// #N —` comments to keep the numbering visible). FROZEN CONTRACT (TASKS P0 step 8). Each wrapper is preceded
@@ -17,6 +17,9 @@ import type {
   AddResponse,
   AddResult,
   AdminHealth,
+  AdminMember,
+  AdminMemberCode,
+  AdminMemberCodesCreated,
   AdminOverview,
   AdminUser,
   AgeBand,
@@ -51,6 +54,8 @@ import type {
   ListenPlaylist,
   LookupPreview,
   MarkAction,
+  MemberCodeStatus,
+  Membership,
   Origin,
   Page,
   Report,
@@ -524,6 +529,27 @@ export interface AdminInviteCreated {
   code: string;
   expires_at: string | null;
 }
+/** Endpoint 136: the 兑换码 as typed (the server normalises case, dashes, spaces and full-width forms) and the adult / guardian declaration, which must be `true`. */
+export interface MemberRedeemBody {
+  code: string;
+  adult_declared: true;
+}
+/** Endpoint 137: `status` defaults to `all`; newest first. */
+export type AdminMemberCodesQuery = { status?: 'all' | MemberCodeStatus; page?: number; page_size?: number };
+/** Endpoint 138: `count` 1–100 (default 1), `days` 1–3660, `note` ≤ 100 chars, `expires_in_days` 1–3660 or null (the unused code then never expires). */
+export interface AdminMemberCodesCreateBody {
+  count?: number;
+  days: number;
+  note?: string;
+  expires_in_days?: number | null;
+}
+/** Endpoint 140: the accounts with a membership row, latest end first. */
+export type AdminMembersQuery = { page?: number; page_size?: number };
+/** Endpoint 141: `days` −3660…3660 and never 0 (a negative value takes days off the account's own membership), `note` ≤ 200 chars. */
+export interface AdminMemberAdjustBody {
+  days: number;
+  note?: string;
+}
 export type AdminJobsQuery = { status?: string; type?: string; page?: number; page_size?: number };
 export interface RequeuedResponse {
   requeued: number;
@@ -937,3 +963,20 @@ export const getBankPlaylist = (state: BankStudyState, signal?: AbortSignal) => 
 // The spot check (API.md 134): up to ten four-choice questions over a bank set, read-only — `state` is the only query parameter the server takes
 // #134 GET /api/bank/quiz
 export const getBankQuiz = (state: BankStudyState, signal?: AbortSignal) => api.get<BankQuiz>('/api/bank/quiz', { state }, signal);
+
+// 会员 (API.md 135–141): the viewer's membership and the redemption of a 兑换码; the admin's codes, member accounts and adjustments.
+// 135 answers whatever `ServerFlags.membership` says (`enabled: false` while it is off); 136–141 answer 409 `membership_disabled` then
+// #135 GET /api/membership
+export const getMembership = (signal?: AbortSignal) => api.get<Membership>('/api/membership', undefined, signal);
+// #136 POST /api/membership/redeem — answers the fresh `Membership`
+export const redeemMemberCode = (body: MemberRedeemBody) => api.post<Membership>('/api/membership/redeem', body);
+// #137 GET /api/admin/member-codes
+export const adminMemberCodes = (query: AdminMemberCodesQuery = {}, signal?: AbortSignal) => api.get<Page<AdminMemberCode>>('/api/admin/member-codes', query, signal);
+// #138 POST /api/admin/member-codes — the plain codes are in this answer only
+export const adminCreateMemberCodes = (body: AdminMemberCodesCreateBody) => api.post<AdminMemberCodesCreated>('/api/admin/member-codes', body);
+// #139 POST /api/admin/member-codes/{code_id}/void
+export const adminVoidMemberCode = (codeId: number) => api.post<AdminMemberCode>(`/api/admin/member-codes/${seg(codeId)}/void`);
+// #140 GET /api/admin/members
+export const adminMembers = (query: AdminMembersQuery = {}, signal?: AbortSignal) => api.get<Page<AdminMember>>('/api/admin/members', query, signal);
+// #141 POST /api/admin/users/{user_id}/membership
+export const adminAdjustMembership = (userId: number, body: AdminMemberAdjustBody) => api.post<AdminMember>(`/api/admin/users/${seg(userId)}/membership`, body);

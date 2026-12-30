@@ -73,6 +73,7 @@ from .routers import (
     health,
     history,
     media,
+    membership as membership_router,
     onboarding,
     screen,
     settings as settings_router,
@@ -113,6 +114,7 @@ ROUTERS = (
     admin_users,
     admin_ops,
     admin_reports,
+    membership_router,  # 会员: /api/membership*, /api/admin/member-codes*, /api/admin/members, /api/admin/users/{id}/membership (135–141) — 409 until WD_MEMBERSHIP_ENABLED=1
 )
 
 # DESIGN §10 "Headers" row; HSTS is added only when the deployment is https

@@ -2,7 +2,7 @@
 // scripts/check-copy.mjs (`npm run lint`), applied here through Vite's raw source globs.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { ItemKind, ReportReason, Stage, UserState, WebhookFormat } from '@/api/types';
+import type { ItemKind, MemberCodeStatus, MemberEventKind, MemberWarning, ReportReason, Stage, UserState, WebhookFormat } from '@/api/types';
 import type { ListenMode } from '@/listen/player';
 import type { InvalidReason } from '@/utils/normalizeInput';
 import { zh } from './zh';
@@ -61,7 +61,10 @@ describe('zh.ts', () => {
     const formats: Record<WebhookFormat, string> = zh.settings.formats;
     const invalidReasons: Record<InvalidReason, string> = zh.bank.invalidReason; // every client-side rejection has the server's zh reason
     const listenModes: Record<ListenMode, string> = zh.listen.modes; // 磨耳朵: 跟着听 / 听写
-    for (const table of [stages, kinds, states, reasons, formats, invalidReasons, listenModes]) {
+    const memberKinds: Record<MemberEventKind, string> = zh.member.kinds; // the membership record: a redeemed code / an admin adjustment
+    const codeStatuses: Record<MemberCodeStatus, string> = zh.admin.member.statuses;
+    const memberWarnings: Record<MemberWarning, string> = zh.admin.member.warnings;
+    for (const table of [stages, kinds, states, reasons, formats, invalidReasons, listenModes, memberKinds, codeStatuses, memberWarnings]) {
       for (const label of Object.values(table)) expect(label.length).toBeGreaterThan(0);
     }
   });
@@ -110,5 +113,12 @@ describe('zh.ts', () => {
     expect(zh.listen.group(3, 41, 60)).toMatch(/3.*41–60$/); // the group and its words, 1-based
     expect(zh.listen.answersGroup(3)).toBe(`${zh.listen.answers} · ${zh.listen.group(3, 41, 60).split(' · ')[0]}`);
     expect(zh.listen.album(zh.bank.tabs.known)).toBe(`${zh.listen.title} · ${zh.bank.tabs.known}`);
+    expect(zh.listen.preview(20, 45)).toMatch(/20.*45/);
+    expect(zh.member.status.daysLeft(3)).toContain('3');
+    expect(zh.member.status.daysLeft(0)).not.toMatch(/\d/); // the last day is named, not counted
+    expect(zh.member.days(30)).toMatch(/^\+30/);
+    expect(zh.member.days(-30)).toMatch(/^\u221230/); // a deduction carries a minus sign, never 「+-30」
+    expect(zh.member.listen('X', 20)).toContain('20');
+    expect(zh.member.listen('X', 0)).not.toMatch(/\d/); // no preview: the sentence about it is left out
   });
 });

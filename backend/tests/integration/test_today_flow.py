@@ -491,7 +491,7 @@ def test_playlist_requires_a_session_and_onboarding_and_never_builds(client: Tes
     before = row_counts(settings)
     r = client.get("/api/today/playlist")
     assert r.status_code == 200, r.text
-    assert r.json() == {"batch_id": None, "local_date": "2026-10-14", "items": []}  # no batch today: nothing to listen to, and nothing is built
+    assert r.json() == {"batch_id": None, "local_date": "2026-10-14", "items": [], "locked": 0}  # no batch today: nothing to listen to, and nothing is built (`locked`: 会员 is off)
     assert r.headers["cache-control"] == "no-store" and row_counts(settings) == before
 
 
@@ -512,7 +512,7 @@ def test_playlist_is_todays_study_words_as_a_voice_reads_them(client: TestClient
     r = client.get("/api/today/playlist")
     assert r.status_code == 200, r.text
     body = r.json()
-    assert set(body) == {"batch_id", "local_date", "items"} and (body["batch_id"], body["local_date"]) == (today["batch"]["id"], "2026-10-14")
+    assert set(body) == {"batch_id", "local_date", "items", "locked"} and (body["batch_id"], body["local_date"], body["locked"]) == (today["batch"]["id"], "2026-10-14", 0)
     study = sorted((i for i in today["batch"]["items"] if i["kind"] != "screen"), key=lambda i: i["position"])
     assert [(i["item_id"], i["word_id"], i["kind"]) for i in body["items"]] == [(i["item_id"], i["word"]["id"], "new") for i in study]  # … the playlist only the three study words, in batch order
     assert all(set(i) == LISTEN_ITEM_KEYS and i["done"] is False for i in body["items"])

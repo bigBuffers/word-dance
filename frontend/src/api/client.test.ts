@@ -219,6 +219,18 @@ describe('errorMessage()', () => {
     expect(new Set(table.map(([, copy]) => copy)).size).toBe(4);
   });
 
+  it('maps the membership codes (API.md §1.1, endpoints 135–141): one copy for every kind of bad redeem code', () => {
+    const table: [string, number, string][] = [
+      ['membership_disabled', 409, zh.errors.membershipDisabled],
+      ['invalid_member_code', 400, zh.errors.invalidMemberCode],
+      ['adult_required', 403, zh.errors.adultRequired],
+    ];
+    for (const [code, status, copy] of table) expect(errorMessage(new ApiError(code, status, 'raw server text', { reason: 'minor' }))).toBe(copy);
+    expect(new Set(table.map(([, , copy]) => copy)).size).toBe(3);
+    // a child account on endpoint 136 gets the existing guardian copy; an admin's 409 invalid_transition reads the server's message
+    expect(errorMessage(new ApiError('guardian_required', 403, 'raw server text'))).toBe(zh.errors.guardianRequired);
+  });
+
   it('falls back to the server message for other codes, then to the generic copy', () => {
     expect(errorMessage(new ApiError('invalid_transition', 409, 'server says so'))).toBe('server says so');
     expect(errorMessage(new ApiError('validation_error', 400, ''))).toBe(zh.errors.server);

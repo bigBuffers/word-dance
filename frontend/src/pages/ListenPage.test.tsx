@@ -13,11 +13,14 @@
 // the next button while paused —, the answer sheet per group), the bookmark in localStorage['wd.listenPos'] (written by a
 // change of word, never by opening the set; a return to the last word of a group), the exits by entry, the media-session
 // album and the empty set.
+// The third block is the preview of a member list (`locked > 0`): the notice and its two wordings (the plain one also for a
+// session that has not heard of the feature), the lapsed line from endpoint 135 in the account's timezone, the end title, the
+// screen of a preview without a word, the bookmark left alone, and `locked: 0` as before.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, useLocation, useNavigationType } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, errorMessage } from '@/api/client';
-import type { BankPlaylist, BankStudyState, ListenItem, ListenPlaylist, ListenWord } from '@/api/types';
+import type { BankPlaylist, BankStudyState, ListenItem, ListenPlaylist, ListenWord, Membership } from '@/api/types';
 import { resetServerAudio, setServerAudio } from '@/audio/serverAudio';
 import type { UtterOutcome } from '@/audio/utter';
 import { ToastProvider } from '@/components/ui/Toast';
@@ -38,14 +41,31 @@ const media = vi.hoisted(() => ({
   describe: vi.fn<(now: { title: string; album: string; playing: boolean } | null) => void>(),
 }));
 const awake = vi.hoisted(() => ({ keep: vi.fn(), release: vi.fn() }));
-const account = vi.hoisted(() => ({ id: 1 })); // the signed-in user: the bookmark of a bank set is kept per account
+const account = vi.hoisted(() => ({ id: 1 }) as { id: number; age_band?: string | null; is_child?: boolean }); // the signed-in user: the bookmark of a bank set is kept per account
+// what the session adds for the preview block — absent everywhere else, as the page must not need it while nothing is locked
+const auth = vi.hoisted(() => ({ session: undefined as unknown, server: undefined as unknown }));
+const prefs = vi.hoisted(() => ({ accent: 'en-GB' }) as { accent: string; timezone?: string }); // the account's settings: a timezone only where a case gives one
+const shell = vi.hoisted(() => ({ platform: 'web' as 'ios' | 'android' | 'web' }));
 
-vi.mock('@/api/endpoints', () => ({ getListenPlaylist: vi.fn(), getBankPlaylist: vi.fn() }));
+vi.mock('@/api/endpoints', () => ({ getListenPlaylist: vi.fn(), getBankPlaylist: vi.fn(), getMembership: vi.fn() }));
 vi.mock('@/auth/AuthContext', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/auth/AuthContext')>();
-  const fake = { user: account, settings: { accent: 'en-GB' } };
+  const fake = {
+    user: account,
+    settings: prefs,
+    get session() {
+      return auth.session;
+    },
+    get server() {
+      return auth.server;
+    },
+  };
   return { ...actual, useAuth: () => fake, useOptionalAuth: () => fake };
 });
+vi.mock('@/native/capacitor', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/native/capacitor')>()),
+  nativePlatform: () => shell.platform,
+}));
 // the fake voice: every utter() is recorded and stays open until the test ends it — or answers at once through `outcomeOf`
 vi.mock('@/audio/utter', () => ({
   utter: (text: string, lang: string, rate: number) =>
@@ -70,7 +90,9 @@ vi.mock('@/listen/screenAwake', () => ({
   },
 }));
 
-import { getBankPlaylist, getListenPlaylist } from '@/api/endpoints';
+import { getBankPlaylist, getListenPlaylist, getMembership } from '@/api/endpoints';
+import { formatFullDate } from '@/utils/date';
+import { lapsedDayLabel } from '@/utils/membership';
 import ListenPage, { LISTEN_PREF_KEY } from './ListenPage';
 
 // Latin stand-ins for the Chinese fields: copy lives in zh.ts only, and the voice is fake anyway
@@ -89,7 +111,7 @@ const item = (id: number, over: Partial<ListenItem> = {}): ListenItem => ({
   sentence_zh: `TRANSLATION-${id}`,
   ...over,
 });
-const playlist = (items: ListenItem[]): ListenPlaylist => ({ batch_id: items.length > 0 ? 7 : null, local_date: '2026-11-12', items });
+const playlist = (items: ListenItem[]): ListenPlaylist => ({ batch_id: items.length > 0 ? 7 : null, local_date: '2026-11-12', items, locked: 0 });
 
 const settle = () =>
   act(async () => {
@@ -515,7 +537,7 @@ const word = (id: number, over: Partial<ListenWord> = {}): ListenWord => ({
   sentence_zh: `TRANSLATION-${id}`,
   ...over,
 });
-const bankSet = (state: BankStudyState, n: number): BankPlaylist => ({ state, total: n, items: Array.from({ length: n }, (_, i) => word(i + 1)) });
+const bankSet = (state: BankStudyState, n: number): BankPlaylist => ({ state, total: n, items: Array.from({ length: n }, (_, i) => word(i + 1)), locked: 0 });
 const WORDS_ONLY = { mode: 'follow', sentence: false, zh: false }; // one clip per word, the pause between two words after it
 const DICTATION = { mode: 'dictation', repeat: 1, gapSec: 3 }; // one reading, 3 s of writing time
 /** What a group of 20 takes with WORDS_ONLY once every clip ends at once: the 19 pauses between its words. */
@@ -971,7 +993,7 @@ describe('ListenPage: the sources, the groups of a bank set and its bookmark', (
     voice.outcomeOf = () => 'ended';
     const mute = { spoken_en: null, gloss_zh: null, sentence_en: null, sentence_zh: null }; // no segment in either mode
     const items = Array.from({ length: 45 }, (_, i) => word(i + 1, i >= 20 && i < 40 ? mute : {}));
-    vi.mocked(getBankPlaylist).mockResolvedValue({ state: 'learning', total: 45, items });
+    vi.mocked(getBankPlaylist).mockResolvedValue({ state: 'learning', total: 45, items, locked: 0 });
     const stage = watchStage();
     await renderAt('/listen?source=learning');
     await advance(GROUP_MS);
@@ -1297,7 +1319,7 @@ describe('ListenPage: the sources, the groups of a bank set and its bookmark', (
 
   it('an empty set says so under the switch, with the exit as its action, and plays nothing', async () => {
     for (const state of ['learning', 'known'] as const) {
-      vi.mocked(getBankPlaylist).mockResolvedValue({ state, total: 0, items: [] });
+      vi.mocked(getBankPlaylist).mockResolvedValue({ state, total: 0, items: [], locked: 0 });
       const view = await renderAt(`/listen?source=${state}`);
       expect(screen.getByText(zh.bank.study.empty[state])).toBeTruthy();
       expect(screen.queryByText(zh.listen.empty)).toBeNull();
@@ -1349,5 +1371,315 @@ describe('ListenPage: the sources, the groups of a bank set and its bookmark', (
     await listenTo('known', 3, DICTATION);
     expect(media.describe).toHaveBeenLastCalledWith({ title: zh.listen.dictationIndex(1), album: zh.listen.album(zh.bank.tabs.known), playing: true });
     expect(zh.listen.album(zh.bank.tabs.known)).not.toBe(zh.listen.title);
+  });
+});
+
+// ---- the preview of a member list (FRONTEND §5.9; API.md §9.1 `locked`) ----
+
+/** What endpoint 133 answers a non-member: the first `n` words of a set of `n + locked`. */
+const previewSet = (state: BankStudyState, n: number, locked: number): BankPlaylist => ({ ...bankSet(state, n), total: n + locked, locked });
+const OWN_SESSION = { guardian: null, gate_until: null };
+const PRICE = /[\u00a5\uffe5]/; // the yuan sign, half and full width
+const standing = (over: Partial<Membership>): Membership => ({ enabled: true, member: false, until: null, via: null, can_redeem: false, blocked: null, listen_sources: ['learning', 'known'], listen_preview: 20, plans: [], contact: '', events: [], warnings: [], ...over });
+const noticeText = () => document.querySelector('.listen__preview')?.textContent ?? null;
+const memberLinks = () => exits(zh.listen.aboutMember);
+/** Stores the options, serves the preview and opens the page on it. */
+async function previewOf(state: BankStudyState, n: number, locked: number, options: object = WORDS_ONLY) {
+  window.localStorage.setItem(LISTEN_PREF_KEY, JSON.stringify(options));
+  vi.mocked(getBankPlaylist).mockResolvedValue(previewSet(state, n, locked));
+  return renderAt(`/listen?source=${state}`);
+}
+
+describe('ListenPage: the preview of a member list', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    window.localStorage.clear();
+    voice.calls.length = 0;
+    voice.en = true;
+    voice.zh = true;
+    voice.outcomeOf = null;
+    media.handlers = null;
+    account.id = 1;
+    account.age_band = 'adult';
+    account.is_child = false;
+    auth.session = OWN_SESSION;
+    auth.server = { membership: true };
+    shell.platform = 'web';
+    vi.mocked(getMembership).mockResolvedValue(standing({}));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    window.localStorage.clear();
+    resetServerAudio();
+    account.id = 1;
+    delete account.age_band;
+    delete account.is_child;
+    auth.session = undefined;
+    auth.server = undefined;
+    delete prefs.timezone;
+    shell.platform = 'web';
+  });
+
+  it('says under the source switch how much of the set this is, with the way to the membership page for a viewer who could redeem', async () => {
+    const { container } = await previewOf('learning', 20, 25);
+    const notice = container.querySelector('.listen__preview') as HTMLElement;
+    expect(notice.previousElementSibling?.getAttribute('role')).toBe('tablist');
+    expect(notice.textContent).toBe(zh.listen.preview(20, 45) + zh.listen.aboutMember);
+    expect(memberLinks()).toEqual(['/membership']);
+    expect(screen.queryByText(zh.listen.previewRest)).toBeNull();
+    expect(container.textContent).not.toMatch(PRICE);
+    // the words that are here play as ever
+    expect(last().text).toBe('b1');
+    expect(screen.getByText(zh.listen.position(1, 20))).toBeTruthy();
+    expect(groupSelect()).toBeNull();
+  });
+
+  it('a session that has not heard of the feature — read before it was switched on — reads the plain sentence, and nothing is asked', async () => {
+    // the membership page would send such a session on to /settings: no link to it, on the notice or on the screen without a word
+    for (const flags of [{ membership: false }, undefined]) {
+      auth.server = flags;
+      const player = await previewOf('learning', 20, 25);
+      expect([flags, noticeText()]).toEqual([flags, zh.listen.preview(20, 45) + zh.listen.previewRest]);
+      expect([flags, memberLinks()]).toEqual([flags, []]);
+      expect(last().text).toBe('b1'); // the words that are here play all the same
+      player.unmount();
+
+      const none = await previewOf('known', 0, 45);
+      expect(screen.getByText(zh.listen.memberOnly)).toBeTruthy();
+      expect([flags, memberLinks(), document.querySelector('.empty__desc')]).toEqual([flags, [], null]);
+      none.unmount();
+    }
+    expect(getMembership).not.toHaveBeenCalled(); // the session did not say the feature is on
+  });
+
+  it('everyone else reads a plain sentence: no link, no price — a child, a switched session, a minor, an undeclared account, nobody known', async () => {
+    const viewers: [string, () => void][] = [
+      ['child account', () => Object.assign(account, { age_band: 'u14', is_child: true })],
+      ['switched session', () => (auth.session = { guardian: { id: 9, display_name: 'Mom' }, gate_until: null })],
+      ['minor', () => (account.age_band = '14plus')],
+      ['undeclared', () => (account.age_band = null)],
+      ['no session, no fields', () => {
+        delete account.age_band;
+        delete account.is_child;
+        auth.session = undefined;
+      }],
+    ];
+    for (const [who, become] of viewers) {
+      account.age_band = 'adult';
+      account.is_child = false;
+      auth.session = OWN_SESSION;
+      become();
+      const view = await previewOf('known', 20, 25);
+      expect([who, noticeText()]).toEqual([who, zh.listen.preview(20, 45) + zh.listen.previewRest]);
+      expect([who, memberLinks()]).toEqual([who, []]);
+      expect(view.container.querySelectorAll('.listen__preview a')).toHaveLength(0);
+      expect(view.container.textContent).not.toMatch(PRICE);
+      view.unmount();
+    }
+  });
+
+  it('inside the iOS shell an adult reads the plain sentence too', async () => {
+    shell.platform = 'ios';
+    await previewOf('learning', 20, 25);
+    expect(noticeText()).toBe(zh.listen.preview(20, 45) + zh.listen.previewRest);
+    expect(memberLinks()).toEqual([]);
+  });
+
+  it("a member whose time ran out reads that first, the day in the account's timezone: endpoint 135 is asked once", async () => {
+    // 00:00 on 1 November in Los Angeles: the membership ran out on 31 October there — in the default zone (Shanghai) the
+    // same instant is the afternoon of 1 November
+    const PAST = '2026-11-01T07:00:00Z';
+    const day = formatFullDate('2026-10-31T00:00:00Z', 'UTC');
+    expect(day).toMatch(/^2026\D+10\D+31\D*$/);
+    prefs.timezone = 'America/Los_Angeles';
+    vi.mocked(getMembership).mockResolvedValue(standing({ until: PAST, can_redeem: true }));
+    vi.mocked(getListenPlaylist).mockResolvedValue(playlist([item(1)]));
+    await previewOf('learning', 20, 25);
+    expect(noticeText()).toBe(zh.member.status.expired(day) + zh.listen.preview(20, 45) + zh.listen.aboutMember);
+    expect(getMembership).toHaveBeenCalledTimes(1);
+    // another preview, a list that is no preview, and back: the standing is not asked for again
+    vi.mocked(getBankPlaylist).mockResolvedValue(previewSet('known', 5, 7));
+    fireEvent.click(tab('known'));
+    await settle();
+    expect(noticeText()).toBe(zh.member.status.expired(day) + zh.listen.preview(5, 12) + zh.listen.aboutMember);
+    fireEvent.click(tab('today'));
+    await settle();
+    expect(noticeText()).toBeNull(); // today's list is whole: nothing to say
+    fireEvent.click(tab('known'));
+    await settle();
+    expect(noticeText()).toContain(zh.member.status.expired(day));
+    expect(getMembership).toHaveBeenCalledTimes(1);
+  });
+
+  it('an account that never was a member, or still is one, gets no such line; a child whose own time ran out reads it without a link', async () => {
+    for (const answer of [standing({ until: null }), standing({ member: true, until: '2031-01-01T16:00:00Z', via: 'self' })]) {
+      vi.mocked(getMembership).mockResolvedValue(answer);
+      const view = await previewOf('learning', 20, 25);
+      expect(noticeText()).toBe(zh.listen.preview(20, 45) + zh.listen.aboutMember);
+      view.unmount();
+    }
+    Object.assign(account, { age_band: 'u14', is_child: true });
+    const CUT = '2026-10-31T10:00:00Z'; // an end inside a day (an admin deduction): the line names the day it ran out, in the default zone
+    vi.mocked(getMembership).mockResolvedValue(standing({ until: CUT, blocked: 'child' }));
+    await previewOf('learning', 20, 25);
+    expect(lapsedDayLabel(CUT, undefined)).toBe(formatFullDate('2026-10-31T00:00:00Z', 'UTC'));
+    expect(noticeText()).toBe(zh.member.status.expired(lapsedDayLabel(CUT, undefined)) + zh.listen.preview(20, 45) + zh.listen.previewRest);
+    expect(memberLinks()).toEqual([]);
+  });
+
+  it('follow ends a preview on its own title, with the same buttons — one group', async () => {
+    voice.outcomeOf = () => 'ended';
+    await previewOf('learning', 20, 25);
+    await advance(GROUP_MS);
+    expect(said()).toHaveLength(20);
+    expect(screen.getByText(zh.listen.previewEnded)).toBeTruthy();
+    expect([screen.queryByText(zh.listen.finished), screen.queryByText(zh.listen.finishedAll)]).toEqual([null, null]);
+    expect(noticeText()).toBe(zh.listen.preview(20, 45) + zh.listen.aboutMember); // the notice stays on the end screen
+    expect(exits(zh.bank.study.title)).toEqual(['/bank/study?state=learning']);
+    voice.outcomeOf = null;
+    press(zh.listen.again);
+    expect(last().text).toBe('b1');
+    expect(screen.queryByText(zh.listen.previewEnded)).toBeNull();
+  });
+
+  it('follow ends a preview on its own title, with the same buttons — several groups, and the size of the set is not printed', async () => {
+    voice.outcomeOf = () => 'ended';
+    await previewOf('known', 25, 35);
+    expect(Array.from(groupSelect()!.options).map((o) => o.textContent)).toEqual([zh.listen.group(1, 1, 20), zh.listen.group(2, 21, 25)]);
+    expect(screen.queryByText(zh.bank.counts(25))).toBeNull(); // 25 is the preview, not the set
+    expect(screen.queryByText(zh.bank.counts(60))).toBeNull();
+    expect(document.querySelector('.listen__count')).toBeNull();
+    expect(noticeText()).toBe(zh.listen.preview(25, 60) + zh.listen.aboutMember);
+    await advance(GROUP_MS);
+    await advance(WORD_PAUSE_MS);
+    expect(last().text).toBe('b21'); // the groups of a preview are crossed like any others
+    await advance(4 * WORD_PAUSE_MS);
+    expect(said()).toHaveLength(25);
+    expect(screen.getByText(zh.listen.previewEnded)).toBeTruthy();
+    expect([screen.queryByText(zh.listen.finished), screen.queryByText(zh.listen.finishedAll)]).toEqual([null, null]);
+    expect(screen.queryByRole('button', { name: zh.listen.again })).toBeNull();
+    voice.outcomeOf = null;
+    press(zh.listen.fromStart);
+    expect(last().text).toBe('b1');
+  });
+
+  it('the notice stands on the answer sheet and on the no-voice screen as well', async () => {
+    setServerAudio(true);
+    voice.outcomeOf = () => 'ended';
+    const sheet = await previewOf('learning', 3, 42, DICTATION);
+    await advance(3 * 3_000);
+    expect(screen.getByRole('heading', { name: zh.listen.answers })).toBeTruthy(); // a dictation's sheet keeps its title
+    expect(noticeText()).toBe(zh.listen.preview(3, 45) + zh.listen.aboutMember);
+    sheet.unmount();
+
+    voice.en = false;
+    await previewOf('learning', 3, 42);
+    expect(screen.getByText(zh.listen.noVoice)).toBeTruthy();
+    expect(noticeText()).toBe(zh.listen.preview(3, 45) + zh.listen.aboutMember);
+    expect(document.querySelector('.listen__preview')?.previousElementSibling?.getAttribute('role')).toBe('tablist');
+  });
+
+  it('a preview without a single word has its own screen — not the empty set — and plays nothing', async () => {
+    const view = await previewOf('known', 0, 45);
+    expect(screen.getByText(zh.listen.memberOnly)).toBeTruthy();
+    expect(screen.queryByText(zh.bank.study.empty.known)).toBeNull();
+    expect(noticeText()).toBeNull(); // the screen says it itself
+    expect(memberLinks()).toEqual(['/membership']);
+    expect(exits(zh.common.backToToday)).toEqual(['/today', '/today']); // the head's exit + the screen's action
+    expect([tabs(), screen.queryByRole('progressbar'), busy()]).toEqual([SOURCE_NAMES, null, null]);
+    expect(said()).toEqual([]);
+    expect(view.container.textContent).not.toMatch(PRICE);
+    view.unmount();
+
+    account.age_band = '14plus';
+    await previewOf('known', 0, 45);
+    expect(screen.getByText(zh.listen.memberOnly)).toBeTruthy();
+    expect(memberLinks()).toEqual([]);
+    expect(document.querySelector('.empty__desc')).toBeNull(); // the title alone
+  });
+
+  it('on that screen a member whose time ran out reads when — endpoint 135 asked once — with the link, or without it', async () => {
+    const PAST = '2026-10-31T16:00:00Z';
+    const line = zh.member.status.expired(lapsedDayLabel(PAST, undefined));
+    const described = () => document.querySelector('.empty__desc')?.textContent ?? null;
+    vi.mocked(getMembership).mockResolvedValue(standing({ until: PAST, can_redeem: true }));
+    const adult = await previewOf('known', 0, 45);
+    expect(screen.getByText(zh.listen.memberOnly)).toBeTruthy();
+    expect(described()).toBe(`${line} ${zh.listen.aboutMember}`);
+    expect(memberLinks()).toEqual(['/membership']);
+    expect(getMembership).toHaveBeenCalledTimes(1);
+    adult.unmount();
+
+    vi.mocked(getMembership).mockClear();
+    account.age_band = '14plus';
+    vi.mocked(getMembership).mockResolvedValue(standing({ until: PAST, blocked: 'minor' }));
+    await previewOf('known', 0, 45);
+    expect(described()?.trim()).toBe(line);
+    expect(memberLinks()).toEqual([]);
+    expect(getMembership).toHaveBeenCalledTimes(1);
+  });
+
+  it('a preview leaves the bookmark alone: not read on arrival, not written by a change of word, not cleared at the end', async () => {
+    const kept = { '1': { learning: { word_id: 143, index: 42 } } }; // left there while the account was a member
+    window.localStorage.setItem(LISTEN_POS_KEY, JSON.stringify(kept));
+    voice.outcomeOf = null;
+    const view = await previewOf('learning', 20, 25);
+    expect(said()).toEqual(['b1']); // the first word, not the last one the stored place would clamp to
+    expect(screen.queryByText(zh.listen.resumed)).toBeNull();
+    press(zh.listen.next);
+    press(zh.listen.next);
+    expect(stageWord()).toBe('b3');
+    expect(bookmarks()).toEqual(kept);
+    voice.outcomeOf = () => 'ended';
+    press(zh.listen.restart);
+    await advance(GROUP_MS);
+    expect(screen.getByText(zh.listen.previewEnded)).toBeTruthy();
+    expect(bookmarks()).toEqual(kept); // the end of a preview is not the end of the set
+    view.unmount();
+
+    // without a stored place a preview stores none
+    window.localStorage.removeItem(LISTEN_POS_KEY);
+    voice.outcomeOf = null;
+    const fresh = await previewOf('learning', 25, 20);
+    press(zh.listen.next);
+    pickGroup('1');
+    expect(window.localStorage.getItem(LISTEN_POS_KEY)).toBeNull();
+    fresh.unmount();
+
+    // a member again: the whole set arrives, and the place is where it was left
+    window.localStorage.setItem(LISTEN_POS_KEY, JSON.stringify(kept));
+    voice.calls.length = 0;
+    await listenTo('learning', 45);
+    expect(said()).toEqual(['b43']);
+    expect(screen.getByText(zh.listen.resumed)).toBeTruthy();
+  });
+
+  it("today's list as a member list: the notice counts every word that is here, assigned ones included", async () => {
+    const items = [item(1, { assigned: true }), item(2, { assigned: true }), item(3), item(4)];
+    vi.mocked(getListenPlaylist).mockResolvedValue({ ...playlist(items), locked: 6 });
+    await renderAt('/listen');
+    expect(noticeText()).toBe(zh.listen.preview(4, 10) + zh.listen.aboutMember);
+    fireEvent.click(screen.getByRole('radio', { name: zh.listen.scopes.assigned }));
+    expect(noticeText()).toBe(zh.listen.preview(4, 10) + zh.listen.aboutMember); // the scope narrows what plays, not what the list is
+    expect(window.localStorage.getItem(LISTEN_POS_KEY)).toBeNull();
+  });
+
+  it('with locked: 0 nothing of this exists, whatever the session says', async () => {
+    auth.server = { membership: true };
+    voice.outcomeOf = () => 'ended';
+    const { container } = await listenTo('learning', 45);
+    expect(noticeText()).toBeNull();
+    expect(memberLinks()).toEqual([]);
+    expect(container.textContent).not.toContain(zh.listen.previewRest);
+    expect(screen.getByText(zh.bank.counts(45))).toBeTruthy();
+    await advance(GROUP_MS);
+    await advance(WORD_PAUSE_MS);
+    expect(bookmarks()).toEqual({ '1': { learning: { word_id: 121, index: 20 } } });
+    await advance(GROUP_MS); // through the second group …
+    await advance(WORD_PAUSE_MS); // … into the third …
+    await advance(4 * WORD_PAUSE_MS); // … and to its end
+    expect(screen.getByText(zh.listen.finishedAll)).toBeTruthy();
+    expect(screen.queryByText(zh.listen.previewEnded)).toBeNull();
+    expect(getMembership).not.toHaveBeenCalled(); // endpoint 135 is asked for a preview only
   });
 });

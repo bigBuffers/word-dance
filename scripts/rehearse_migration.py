@@ -53,7 +53,9 @@ designed):
   ``image_word`` CHECK probe is rejected and 0 is storable;
 * the ``wd check db`` stage invariants hold on the migrated copy and, from 0014, the four learning-order lines
   (``learn_order.check_lines`` — the same code ``wd check db`` runs); a second run applies nothing; an empty database
-  migrates from 0001 to the same version with 30 tables and the ``v_bank`` view;
+  migrates from 0001 to the same version with 35 tables and the ``v_bank`` view (0022, 布置词汇, and 0023, 会员, are additive —
+  two and three new tables, no data step — and have no check block of their own: the row-count, integrity and table-count
+  checks cover them);
 * informational: elapsed time, page / freelist counts and file size (PLAN §8 step 9 runs ``ANALYZE`` + ``VACUUM`` afterwards).
 
 The script is self-contained apart from the ``wd`` package (``.venv/bin/python -I`` keeps the script directory off
@@ -79,7 +81,7 @@ from wd.diag import LEARN_ORDER_INVARIANTS_FROM_VERSION, STAGE_INVARIANTS, STAGE
 from wd.schemas import STAGE_ORDER
 from wd.services import learn_order
 
-EXPECTED_TABLE_COUNT = 30  # TASKS P0 acceptance: 25 tables + the v_bank view, unchanged by 0008–0015 (rebuilds in place, 0014 / 0015 add columns); 0016 adds word_dances → 26; 0018 adds identities + login_codes → 28; 0019 adds family_codes → 29; 0020 adds wechat_tickets → 30
+EXPECTED_TABLE_COUNT = 35  # TASKS P0 acceptance: 25 tables + the v_bank view, unchanged by 0008–0015 (rebuilds in place, 0014 / 0015 add columns); 0016 adds word_dances → 26; 0018 adds identities + login_codes → 28; 0019 adds family_codes → 29; 0020 adds wechat_tickets → 30; 0022 adds assignments + assignment_words → 32; 0023 adds memberships + member_codes + member_events → 35
 USERS_0018_COLUMNS = ("password_set_at", "account_kind", "guardian_user_id", "age_band", "age_declared_at", "age_declared_ip", "guardian_consent_at", "guardian_pin_hash")  # 0018, file order
 INDEXES_0018 = frozenset({"ux_identities_live", "ux_identities_user_provider", "ix_identities_user", "ix_login_codes_live", "ix_login_codes_user", "ix_login_codes_expires", "ix_sessions_actor"})
 INDEXES_0019 = frozenset({"ix_family_codes_hash", "ix_family_codes_user", "ix_family_codes_expires"})  # 0019

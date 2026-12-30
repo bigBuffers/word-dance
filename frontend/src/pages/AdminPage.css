@@ -337,6 +337,62 @@
   user-select: all;
 }
 
+/* ---------- membership tab ---------- */
+/* what is not in place for selling (Membership.warnings): stands above the cards until it is dealt with */
+.member-warnings {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-s);
+  background: var(--hard-soft);
+  color: var(--hard-ink);
+}
+
+.member-warnings__title {
+  margin: 0 0 var(--space-1);
+  font-weight: 700;
+}
+
+.member-warnings ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+/* the codes endpoint 138 answered: shown once, one per line, selectable as a block */
+.member-codes {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--brand-soft);
+}
+
+.member-codes__head {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.member-codes__list {
+  max-height: 16em;
+  margin: 0 0 var(--space-2);
+  overflow: auto;
+  font-size: var(--text-md);
+  line-height: 1.7;
+  letter-spacing: 0.06em;
+  user-select: all;
+}
+
+.member-codes__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.admin__subtitle {
+  margin: var(--space-4) 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--muted);
+}
+
 .admin__form {
   display: flex;
   flex-wrap: wrap;
@@ -352,4 +408,14 @@
 .admin__form .field input,
 .admin__form .field select {
   min-height: 40px;
+}
+
+/* a form whose fields carry hints: the fields line up at their labels (bottom alignment would stagger the inputs by the height
+   of each hint), and the button sits level with the inputs — one label line and its gap below the top */
+.admin__form--hints {
+  align-items: flex-start;
+}
+
+.admin__form--hints > .btn {
+  margin-top: calc(var(--text-sm) * 1.5 + var(--space-1));
 }

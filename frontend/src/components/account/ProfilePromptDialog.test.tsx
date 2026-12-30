@@ -1,6 +1,7 @@
 // ProfilePromptDialog (FRONTEND §2 / §4, API.md 110 / 111): shown for a legacy account that still needs the declaration, the three
 // radios post endpoint 110 and the user is patched, the later button posts endpoint 111, the child button hands over to the claim
-// sheet (never for admins), and the prompt opens once per sitting.
+// sheet (never for admins), and the prompt opens once per sitting. Opened on request (`open` / `onClose`, the membership page) it
+// follows the prop instead of the sitting, and leaving it without a choice is not a snooze.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -21,7 +22,7 @@ const settings: Settings = {
   show_images: true, zh_examples: 'tap', auto_pronounce: false, accent: 'en-US', dance_mode: 'full', image_word: true, email_enabled: false, webhook_enabled: false, webhook_url: null, webhook_format: 'generic',
   next_push_at: null, email_verified: false, updated_at: ISO,
 };
-const server: ServerFlags = { version: '0.1.0', registration_mode: 'verified', email_configured: false, ai_enabled: true, images_enabled: true, dev: false, needs_setup: false, audio: false, audio_key: '', audio_zh: false, sms_enabled: true, wechat_enabled: false, qq_enabled: false, apple_enabled: false };
+const server: ServerFlags = { version: '0.1.0', registration_mode: 'verified', email_configured: false, ai_enabled: true, images_enabled: true, dev: false, needs_setup: false, audio: false, audio_key: '', audio_zh: false, sms_enabled: true, wechat_enabled: false, qq_enabled: false, apple_enabled: false, membership: false };
 
 let user: User;
 let calls: { method: string; path: string; body: Record<string, unknown> | null }[];
@@ -47,12 +48,12 @@ function installFetch() {
   );
 }
 
-function renderPrompt() {
+function renderPrompt(props: Parameters<typeof ProfilePromptDialog>[0] = {}) {
   return render(
     <MemoryRouter>
       <ToastProvider>
         <AuthProvider>
-          <ProfilePromptDialog />
+          <ProfilePromptDialog {...props} />
           <div>page-body</div>
         </AuthProvider>
       </ToastProvider>
@@ -128,5 +129,28 @@ describe('ProfilePromptDialog', () => {
     renderPrompt();
     await waitFor(() => expect(calls.filter((c) => c.path === '/api/auth/me')).toHaveLength(1));
     expect(screen.queryByRole('heading', { name: zh.children.promptTitle })).toBeNull();
+  });
+
+  it('opened on request: open while the prop says so — also for an account the sitting has shown it to, or that was snoozed — and closing is no snooze', async () => {
+    user = { ...legacy, needs_profile_prompt: false }; // snoozed: the shell would not open it
+    const onClose = vi.fn();
+    const closed = renderPrompt({ open: false, onClose });
+    await screen.findByText('page-body');
+    await waitFor(() => expect(calls.filter((c) => c.path === '/api/auth/me')).toHaveLength(1));
+    expect(screen.queryByRole('heading', { name: zh.children.promptTitle })).toBeNull();
+    closed.unmount();
+
+    const asked = renderPrompt({ open: true, onClose });
+    fireEvent.click(await screen.findByRole('button', { name: zh.children.promptLater }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(calls.filter((c) => c.path === '/api/account/declare/skip')).toHaveLength(0);
+    asked.unmount();
+
+    renderPrompt({ open: true, onClose }); // the parent kept it open: shown again, whatever this sitting has seen
+    fireEvent.click(await screen.findByLabelText(zh.children.roleAdult));
+    fireEvent.click(screen.getByRole('button', { name: zh.common.confirm }));
+    await waitFor(() => expect(calls.filter((c) => c.path === '/api/account/declare').map((c) => c.body)).toEqual([DECLARE_BODY.adult]));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(2));
+    expect(calls.filter((c) => c.path === '/api/account/declare/skip')).toHaveLength(0);
   });
 });

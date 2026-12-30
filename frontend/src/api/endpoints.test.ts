@@ -8,10 +8,10 @@ describe('endpoints.ts', () => {
     vi.unstubAllGlobals();
   });
 
-  it('declares a numbered wrapper for every catalogue entry 1–134 exactly once (76 GET /media/audio has none; 52 / 53 / 78 are URL builders; 114 is an <img src>, 118–122 are navigation links)', () => {
+  it('declares a numbered wrapper for every catalogue entry 1–141 exactly once (76 GET /media/audio has none; 52 / 53 / 78 are URL builders; 114 is an <img src>, 118–122 are navigation links)', () => {
     const numbers = [...source.matchAll(/^\/\/ #(\d+) (GET|POST|PUT|PATCH|DELETE) (\/\S+)/gm)].map((m) => Number(m[1]));
     const withoutWrapper = new Set([76, 114, 118, 119, 120, 121, 122]);
-    const expected = Array.from({ length: 134 }, (_, i) => i + 1).filter((n) => !withoutWrapper.has(n));
+    const expected = Array.from({ length: 141 }, (_, i) => i + 1).filter((n) => !withoutWrapper.has(n));
     expect([...numbers].sort((a, b) => a - b)).toEqual(expected);
     expect(new Set(numbers).size).toBe(numbers.length);
     // the wrapper-less entries stay visible under `// #N —` comments so the numbering has no gaps
@@ -83,6 +83,14 @@ describe('endpoints.ts', () => {
     await endpoints.getBankPlaylist('learning');
     // the spot check (API.md 134): again the set's state alone
     await endpoints.getBankQuiz('known');
+    // membership (API.md 135–141): the code and the declaration travel in the body, the list filters in the query; 139 has no body
+    await endpoints.getMembership();
+    await endpoints.redeemMemberCode({ code: 'abcd efgh jkmn pqrs', adult_declared: true });
+    await endpoints.adminMemberCodes({ status: 'unused', page: 2, page_size: 50 });
+    await endpoints.adminCreateMemberCodes({ count: 3, days: 30, note: 'gift', expires_in_days: null });
+    await endpoints.adminVoidMemberCode(8);
+    await endpoints.adminMembers({ page: 2 });
+    await endpoints.adminAdjustMembership(5, { days: -30, note: 'refund' });
 
     const probeBodies = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/api/admin/ai/probe')).map(([, init]) => init?.body);
     expect(probeBodies).toEqual([JSON.stringify({ provider: 'claude' }), JSON.stringify({ provider: 'fallback' })]);
@@ -143,6 +151,13 @@ describe('endpoints.ts', () => {
       'POST /api/bank/study/12/grade',
       'GET /api/bank/playlist?state=learning',
       'GET /api/bank/quiz?state=known',
+      'GET /api/membership',
+      'POST /api/membership/redeem',
+      'GET /api/admin/member-codes?status=unused&page=2&page_size=50',
+      'POST /api/admin/member-codes',
+      'POST /api/admin/member-codes/8/void',
+      'GET /api/admin/members?page=2',
+      'POST /api/admin/users/5/membership',
     ]);
     expect(fetchMock.mock.calls[13]?.[1]?.body).toBe(JSON.stringify({ paused: true }));
     expect(fetchMock.mock.calls[11]?.[1]?.body).toBe(JSON.stringify({ password: 'pw' }));
@@ -155,6 +170,10 @@ describe('endpoints.ts', () => {
     expect(fetchMock.mock.calls[46]?.[1]?.body).toBe(JSON.stringify({ password: 'pw' })); // #117 the endpoint-87 one-of
     expect(fetchMock.mock.calls[52]?.[1]?.body).toBe(JSON.stringify({ client_event_id: 'uuid', grade: 'hard', elapsed_ms: 900 })); // #132
     expect(fetchMock.mock.calls[52]?.[1]?.headers).toMatchObject({ 'X-WD-Request': '1' });
+    expect(fetchMock.mock.calls[56]?.[1]?.body).toBe(JSON.stringify({ code: 'abcd efgh jkmn pqrs', adult_declared: true })); // #136: the code as typed, the server normalises it
+    expect(fetchMock.mock.calls[58]?.[1]?.body).toBe(JSON.stringify({ count: 3, days: 30, note: 'gift', expires_in_days: null })); // #138
+    expect(fetchMock.mock.calls[59]?.[1]?.body).toBeUndefined(); // #139 has no body
+    expect(fetchMock.mock.calls[61]?.[1]?.body).toBe(JSON.stringify({ days: -30, note: 'refund' })); // #141: a negative adjustment
   });
 
   it('builds media and export URLs', () => {

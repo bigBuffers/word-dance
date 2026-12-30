@@ -791,3 +791,113 @@ def test_say_voice_zh_is_free_text_next_to_the_english_override():
     assert Settings.from_env({"WD_AUDIO_PROVIDER": "cache", "WD_AUDIO_CACHE_VOICES": "en-US=Ava (Premium);en-GB=Serena (Premium)"}).audio_provider_effective == "cache"  # an existing two-voice .env keeps starting
     with pytest.raises(ConfigError, match="WD_AUDIO_CACHE_VOICES"):
         Settings.from_env({"WD_AUDIO_CACHE_VOICES": "en-US=Ava (Premium);en-GB=Serena (Premium);zh-CN=Tingting"})
+
+
+# ------------------------------------------------------- 会员 (wd/membership.py, DEPLOY §4 WD_MEMBERSHIP_ENABLED / WD_MEMBER_*)
+def test_membership_defaults_are_dark():
+    """An unchanged .env: the switch off, the two bank sets named, a preview of 20, a quarter as the longest priced period, no price
+    and no contact — nothing changes for learners, and nothing here is a secret."""
+    from wd.config import DEFAULT_MEMBER_LISTEN_SOURCES, MEMBER_LISTEN_SOURCES, SECRET_KEYS
+
+    cfg = Settings.from_env({})
+    assert cfg.membership_enabled is False
+    assert cfg.member_listen_sources == ("learning", "known") == DEFAULT_MEMBER_LISTEN_SOURCES and MEMBER_LISTEN_SOURCES == ("today", "learning", "known")
+    assert (cfg.member_listen_preview, cfg.member_plan_max_days, cfg.member_plans, cfg.member_plan_list, cfg.member_contact) == (20, 93, (), (), "")
+    entries = {e["key"]: e for e in cfg.entries()}
+    for key, value in (
+        ("WD_MEMBERSHIP_ENABLED", "0"),
+        ("WD_MEMBER_LISTEN_SOURCES", "learning,known"),
+        ("WD_MEMBER_LISTEN_PREVIEW", "20"),
+        ("WD_MEMBER_PLAN_MAX_DAYS", "93"),
+        ("WD_MEMBER_PLANS", ""),
+        ("WD_MEMBER_CONTACT", ""),
+    ):
+        assert entries[key] == {"key": key, "value": value, "source": "default"}, key
+    assert not {k for k in SECRET_KEYS if k.startswith(("WD_MEMBERSHIP_", "WD_MEMBER_"))}
+    assert Settings.from_env({"WD_MEMBERSHIP_ENABLED": "1"}).membership_enabled is True
+    with pytest.raises(ConfigError, match="WD_MEMBERSHIP_ENABLED"):
+        Settings.from_env({"WD_MEMBERSHIP_ENABLED": "maybe"})
+
+
+def test_member_listen_sources_parse_into_the_canonical_order():
+    """``WD_MEMBER_LISTEN_SOURCES``: a comma list out of today / learning / known — case and repeats do not matter and the tuple is in
+    that order whatever the order written; blank is the default (the ``WD_AI_FALLBACK_KINDS`` rule: gating nothing is the master
+    switch's job); an unknown name is a ConfigError."""
+    assert Settings.from_env({"WD_MEMBER_LISTEN_SOURCES": " Known, TODAY ,known,, "}).member_listen_sources == ("today", "known")
+    assert Settings.from_env({"WD_MEMBER_LISTEN_SOURCES": "known,learning,today"}).member_listen_sources == ("today", "learning", "known")
+    assert Settings.from_env({"WD_MEMBER_LISTEN_SOURCES": "today"}).member_listen_sources == ("today",)
+    for blank in ("", " ", ",", " , ", "\t", ",,"):
+        assert Settings.from_env({"WD_MEMBER_LISTEN_SOURCES": blank}).member_listen_sources == ("learning", "known"), repr(blank)
+    for bad in ("bank", "learning,mastered", "learning;known", "none", "all"):
+        with pytest.raises(ConfigError, match="WD_MEMBER_LISTEN_SOURCES"):
+            Settings.from_env({"WD_MEMBER_LISTEN_SOURCES": bad})
+    assert {e["key"]: e["value"] for e in Settings.from_env({"WD_MEMBER_LISTEN_SOURCES": "known,today"}).entries()}["WD_MEMBER_LISTEN_SOURCES"] == "today,known"
+
+
+def test_member_preview_and_plan_max_days_ranges():
+    assert Settings.from_env({"WD_MEMBER_LISTEN_PREVIEW": "0"}).member_listen_preview == 0  # no preview at all
+    assert Settings.from_env({"WD_MEMBER_LISTEN_PREVIEW": "200"}).member_listen_preview == 200
+    assert Settings.from_env({"WD_MEMBER_PLAN_MAX_DAYS": "1"}).member_plan_max_days == 1
+    assert Settings.from_env({"WD_MEMBER_PLAN_MAX_DAYS": "3660"}).member_plan_max_days == 3660
+    for name, bad in (("WD_MEMBER_LISTEN_PREVIEW", "-1"), ("WD_MEMBER_LISTEN_PREVIEW", "201"), ("WD_MEMBER_LISTEN_PREVIEW", "many"), ("WD_MEMBER_PLAN_MAX_DAYS", "0"), ("WD_MEMBER_PLAN_MAX_DAYS", "3661"), ("WD_MEMBER_PLAN_MAX_DAYS", "1.5")):
+        with pytest.raises(ConfigError, match=name):
+            Settings.from_env({name: bad})
+
+
+def test_member_plans_are_validated_normalised_and_reported():
+    """``WD_MEMBER_PLANS``: ``days:price`` entries — at most six, days 1..``WD_MEMBER_PLAN_MAX_DAYS`` and never twice, the price up to
+    five digits and two decimals, kept as written; stored as normalised strings in ascending order of days (so ``entries()`` can
+    join them) with the pairs in ``member_plan_list``; a price list needs ``WD_MEMBER_CONTACT``."""
+    cfg = Settings.from_env({"WD_MEMBER_PLANS": "30:15", "WD_MEMBER_CONTACT": "x"})
+    assert cfg.member_plans == ("30:15",) and cfg.member_plan_list == ((30, "15"),)
+    assert {e["key"]: e for e in cfg.entries()}["WD_MEMBER_PLANS"] == {"key": "WD_MEMBER_PLANS", "value": "30:15", "source": "env"}
+    cfg = Settings.from_env({"WD_MEMBER_PLANS": " 90 : 38.00 ,030:15.5,, 7:0 ,", "WD_MEMBER_CONTACT": "x"})
+    assert cfg.member_plans == ("7:0", "30:15.5", "90:38.00") and cfg.member_plan_list == ((7, "0"), (30, "15.5"), (90, "38.00"))
+    assert {e["key"]: e["value"] for e in cfg.entries()}["WD_MEMBER_PLANS"] == "7:0,30:15.5,90:38.00"
+    for blank in ("", " ", ",", " , "):
+        assert Settings.from_env({"WD_MEMBER_PLANS": blank}).member_plans == (), repr(blank)  # no price: the codes are gifts, no contact needed
+    six = "1:1,2:2,3:3,4:4,5:5,6:6"
+    assert len(Settings.from_env({"WD_MEMBER_PLANS": six, "WD_MEMBER_CONTACT": "x"}).member_plans) == 6
+    assert Settings.from_env({"WD_MEMBER_PLANS": "93:38", "WD_MEMBER_CONTACT": "x"}).member_plan_list == ((93, "38"),)  # the default bound is inclusive
+    assert Settings.from_env({"WD_MEMBER_PLANS": "365:128", "WD_MEMBER_PLAN_MAX_DAYS": "365", "WD_MEMBER_CONTACT": "x"}).member_plan_list == ((365, "128"),)
+    for bad in (
+        "30",  # no price
+        "30:",
+        ":15",
+        "30=15",
+        "30:15:1",
+        "30;15",
+        "0:15",  # days below 1
+        "94:15",  # above the default WD_MEMBER_PLAN_MAX_DAYS
+        "-30:15",
+        "3.5:15",
+        "一月:15",
+        "30:15.555",  # three decimals
+        "30:123456",  # six digits
+        "30:.5",
+        "30:15.",
+        "30:¥15",
+        "30:15元",
+        "30:-1",
+        "30:15,30:18",  # one period twice
+        "30:15,030:18",
+        six + ",7:7",  # seven entries
+    ):
+        with pytest.raises(ConfigError, match="WD_MEMBER_PLANS"):
+            Settings.from_env({"WD_MEMBER_PLANS": bad, "WD_MEMBER_CONTACT": "x"})
+    with pytest.raises(ConfigError, match="WD_MEMBER_PLAN_MAX_DAYS"):  # the message names the bound that refused the entry
+        Settings.from_env({"WD_MEMBER_PLANS": "365:128", "WD_MEMBER_CONTACT": "x"})
+
+
+def test_member_contact_is_stripped_bounded_and_required_by_a_price_list():
+    cfg = Settings.from_env({"WD_MEMBER_CONTACT": "  微信公众号「word-Dance」回复 会员  "})
+    assert cfg.member_contact == "微信公众号「word-Dance」回复 会员"
+    assert {e["key"]: e for e in cfg.entries()}["WD_MEMBER_CONTACT"] == {"key": "WD_MEMBER_CONTACT", "value": "微信公众号「word-Dance」回复 会员", "source": "env"}
+    assert Settings.from_env({"WD_MEMBER_CONTACT": "联" * 200}).member_contact == "联" * 200
+    with pytest.raises(ConfigError, match="WD_MEMBER_CONTACT"):
+        Settings.from_env({"WD_MEMBER_CONTACT": "联" * 201})
+    for contact in ({}, {"WD_MEMBER_CONTACT": ""}, {"WD_MEMBER_CONTACT": "   "}):
+        with pytest.raises(ConfigError, match="WD_MEMBER_CONTACT") as e:
+            Settings.from_env({"WD_MEMBER_PLANS": "30:15", **contact})
+        assert "WD_MEMBER_PLANS" in str(e.value)
+    assert Settings.from_env({"WD_MEMBER_CONTACT": "x"}).member_plans == ()  # a contact without a price is fine: gifts

@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from wd import audio, schemas
+from wd import audio, membership, schemas
 from wd.services import bank, bank_study, batches, listen, words
 
 UTC = timezone.utc
@@ -228,7 +228,8 @@ def test_playlist_lists_todays_study_words_in_batch_order_with_what_a_voice_says
     before = conn.total_changes
     result = listen.playlist(conn, user, NOW, cfg=settings)
     assert conn.total_changes == before  # read-only
-    schemas.ListenPlaylist.model_validate(result)  # exactly the fields of API.md §9
+    schemas.ListenPlaylist.model_validate(membership.cut(result, None))  # exactly the fields of API.md §9, once the route has added `locked` (会员)
+    assert list(result) == ["batch_id", "local_date", "items"]  # the service knows nothing of membership
     assert (result["batch_id"], result["local_date"]) == (b.id, TODAY)
     study = [r for r in batches.visible_items(conn, user, b.id) if r["kind"] != "screen"]
     assert [it["item_id"] for it in result["items"]] == [r["id"] for r in study]  # … the playlist does not: position order, study kinds only
@@ -425,7 +426,7 @@ def test_bank_playlist_is_one_set_of_one_learner_without_the_merged_words(seeded
 
     learning, known = listen.bank_playlist(conn, user, "learning"), listen.bank_playlist(conn, user, "known")
     for result, state, expected in ((learning, "learning", ["apple", "bank", "cat"]), (known, "known", ["go", "good"])):
-        schemas.BankPlaylist.model_validate(result)  # exactly the fields of API.md §9
+        schemas.BankPlaylist.model_validate(membership.cut(result, None))  # exactly the fields of API.md §9, once the route has added `locked` (会员)
         assert list(result) == ["state", "total", "items"] and (result["state"], result["total"]) == (state, len(result["items"])) == (state, len(expected))
         assert sorted(lemmas(conn, result)) == expected and all(list(it) == LISTEN_WORD_KEYS for it in result["items"])
     assert sorted(lemmas(conn, listen.bank_playlist(conn, bob, "learning"))) == ["apple", "computer"] and lemmas(conn, listen.bank_playlist(conn, bob, "known")) == ["water"]

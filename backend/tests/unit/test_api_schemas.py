@@ -235,7 +235,7 @@ def test_dto_shapes_match_api_md_section_9():
     assert set(schemas.AdminOverviewWords.model_fields) == {"total", "with_content", "with_photo", "with_claude_svg", "card_only", "user_added", "pending_validation"}
     # sign-in by verification code (docs/AUTH_SIGNUP_DESIGN.md; API.md §9)
     assert set(schemas.User.model_fields) == {"id", "username", "display_name", "email", "email_verified", "role", "onboarding_state", "created_at", "has_password", "phone_masked", "needs_profile", "age_band", "account_kind", "is_child", "needs_profile_prompt", "providers"}
-    assert set(schemas.ServerFlags.model_fields) == {"version", "registration_mode", "email_configured", "ai_enabled", "images_enabled", "dev", "needs_setup", "audio", "audio_key", "audio_zh", "sms_enabled", "wechat_enabled", "qq_enabled", "apple_enabled"}
+    assert set(schemas.ServerFlags.model_fields) == {"version", "registration_mode", "email_configured", "ai_enabled", "images_enabled", "dev", "needs_setup", "audio", "audio_key", "audio_zh", "sms_enabled", "wechat_enabled", "qq_enabled", "apple_enabled", "membership"}
     assert set(schemas.HealthResponse.model_fields) == {"status", "version", "registration_mode", "needs_setup", "sms_enabled", "email_enabled", "captcha", "wechat_enabled", "qq_enabled", "apple_enabled", "time"}
     assert set(schemas.StaleChallenge.model_fields) == {"token", "display_name_masked", "since", "can_password", "can_email", "email_masked"}
     assert set(schemas.CodeLoginResponse.model_fields) == {"user", "settings", "created", "challenge"}
@@ -370,6 +370,8 @@ def test_third_party_contract_models_follow_plan_2a():
     with pytest.raises(ValidationError):
         schemas.User(**base, providers=["phone"])
     assert all(schemas.ServerFlags.model_fields[f].is_required() and schemas.HealthResponse.model_fields[f].is_required() for f in ("wechat_enabled", "qq_enabled", "apple_enabled"))
+    # 会员: `membership` is required like them (routers/auth.server_flags always sends it), the last field, and not part of GET /api/health
+    assert schemas.ServerFlags.model_fields["membership"].is_required() and list(schemas.ServerFlags.model_fields)[-1] == "membership" and "membership" not in schemas.HealthResponse.model_fields
     # the WeChat DTOs (API.md §9, verbatim in types.ts)
     assert list(schemas.WechatTicket.model_fields) == ["ticket", "pairing_code", "expires_in_s", "qr_url"]
     assert list(schemas.WechatTicketStatus.model_fields) == ["status", "user", "settings", "created"]
@@ -418,14 +420,19 @@ def test_third_party_contract_models_follow_plan_2a():
 def test_listen_contract_models_follow_the_design():
     """磨耳朵 (docs/LISTEN_MODE_DESIGN.md §4; API.md §9 / §2 row 123): `ListenItem` / `ListenPlaylist` in the §9 field order with every field
     required (the server always sends them — a null is a statement, an omission a contract break), `ServerFlags.audio_zh` required, and the
-    ENDPOINT_MODELS row."""
+    ENDPOINT_MODELS row. `locked` (会员) is the playlist's last field and as required as the rest: only `membership.cut` makes it, so a
+    route that forgot the cut would fail response validation instead of handing out a whole list."""
     assert list(schemas.ListenItem.model_fields) == ["item_id", "word_id", "kind", "assigned", "done", "display", "phonetic", "spoken_en", "meaning_zh", "gloss_zh", "sentence_en", "sentence_zh"]
-    assert list(schemas.ListenPlaylist.model_fields) == ["batch_id", "local_date", "items"]
+    assert list(schemas.ListenPlaylist.model_fields) == ["batch_id", "local_date", "items", "locked"]
     assert all(f.is_required() for f in schemas.ListenItem.model_fields.values()) and all(f.is_required() for f in schemas.ListenPlaylist.model_fields.values())
     assert schemas.ServerFlags.model_fields["audio_zh"].is_required()
     item = dict(item_id=1, word_id=2, kind="new", assigned=False, done=False, display="moon", phonetic=None, spoken_en="moon", meaning_zh="", gloss_zh=None, sentence_en=None, sentence_zh=None)
-    assert schemas.ListenPlaylist(batch_id=None, local_date="2026-10-14", items=[]).items == []
-    assert schemas.ListenPlaylist(batch_id=7, local_date="2026-10-14", items=[item]).items[0].gloss_zh is None
+    assert schemas.ListenPlaylist(batch_id=None, local_date="2026-10-14", items=[], locked=0).items == []
+    assert schemas.ListenPlaylist(batch_id=7, local_date="2026-10-14", items=[item], locked=0).items[0].gloss_zh is None
+    assert schemas.ListenPlaylist(batch_id=7, local_date="2026-10-14", items=[], locked=3).locked == 3
+    for bad in ({"batch_id": None, "local_date": "2026-10-14", "items": []}, {"batch_id": None, "local_date": "2026-10-14", "items": [], "locked": None}, {"batch_id": None, "local_date": "2026-10-14", "items": [], "locked": 0, "total": 0}):
+        with pytest.raises(ValidationError):
+            schemas.ListenPlaylist(**bad)
     for bad in ({**item, "kind": "listen"}, {**item, "meaning_zh": None}, {k: v for k, v in item.items() if k != "sentence_zh"}, {**item, "position": 3}):
         with pytest.raises(ValidationError):
             schemas.ListenItem(**bad)
@@ -434,23 +441,31 @@ def test_listen_contract_models_follow_the_design():
 
 def test_bank_playlist_contract_models_are_the_word_level_half_of_the_listen_ones():
     """磨耳朵 for the bank's 学习中 / 已认识 (API.md §9 / §2 row 133): `ListenWord` is `ListenItem` without its four item fields — the same
-    names, order and types, every field required —, `BankPlaylist` is `{state, total, items}` over the two sets of 自由复习, the query
-    takes `state` and nothing else. `ListenItem` does not inherit from the new model (its own field order is pinned above), and 133
+    names, order and types, every field required —, `BankPlaylist` is `{state, total, items, locked}` over the two sets of 自由复习 (`locked`,
+    会员: the words withheld from a non-member, required and last like `ListenPlaylist`'s), the query takes `state` and nothing else. `ListenItem` does not inherit from the new model (its own field order is pinned above), and 133
     has no ENDPOINT_MODELS row, like 124–132."""
     word_fields = ["word_id", "display", "phonetic", "spoken_en", "meaning_zh", "gloss_zh", "sentence_en", "sentence_zh"]
     assert list(schemas.ListenWord.model_fields) == word_fields == [f for f in schemas.ListenItem.model_fields if f not in ("item_id", "kind", "assigned", "done")]
     assert all(schemas.ListenWord.model_fields[f].annotation == schemas.ListenItem.model_fields[f].annotation for f in word_fields)
-    assert list(schemas.BankPlaylist.model_fields) == ["state", "total", "items"] and list(schemas.BankPlaylistQuery.model_fields) == ["state"]
+    assert list(schemas.BankPlaylist.model_fields) == ["state", "total", "items", "locked"] and list(schemas.BankPlaylistQuery.model_fields) == ["state"]
     assert all(f.is_required() for model in (schemas.ListenWord, schemas.BankPlaylist, schemas.BankPlaylistQuery) for f in model.model_fields.values())
     assert schemas.BankPlaylist.model_fields["state"].annotation == schemas.BankPlaylistQuery.model_fields["state"].annotation == schemas.BankStudyState
     assert not issubclass(schemas.ListenItem, schemas.ListenWord) and schemas.ListenWord.__bases__ == schemas.BankPlaylist.__bases__ == (schemas.Model,)
     word = dict(word_id=2, display="moon", phonetic=None, spoken_en="moon", meaning_zh="", gloss_zh=None, sentence_en=None, sentence_zh=None)
-    assert schemas.BankPlaylist(state="known", total=0, items=[]).items == []
-    assert schemas.BankPlaylist(state="learning", total=1, items=[word]).items[0].sentence_zh is None
+    assert schemas.BankPlaylist(state="known", total=0, items=[], locked=0).items == []
+    assert schemas.BankPlaylist(state="learning", total=1, items=[word], locked=0).items[0].sentence_zh is None
+    preview = schemas.BankPlaylist(state="learning", total=45, items=[word], locked=44)  # a non-member's preview: `total` stays the whole set
+    assert (preview.total, len(preview.items), preview.locked) == (45, 1, 44)
     for bad in ({**word, "meaning_zh": None}, {k: v for k, v in word.items() if k != "gloss_zh"}, {**word, "item_id": 1}, {**word, "done": False}):
         with pytest.raises(ValidationError):
             schemas.ListenWord(**bad)
-    for bad in ({"state": "new", "total": 0, "items": []}, {"state": "learning", "items": []}, {"state": "learning", "total": 0, "items": [], "page": 1}):
+    for bad in (
+        {"state": "new", "total": 0, "items": [], "locked": 0},
+        {"state": "learning", "items": [], "locked": 0},
+        {"state": "learning", "total": 0, "items": [], "locked": 0, "page": 1},
+        {"state": "learning", "total": 0, "items": []},  # no `locked`: the answer of a route that skipped membership.cut
+        {"state": "learning", "total": 0, "items": [], "locked": None},
+    ):
         with pytest.raises(ValidationError):
             schemas.BankPlaylist(**bad)
     assert schemas.BankPlaylistQuery(state="known").state == "known"
@@ -490,3 +505,102 @@ def test_bank_quiz_contract_models_carry_four_options_and_the_answer_and_no_seed
         with pytest.raises(ValidationError):
             schemas.BankQuizQuery(**bad)
     assert 134 not in ENDPOINT_MODELS
+
+
+def test_membership_contract_models_follow_api_section_9():
+    """会员 (API.md §9 / §2 rows 135–141; wd/membership.py): the six literal unions in the §9 value order (check_contract diffs them in
+    order), the DTOs in the §9 field order with every field required — a null is a statement, an omission a contract break —, the
+    request / query models of 136–141 with their bounds, and no ENDPOINT_MODELS row, like 124–134."""
+    assert list(typing.get_args(schemas.ListenSource)) == ["today", "learning", "known"]
+    assert list(typing.get_args(schemas.MemberVia)) == ["self", "guardian", "admin"]
+    assert list(typing.get_args(schemas.MemberBlocked)) == ["child", "minor", "undeclared", "admin"]
+    assert list(typing.get_args(schemas.MemberWarning)) == ["audio_licence", "model_licence"]
+    assert list(typing.get_args(schemas.MemberEventKind)) == ["code", "admin"]
+    assert list(typing.get_args(schemas.MemberCodeStatus)) == ["unused", "redeemed", "voided", "expired"]
+    from wd.config import MEMBER_LISTEN_SOURCES
+
+    assert typing.get_args(schemas.ListenSource) == MEMBER_LISTEN_SOURCES  # what WD_MEMBER_LISTEN_SOURCES may name
+    assert typing.get_args(schemas.ListenSource)[1:] == typing.get_args(schemas.BankStudyState)  # the two sets of endpoint 133
+
+    assert list(schemas.MemberPlan.model_fields) == ["days", "price"]
+    assert list(schemas.MemberEvent.model_fields) == ["id", "at", "kind", "days", "until"]
+    assert list(schemas.Membership.model_fields) == ["enabled", "member", "until", "via", "can_redeem", "blocked", "listen_sources", "listen_preview", "plans", "contact", "events", "warnings"]
+    assert list(schemas.AdminMemberCode.model_fields) == ["id", "tail", "days", "note", "status", "created_at", "expires_at", "redeemed_at", "redeemed_by", "redeemed_username", "voided_at"]
+    assert list(schemas.AdminMemberCodesCreated.model_fields) == ["codes", "days", "expires_at"]
+    assert list(schemas.AdminMember.model_fields) == ["user_id", "username", "display_name", "member", "until", "updated_at"]
+    dtos = (schemas.MemberPlan, schemas.MemberEvent, schemas.Membership, schemas.AdminMemberCode, schemas.AdminMemberCodesCreated, schemas.AdminMember)
+    assert all(f.is_required() for model in dtos for f in model.model_fields.values())
+    assert all(model.__bases__ == (schemas.Model,) for model in dtos)
+
+    # the neutral answer of endpoint 135 while the feature is off, and a full one
+    off = dict(enabled=False, member=False, until=None, via=None, can_redeem=False, blocked=None, listen_sources=[], listen_preview=0, plans=[], contact="", events=[], warnings=[])
+    assert schemas.Membership(**off).model_dump() == off
+    event = dict(id=3, at="2026-12-02T03:00:00Z", kind="code", days=30, until="2027-01-01T16:00:00Z")
+    on = dict(enabled=True, member=True, until="2027-01-01T16:00:00Z", via="self", can_redeem=True, blocked=None, listen_sources=["learning", "known"], listen_preview=20,
+              plans=[{"days": 30, "price": "15"}], contact="x", events=[event, {**event, "id": 2, "kind": "admin", "days": -7}], warnings=["audio_licence", "model_licence"])
+    assert schemas.Membership(**on).model_dump() == on
+    for bad in (
+        {k: v for k, v in off.items() if k != "warnings"},
+        {**off, "via": "family"},
+        {**off, "blocked": "guardian"},
+        {**off, "listen_sources": ["bank"]},
+        {**off, "warnings": ["price"]},
+        {**off, "contact": None},
+        {**off, "plans": [{"days": 30, "price": 15.5}]},  # the price is the string the operator wrote
+        {**off, "events": [{**event, "kind": "order"}]},  # an unknown stored kind is mapped to `admin` before it gets here
+        {**off, "member_until": None},
+    ):
+        with pytest.raises(ValidationError):
+            schemas.Membership(**bad)
+
+    code = dict(id=1, tail="K7QP", days=30, note="", status="unused", created_at="2026-12-02T03:00:00Z", expires_at=None, redeemed_at=None, redeemed_by=None, redeemed_username=None, voided_at=None)
+    assert schemas.AdminMemberCode(**code).status == "unused"
+    for bad in ({**code, "status": "all"}, {**code, "code": "AAAA-BBBB-CCCC-DDDD"}, {**code, "code_hash": "x"}, {k: v for k, v in code.items() if k != "redeemed_username"}):
+        with pytest.raises(ValidationError):
+            schemas.AdminMemberCode(**bad)
+    assert schemas.AdminMemberCodesCreated(codes=["AAAA-BBBB-CCCC-DDDD"], days=30, expires_at=None).codes == ["AAAA-BBBB-CCCC-DDDD"]
+    member = dict(user_id=7, username="alice", display_name=None, member=True, until="2027-01-01T16:00:00Z", updated_at="2026-12-02T03:00:00Z")
+    assert schemas.AdminMember(**member).display_name is None
+    with pytest.raises(ValidationError):
+        schemas.AdminMember(**{**member, "until": None})  # only accounts with a memberships row are listed
+
+    # 136: the code as typed (1–64 characters; membership.normalise_code reads it) and the declaration — a JSON true and nothing else
+    assert list(schemas.MemberRedeemRequest.model_fields) == ["code", "adult_declared"]
+    assert schemas.MemberRedeemRequest(code="aaaa bbbb cccc dddd", adult_declared=True).adult_declared is True
+    for bad in ({"code": "x"}, {"code": "x", "adult_declared": False}, {"code": "x", "adult_declared": 1}, {"code": "x", "adult_declared": "true"}, {"code": "x", "adult_declared": None},
+                {"code": "", "adult_declared": True}, {"code": "x" * 65, "adult_declared": True}, {"adult_declared": True}, {"code": "x", "adult_declared": True, "days": 30}):
+        with pytest.raises(ValidationError):
+            schemas.MemberRedeemRequest(**bad)
+    with pytest.raises(ValidationError) as e:
+        schemas.MemberRedeemRequest(code="x", adult_declared=False)
+    assert schemas.MEMBER_ADULT_DECLARED_ZH in str(e.value)
+    # 137: the status filter (`all` + the four statuses) and the house paging
+    assert list(schemas.AdminMemberCodesQuery.model_fields) == ["status", "page", "page_size"]
+    q = schemas.AdminMemberCodesQuery()
+    assert (q.status, q.page, q.page_size) == ("all", 1, 50)
+    assert typing.get_args(schemas.AdminMemberCodesQuery.model_fields["status"].annotation) == ("all", *typing.get_args(schemas.MemberCodeStatus))
+    for bad in ({"status": "used"}, {"page": 0}, {"page_size": 101}, {"q": "x"}):
+        with pytest.raises(ValidationError):
+            schemas.AdminMemberCodesQuery(**bad)
+    # 138: count 1–100 (default 1), days 1–3660, an optional note of at most 100 characters and an optional expiry of 1–3660 days
+    assert list(schemas.AdminMemberCodesCreateRequest.model_fields) == ["count", "days", "note", "expires_in_days"]
+    made = schemas.AdminMemberCodesCreateRequest(days=30)
+    assert (made.count, made.days, made.note, made.expires_in_days) == (1, 30, None, None)
+    assert schemas.AdminMemberCodesCreateRequest(count=100, days=3660, note="n" * 100, expires_in_days=3660).count == 100
+    for bad in ({}, {"days": 0}, {"days": 3661}, {"days": 30, "count": 0}, {"days": 30, "count": 101}, {"days": 30, "note": "n" * 101}, {"days": 30, "expires_in_days": 0}, {"days": 30, "expires_in_days": 3661}, {"days": 30, "price": "15"}):
+        with pytest.raises(ValidationError):
+            schemas.AdminMemberCodesCreateRequest(**bad)
+    # 140: paging only; 141: days −3660…3660 without 0, an optional note of at most 200 characters
+    assert list(schemas.AdminMembersQuery.model_fields) == ["page", "page_size"] and (schemas.AdminMembersQuery().page, schemas.AdminMembersQuery().page_size) == (1, 50)
+    for bad in ({"page": 0}, {"page_size": 101}, {"status": "all"}):
+        with pytest.raises(ValidationError):
+            schemas.AdminMembersQuery(**bad)
+    assert list(schemas.AdminMemberAdjustRequest.model_fields) == ["days", "note"]
+    assert schemas.AdminMemberAdjustRequest(days=-30, note="refund").days == -30 and schemas.AdminMemberAdjustRequest(days=3660).note is None
+    for bad in ({}, {"days": 0}, {"days": 3661}, {"days": -3661}, {"days": 30, "note": "n" * 201}, {"days": 30, "user_id": 1}):
+        with pytest.raises(ValidationError):
+            schemas.AdminMemberAdjustRequest(**bad)
+    with pytest.raises(ValidationError) as e:
+        schemas.AdminMemberAdjustRequest(days=0)
+    assert schemas.MEMBER_DAYS_NONZERO_ZH in str(e.value)
+    assert 135 not in ENDPOINT_MODELS

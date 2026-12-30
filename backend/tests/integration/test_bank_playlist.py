@@ -90,9 +90,9 @@ def test_bank_playlist_wants_a_session_an_onboarded_account_and_one_of_the_two_s
         assert r.status_code == 400 and r.json()["error"]["code"] == "validation_error", query
         assert list(r.json()["error"]["details"]["fields"]) == [field], query
     r = client.get("/api/bank/playlist?state=learning")
-    assert r.status_code == 200 and r.json() == {"state": "learning", "total": 0, "items": []}  # an empty set is an answer, not an error
+    assert r.status_code == 200 and r.json() == {"state": "learning", "total": 0, "items": [], "locked": 0}  # an empty set is an answer, not an error
     assert r.headers["cache-control"] == "no-store"
-    assert playlist(client, "known") == {"state": "known", "total": 0, "items": []}
+    assert playlist(client, "known") == {"state": "known", "total": 0, "items": [], "locked": 0}
     raw_client.cookies.set("wd_session", token)
     assert raw_client.get("/api/bank/playlist?state=known").status_code == 200  # a read: no CSRF header needed
     assert row_counts(settings) == before
@@ -130,8 +130,8 @@ def test_bank_playlist_is_the_whole_set_newest_added_first_as_a_voice_reads_it(c
     r = client.get("/api/bank/playlist?state=learning")
     assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
     body = r.json()
-    assert set(body) == {"state", "total", "items"} and all(set(i) == LISTEN_WORD_KEYS for i in body["items"])
-    assert (body["state"], body["total"]) == ("learning", 4) == ("learning", len(body["items"]))
+    assert list(body) == ["state", "total", "items", "locked"] and all(set(i) == LISTEN_WORD_KEYS for i in body["items"])
+    assert (body["state"], body["total"]) == ("learning", 4) == ("learning", len(body["items"])) and body["locked"] == 0  # 会员 is off: the whole set
     assert [i["word_id"] for i in body["items"]] == [w[k] for k in ("bank", "cat", "apple", "dog")]
     assert deck(client)["ids"] == [w[k] for k in ("dog", "apple", "cat", "bank")]  # 自由复习 walks the same set in another order
     assert client.get("/api/bank?state=learning").json()["counts"]["learning"] == 5  # the tab's count includes the merged word; `total` does not
@@ -146,7 +146,7 @@ def test_bank_playlist_is_the_whole_set_newest_added_first_as_a_voice_reads_it(c
     }
     # 已认识: the same shape and the same order; a word nobody studies any more still has its card's meaning and sentence
     k = playlist(client, "known")
-    assert (k["state"], k["total"], [i["word_id"] for i in k["items"]]) == ("known", 2, [go, good]) and all(set(i) == LISTEN_WORD_KEYS for i in k["items"])
+    assert (k["state"], k["total"], k["locked"], [i["word_id"] for i in k["items"]]) == ("known", 2, 0, [go, good]) and all(set(i) == LISTEN_WORD_KEYS for i in k["items"])
     assert k["items"][1] == {
         "word_id": good, "display": "good", "phonetic": "gud", "spoken_en": "good", "meaning_zh": "adj. 好的；优秀的", "gloss_zh": "好的，优秀的",
         "sentence_en": "A good idea.", "sentence_zh": "好主意。",
@@ -169,7 +169,8 @@ def test_bank_playlist_is_the_whole_set_newest_added_first_as_a_voice_reads_it(c
 # ------------------------------------------------------------------- the same texts as endpoint 123, and 123 as it was
 def test_todays_playlist_answers_byte_for_byte_what_it_did_before_listen_word(client: TestClient, settings, frozen_clock, alice):
     """Endpoint 123 builds the eight word-level fields of an item with ``listen.listen_word`` now, shared with endpoint 133. Its
-    body is pinned as text — the wire order of ``ListenItem`` included — to what it answered before the split."""
+    body is pinned as text — the wire order of ``ListenItem`` included — to what it answered before the split, plus the one key
+    会员 added behind the items: ``locked``, 0 while the feature is off (``membership.cut`` in the route)."""
     ids = five_kinds_of_word(client, settings, alice)
     today = client.post("/api/today/build").json()
     items = sorted(today["batch"]["items"], key=lambda i: i["position"])
@@ -179,6 +180,7 @@ def test_todays_playlist_answers_byte_for_byte_what_it_did_before_listen_word(cl
         "batch_id": today["batch"]["id"],
         "local_date": "2026-10-14",
         "items": [{"item_id": i["item_id"], "word_id": i["word"]["id"], "kind": "review", "assigned": False, "done": False, **SPOKEN[lemma_of[i["word"]["id"]]]} for i in items],
+        "locked": 0,
     }
     r = client.get("/api/today/playlist")
     assert r.status_code == 200 and r.text == wire(expected)
@@ -202,7 +204,7 @@ def test_bank_playlist_hands_out_the_texts_of_todays_playlist_for_the_same_words
         assert item == {key: by_today[item["word_id"]][key] for key in by_today[item["word_id"]] if key not in ITEM_ONLY_KEYS}, item["display"]
     assert {lemma: {k: v for k, v in item.items() if k != "word_id"} for lemma, wid in ids.items() for item in body["items"] if item["word_id"] == wid} == SPOKEN
     # the wire order of a word is that of the item without its four item fields
-    assert r.text == wire({"state": "learning", "total": 5, "items": [{"word_id": i["word_id"], **SPOKEN[lemma]} for i in body["items"] for lemma, wid in ids.items() if wid == i["word_id"]]})
+    assert r.text == wire({"state": "learning", "total": 5, "items": [{"word_id": i["word_id"], **SPOKEN[lemma]} for i in body["items"] for lemma, wid in ids.items() if wid == i["word_id"]], "locked": 0})
     # listening to the bank leaves today's list as it was
     today_after = client.get("/api/today/playlist")
     assert today_after.status_code == 200 and today_after.content == today_before.content and row_counts(settings) == before

@@ -1,6 +1,6 @@
 """Bank routes (WP3): ``/api/bank*`` (API.md 33–38, 75), 自由复习 ``/api/bank/study*`` (130–132, ``services/bank_study``),
-磨耳朵 for the same two sets, ``/api/bank/playlist`` (133, ``services/listen``), and 抽查 over them, ``/api/bank/quiz`` (134,
-``services/bank_quiz``).
+磨耳朵 for the same two sets, ``/api/bank/playlist`` (133, ``services/listen`` — a non-member's preview is cut here by
+``membership.cut``, the service stays unaware of 会员), and 抽查 over them, ``/api/bank/quiz`` (134, ``services/bank_quiz``).
 
 Static paths are registered before ``/api/bank/{word_id}`` (API.md §1 route order). Quotas: custom adds 200/day
 (``auth_throttle`` key ``custom:user:<id>``, shared with imports), consolidate-now once per 60 minutes. The three 自由复习
@@ -17,7 +17,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
-from .. import db, schemas
+from .. import db, membership, schemas
 from ..clock import Clock, parse_iso, to_iso
 from ..config import Settings
 from ..deps import current_user, get_clock, get_db, get_settings, require_onboarded
@@ -242,9 +242,12 @@ def bank_playlist(
     request: Request,
     me: dict[str, Any] = Depends(require_onboarded),
     conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+    cfg: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     q = bank.query_model(schemas.BankPlaylistQuery, request.query_params)
-    return listen.bank_playlist(conn, int(me["id"]), q.state)
+    out = listen.bank_playlist(conn, int(me["id"]), q.state)
+    return membership.cut(out, membership.listen_preview(conn, cfg, me, q.state, clock.now_utc()))  # 会员: a non-member's preview; `locked` is made here only
 
 
 # -------------------------------------------------------------------------------------------- 抽查 (134)

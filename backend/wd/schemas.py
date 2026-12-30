@@ -205,6 +205,7 @@ class ServerFlags(Model):
     wechat_enabled: bool  # the WeChat mini-program bridge is configured (endpoints 112–116) — the login page shows 微信, settings offers 绑定微信
     qq_enabled: bool  # QQ 互联 login is configured (118 / 119)
     apple_enabled: bool  # Sign in with Apple (web redirect flow) is configured (120 / 121)
+    membership: bool  # WD_MEMBERSHIP_ENABLED: the 会员 page, the 兑换码 and the 磨耳朵 preview exist (endpoints 135–141); false = nothing of it is shown
 
 
 class Counters(Model):
@@ -1791,11 +1792,14 @@ class ListenItem(Model):
 
 class ListenPlaylist(Model):
     """Endpoint 123: today's review / new / extra words in batch order, one row per word, the words that have left the bank since
-    (已掌握 / 已认识 / removed) left out; ``batch_id`` null (and no items) when the user has no batch today."""
+    (已掌握 / 已认识 / removed) left out; ``batch_id`` null (and no items) when the user has no batch today. ``locked`` is the number
+    of words withheld from a non-member while 今日词汇 is a member source (``membership.cut`` — the only producer of the key; assigned
+    items are never withheld): 0 for a member, and always while the feature is off or the list is free."""
 
     batch_id: int | None
     local_date: str
     items: list[ListenItem]
+    locked: int
 
 
 class ListenWord(Model):
@@ -1819,11 +1823,14 @@ class BankPlaylistQuery(Model):
 
 class BankPlaylist(Model):
     """Endpoint 133: every word of the learner's 学习中 or 已认识 set, newest added first (the bank tab's default order), merged words
-    left out, in one answer — ``total`` is ``len(items)``; the page cuts the list into groups."""
+    left out, in one answer; the page cuts the list into groups. ``total`` is the size of the whole set and ``locked`` the number of
+    its words withheld from a non-member while the set is a member source (``membership.cut`` — the only producer of the key):
+    ``len(items) + locked == total``, so ``total`` is ``len(items)`` only while ``locked`` is 0 — a member, or the feature off."""
 
     state: BankStudyState
     total: int
     items: list[ListenWord]
+    locked: int
 
 
 class BankQuizQuery(Model):
@@ -1847,6 +1854,139 @@ class BankQuiz(Model):
 
     state: BankStudyState
     questions: list[BankQuizQuestion]
+
+
+# ------------------------------------------------------------------------------------------------ 会员 (API.md 135–141; wd/membership.py)
+# the six unions in the order of API.md §9 (check_contract diffs them in order)
+ListenSource = Literal["today", "learning", "known"]  # a 磨耳朵 list: today = endpoint 123, learning / known = the sets of endpoint 133 (config.MEMBER_LISTEN_SOURCES)
+MemberVia = Literal["self", "guardian", "admin"]  # where a membership comes from: the account's own, its guardian's, or the admin role
+MemberBlocked = Literal["child", "minor", "undeclared", "admin"]  # why an account cannot redeem a code (membership.may_redeem)
+MemberWarning = Literal["audio_licence", "model_licence"]  # what is not in place for selling (membership.selling_warnings)
+MemberEventKind = Literal["code", "admin"]  # member_events.kind as the DTO shows it (`order` later; an unknown kind reads `admin`)
+MemberCodeStatus = Literal["unused", "redeemed", "voided", "expired"]  # AdminMemberCode.status; precedence redeemed > voided > expired > unused
+MEMBER_ADULT_DECLARED_ZH = "请先确认已年满 18 周岁"  # endpoint 136 (details.fields.adult_declared): anything but a JSON `true`
+MEMBER_DAYS_NONZERO_ZH = "天数不能为 0"  # endpoint 141 (details.fields.days)
+
+
+class MemberPlan(Model):
+    """One entry of ``WD_MEMBER_PLANS``: a period and its price in CNY as the operator wrote it — shown, never charged here."""
+
+    days: int
+    price: str
+
+
+class MemberEvent(Model):
+    """One row of the account's own ``member_events`` (开通记录): ``days`` is negative for an admin deduction, ``until`` the end
+    of the account's own membership after the event."""
+
+    id: int
+    at: str
+    kind: MemberEventKind
+    days: int
+    until: str
+
+
+class Membership(Model):
+    """Endpoints 135 / 136: the viewer's standing and what the 会员 page may show (``membership.status_dto``). With the feature off
+    every field is neutral: ``enabled`` false, the booleans false, the nullables null, ``listen_preview`` 0, the lists empty,
+    ``contact`` ''."""
+
+    enabled: bool
+    member: bool
+    until: str | None  # member: the end (null = no end); not a member: when the account's own membership ran out, or null
+    via: MemberVia | None
+    can_redeem: bool  # enabled and membership.may_redeem(user) is None
+    blocked: MemberBlocked | None  # why not, when enabled
+    listen_sources: list[ListenSource]
+    listen_preview: int
+    plans: list[MemberPlan]  # [] unless can_redeem or the viewer is an admin — a child, a minor or an undeclared account never receives a price
+    contact: str  # '' under the same rule
+    events: list[MemberEvent]  # the account's own member_events, newest first, at most 50
+    warnings: list[MemberWarning]  # admins only: membership.selling_warnings
+
+
+class MemberRedeemRequest(Model):
+    """Endpoint 136: the code as typed (``membership.normalise_code`` reads lower case, missing dashes, spaces and full-width
+    characters) and the declaration 「我已年满 18 周岁；为孩子开通的，我是孩子的监护人」 — only ``true`` is a body."""
+
+    code: str = Field(min_length=1, max_length=64)
+    adult_declared: Literal[True]
+
+    @field_validator("adult_declared", mode="before")
+    @classmethod
+    def _declared(cls, v: Any) -> Any:
+        if v is not True:  # the consent record wants the boolean itself: `1` and `"true"` are not a declaration
+            raise ValueError(MEMBER_ADULT_DECLARED_ZH)
+        return v
+
+
+class AdminMemberCode(Model):
+    """Endpoints 137 / 139: a 兑换码 without its plaintext — ``tail`` is its last four characters; ``redeemed_by`` /
+    ``redeemed_username`` go null when the redeemer's account is deleted, ``redeemed_at`` stays (the code remains consumed)."""
+
+    id: int
+    tail: str
+    days: int
+    note: str
+    status: MemberCodeStatus
+    created_at: str
+    expires_at: str | None
+    redeemed_at: str | None
+    redeemed_by: int | None
+    redeemed_username: str | None
+    voided_at: str | None
+
+
+class AdminMemberCodesQuery(Model):
+    status: Literal["all", "unused", "redeemed", "voided", "expired"] = "all"
+    page: int = Field(default=1, ge=1, le=10**9)  # the OFFSET stays an SQLite INTEGER
+    page_size: int = Field(default=50, ge=1, le=100)
+
+
+class AdminMemberCodesCreateRequest(Model):
+    count: int = Field(default=1, ge=1, le=100)
+    days: int = Field(ge=1, le=3660)
+    note: str | None = Field(default=None, max_length=100)
+    expires_in_days: int | None = Field(default=None, ge=1, le=3660)
+
+
+class AdminMemberCodesCreated(Model):
+    """Endpoint 138: the plaintext codes (``XXXX-XXXX-XXXX-XXXX``), returned this once and stored nowhere."""
+
+    codes: list[str]
+    days: int
+    expires_at: str | None
+
+
+class AdminMember(Model):
+    """Endpoints 140 / 141: an account with a ``memberships`` row — ``member`` / ``until`` describe that row (the account's own
+    membership), not what it inherits from a guardian or its role."""
+
+    user_id: int
+    username: str
+    display_name: str | None
+    member: bool
+    until: str
+    updated_at: str
+
+
+class AdminMembersQuery(Model):
+    page: int = Field(default=1, ge=1, le=10**9)  # the OFFSET stays an SQLite INTEGER
+    page_size: int = Field(default=50, ge=1, le=100)
+
+
+class AdminMemberAdjustRequest(Model):
+    """Endpoint 141: days to add to — or, negative, take from — the account's own membership."""
+
+    days: int = Field(ge=-3660, le=3660)
+    note: str | None = Field(default=None, max_length=200)
+
+    @field_validator("days")
+    @classmethod
+    def _nonzero(cls, v: int) -> int:
+        if v == 0:
+            raise ValueError(MEMBER_DAYS_NONZERO_ZH)
+        return v
 
 
 # ------------------------------------------------------------------------------------------------ 布置词汇 (API.md 124–129)

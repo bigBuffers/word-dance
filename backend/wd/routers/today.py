@@ -3,7 +3,8 @@
 ``GET /api/today`` never builds; ``POST /api/today/build`` is idempotent (``UNIQUE(user_id, local_date)``); grades go
 through ``services.batches.grade_item`` (final vs intermediate grades, DESIGN §7); ``/more`` answers 409
 ``batch_not_ready`` only when no batch exists yet for the user's current local date. ``GET /api/today/playlist`` (123, 磨耳朵) is
-today's words as ``services.listen`` prepares them for a voice — read-only like ``GET /api/today``, it never builds either.
+today's words as ``services.listen`` prepares them for a voice — read-only like ``GET /api/today``, it never builds either; its
+``locked`` comes from ``membership.cut`` (会员: 0 unless 今日词汇 is made a member source).
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends
 
-from .. import schemas
+from .. import membership, schemas
 from ..clock import Clock, local_date
 from ..config import Settings
 from ..deps import get_clock, get_db, get_settings, require_onboarded
@@ -40,7 +41,9 @@ def playlist(
     clock: Clock = Depends(get_clock),
     cfg: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
-    return listen.playlist(conn, int(me["id"]), clock.now_utc(), cfg=cfg)
+    now = clock.now_utc()
+    out = listen.playlist(conn, int(me["id"]), now, cfg=cfg)
+    return membership.cut(out, membership.listen_preview(conn, cfg, me, "today", now))  # 会员: `locked` is made here only
 
 
 @router.post("/api/today/build", response_model=schemas.TodayResponse)

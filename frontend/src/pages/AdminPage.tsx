@@ -4,6 +4,10 @@
 // queue, provider quotas, scheduler and health. The users tab marks accounts without a password (`zh.admin.noPassword`),
 // guardians (`zh.admin.guardian`, `account_kind`) and children (`zh.admin.child`, `is_child` — slice 1-B) next to the role,
 // and lists the disputed phone bindings (`zh.admin.disputed`, endpoint 92) with a restore action (endpoint 93).
+// The membership tab (`zh.admin.tabs.members`, API.md 135 / 137–141) exists only while `server.membership` is on: the banner of
+// what is not in place for selling (`Membership.warnings`), the form that makes codes (138 — the plain codes are shown once),
+// the paged code list with its status filter and the void action on unused codes (137 / 139, behind `ConfirmDialog`), the paged
+// list of member accounts (140) and the form that adds or takes days from an account (141).
 // Admin copy may show error codes (FRONTEND §5.8) — job types, status tags, config keys; every heading, table
 // header, form label and tile caption comes from zh.admin / zh.admin.labels.
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -11,11 +15,12 @@ import { Link } from 'react-router';
 import { errorMessage, type ApiError } from '@/api/client';
 import * as endpoints from '@/api/endpoints';
 import type { AdminInviteCreated, AdminUserUpdateBody, AiCallsResponse, PrewarmStage, ReportStatusFilter } from '@/api/endpoints';
-import type { AdminHealth, AdminOverview, AdminUser, AiCall, AiProvider, DisputedIdentity, Job, Page, Report, SystemEvent } from '@/api/types';
+import type { AdminHealth, AdminMember, AdminMemberCode, AdminMemberCodesCreated, AdminOverview, AdminUser, AiCall, AiProvider, DisputedIdentity, Job, MemberCodeStatus, Page, Report, SystemEvent } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { Pager, usePagedList } from '@/components/list/Pager';
 import { SearchBox } from '@/components/list/SearchBox';
 import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Field } from '@/components/ui/Field';
 import { Sheet } from '@/components/ui/Sheet';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -27,15 +32,16 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { useToast } from '@/hooks/useToast';
 import { zh } from '@/i18n/zh';
 import { routePaths } from '@/routes';
-import { formatDateTime } from '@/utils/date';
-import { formatBytes, formatInt, formatPercent, formatUsd, truncate } from '@/utils/format';
+import { validationFieldMessages } from '@/utils/auth';
+import { formatDateTime, formatFullDate, formatTime } from '@/utils/date';
+import { formatBytes, formatInt, formatPercent, formatUsd, parseIntInRange, truncate } from '@/utils/format';
 import '@/components/ui/auth.css';
 import './AdminPage.css';
 
 type AdminTab = keyof typeof zh.admin.tabs;
 /** Column / field / tile labels (zh-CN) for the raw DTO fields the admin tables show. */
 const L = zh.admin.labels;
-const TABS: readonly AdminTab[] = ['overview', 'users', 'jobs', 'ai', 'reports', 'events', 'config'];
+const TABS: readonly AdminTab[] = ['overview', 'users', 'members', 'jobs', 'ai', 'reports', 'events', 'config']; // `members` only while `server.membership`
 const PAGE_SIZE = 50;
 const JOB_STATUSES = ['queued', 'running', 'done', 'failed', 'dead', 'cancelled'] as const;
 const PREWARM_STAGES: readonly PrewarmStage[] = [...STAGE_ORDER, 'all'];
@@ -676,6 +682,309 @@ function DisputedIdentities() {
 }
 
 // ---------------------------------------------------------------------------------------------------
+// membership (API.md 135, 137–141) — the tab exists only while `server.membership`
+// ---------------------------------------------------------------------------------------------------
+
+const M = zh.admin.member;
+type CodeFilter = 'all' | MemberCodeStatus;
+const CODE_FILTERS: readonly CodeFilter[] = ['all', 'unused', 'redeemed', 'voided', 'expired'];
+const CODE_TONES: Record<MemberCodeStatus, string> = { unused: 'brand', redeemed: 'good', voided: '', expired: 'warn' };
+/** The limits of endpoints 138 / 141 (API.md): a code or an adjustment is at most ten years. */
+const MEMBER_MAX_DAYS = 3660;
+const MEMBER_MAX_CODES = 100;
+
+/** A membership's end or a code's expiry may lie years ahead: the date with its year, then the time. */
+function FullWhen({ iso, tz }: { iso: string | null | undefined; tz: string | undefined }) {
+  if (!iso) return <span className="muted">—</span>;
+  return (
+    <time dateTime={iso}>
+      {formatFullDate(iso, tz)} {formatTime(iso, tz)}
+    </time>
+  );
+}
+
+/** A whole number inside [min, max], or null — unlike `parseIntInRange` nothing is clamped: 500 codes must not quietly become 100. */
+function wholeIn(raw: string, min: number, max: number): number | null {
+  if (!/^\s*-?\d+\s*$/.test(raw)) return null;
+  const n = parseIntInRange(raw, min, max);
+  return n !== null && n === Number(raw) ? n : null;
+}
+
+function MembersTab() {
+  const tz = useTz();
+  const toast = useToast();
+  const standing = useApi((signal) => endpoints.getMembership(signal), []); // the admin's own answer carries `warnings`
+  const [filter, setFilter] = useState<CodeFilter>('all');
+  const codes = usePagedList<AdminMemberCode, Page<AdminMemberCode>>((page, signal) => endpoints.adminMemberCodes({ status: filter, page, page_size: PAGE_SIZE }, signal), [filter]);
+  const members = usePagedList<AdminMember, Page<AdminMember>>((page, signal) => endpoints.adminMembers({ page, page_size: PAGE_SIZE }, signal), []);
+  const [count, setCount] = useState('1');
+  const [days, setDays] = useState('30');
+  const [expiresIn, setExpiresIn] = useState('');
+  const [note, setNote] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [created, setCreated] = useState<AdminMemberCodesCreated | null>(null);
+  const [voiding, setVoiding] = useState<AdminMemberCode | null>(null);
+  const [voidBusy, setVoidBusy] = useState(false);
+  const [adjustId, setAdjustId] = useState('');
+  const [adjustDays, setAdjustDays] = useState('');
+  const [adjustNote, setAdjustNote] = useState('');
+  const [adjusting, setAdjusting] = useState(false);
+
+  const countN = wholeIn(count, 1, MEMBER_MAX_CODES);
+  const daysN = wholeIn(days, 1, MEMBER_MAX_DAYS);
+  const expiresN = expiresIn.trim() === '' ? null : wholeIn(expiresIn, 1, MEMBER_MAX_DAYS);
+  const createReady = countN !== null && daysN !== null && (expiresIn.trim() === '' || expiresN !== null);
+  const createCodes = async (e: FormEvent) => {
+    e.preventDefault();
+    if (countN === null || daysN === null || !createReady) return;
+    setCreating(true);
+    try {
+      const res = await endpoints.adminCreateMemberCodes({ count: countN, days: daysN, expires_in_days: expiresN, ...(note.trim() ? { note: note.trim() } : {}) });
+      setCreated(res);
+      void codes.reload();
+    } catch (err) {
+      toast.error(validationFieldMessages(err) ?? errorMessage(err));
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const copyAll = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(zh.common.copied);
+    } catch {
+      toast.error(zh.common.copy);
+    }
+  };
+
+  const voidCode = async () => {
+    if (!voiding) return;
+    setVoidBusy(true);
+    try {
+      const res = await endpoints.adminVoidMemberCode(voiding.id);
+      codes.setItems((prev) => prev.map((x) => (x.id === res.id ? res : x)).filter((x) => filter === 'all' || x.status === filter));
+      toast.success(zh.common.saved);
+    } catch (err) {
+      toast.error(errorMessage(err));
+      void codes.reload(); // 409: redeemed or voided meanwhile — the list shows which
+    } finally {
+      setVoidBusy(false);
+      setVoiding(null);
+    }
+  };
+
+  const adjustUser = wholeIn(adjustId, 1, Number.MAX_SAFE_INTEGER);
+  const adjustN = wholeIn(adjustDays, -MEMBER_MAX_DAYS, MEMBER_MAX_DAYS);
+  const adjustReady = adjustUser !== null && adjustN !== null && adjustN !== 0;
+  const adjust = async (e: FormEvent) => {
+    e.preventDefault();
+    if (adjustUser === null || adjustN === null || !adjustReady) return;
+    setAdjusting(true);
+    try {
+      const res = await endpoints.adminAdjustMembership(adjustUser, { days: adjustN, ...(adjustNote.trim() ? { note: adjustNote.trim() } : {}) });
+      toast.success(M.adjusted(`${formatFullDate(res.until, tz)} ${formatTime(res.until, tz)}`));
+      setAdjustDays('');
+      setAdjustNote('');
+      void members.reload();
+    } catch (err) {
+      toast.error(validationFieldMessages(err) ?? errorMessage(err));
+    } finally {
+      setAdjusting(false);
+    }
+  };
+
+  const warnings = standing.data?.warnings ?? [];
+  return (
+    <div className="admin__stack">
+      {warnings.length > 0 && (
+        <div className="member-warnings" role="alert">
+          <p className="member-warnings__title">{M.warningsTitle}</p>
+          <ul>
+            {warnings.map((w) => (
+              <li key={w}>{M.warnings[w]}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <section className="card admin__card" aria-labelledby="admin-member-create">
+        <h2 id="admin-member-create">{M.create}</h2>
+        <form className="admin__form admin__form--hints" onSubmit={createCodes}>
+          <Field label={M.count}>{(c) => <input {...c} type="number" min={1} max={MEMBER_MAX_CODES} value={count} onChange={(e) => setCount(e.target.value)} />}</Field>
+          <Field label={M.days} hint={M.daysHint}>
+            {(c) => <input {...c} type="number" min={1} max={MEMBER_MAX_DAYS} value={days} onChange={(e) => setDays(e.target.value)} />}
+          </Field>
+          <Field label={M.expiresIn} hint={M.expiresHint}>
+            {(c) => <input {...c} type="number" min={1} max={MEMBER_MAX_DAYS} value={expiresIn} onChange={(e) => setExpiresIn(e.target.value)} />}
+          </Field>
+          <Field label={L.note}>{(c) => <input {...c} type="text" maxLength={100} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
+          <Button type="submit" variant="primary" loading={creating} disabled={!createReady}>
+            {M.submit}
+          </Button>
+        </form>
+        {created && (
+          <div className="member-codes" role="status">
+            <p className="member-codes__head">
+              {M.created(created.codes.length, created.days)}
+              {created.expires_at && (
+                <>
+                  {' · '}
+                  {L.expiresAt} <FullWhen iso={created.expires_at} tz={tz} />
+                </>
+              )}
+            </p>
+            <pre className="member-codes__list">{created.codes.join('\n')}</pre>
+            <div className="member-codes__actions">
+              <Button size="sm" onClick={() => void copyAll(created.codes.join('\n'))}>
+                {M.copyAll}
+              </Button>
+              <span className="muted">{M.once}</span>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className="card admin__card" aria-labelledby="admin-member-codes">
+        <h2 id="admin-member-codes">{M.codes}</h2>
+        <div className="admin__toolbar">
+          <select
+            aria-label={L.status}
+            value={filter}
+            onChange={(e) => {
+              setFilter(e.target.value as CodeFilter);
+              codes.reset();
+            }}
+          >
+            {CODE_FILTERS.map((f) => (
+              <option key={f} value={f}>
+                {M.statuses[f]}
+              </option>
+            ))}
+          </select>
+          <span className="muted">{codes.data ? formatInt(codes.total) : ''}</span>
+        </div>
+        {codes.error && <ErrorBox error={codes.error} onRetry={() => void codes.reload()} />}
+        {!codes.loading && !codes.error && codes.items.length === 0 ? (
+          <p className="admin__empty">{zh.common.none}</p>
+        ) : (
+          <div className="table-scroll">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>{L.id}</th>
+                  <th>{M.tail}</th>
+                  <th className="num">{M.days}</th>
+                  <th>{L.status}</th>
+                  <th>{L.note}</th>
+                  <th>{L.createdAt}</th>
+                  <th>{L.expiresAt}</th>
+                  <th>{M.redeemedAt}</th>
+                  <th>{M.redeemedBy}</th>
+                  <th>{zh.word.actions}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {codes.items.map((code) => (
+                  <tr key={code.id}>
+                    <td className="num">{code.id}</td>
+                    <td>
+                      <code>{code.tail}</code>
+                    </td>
+                    <td className="num">{code.days}</td>
+                    <td>
+                      <span className={`tag${CODE_TONES[code.status] ? ` tag--${CODE_TONES[code.status]}` : ''}`}>{M.statuses[code.status]}</span>
+                    </td>
+                    <td className="wrap">{code.note}</td>
+                    <td>
+                      <When iso={code.created_at} tz={tz} />
+                    </td>
+                    <td>
+                      <FullWhen iso={code.expires_at} tz={tz} />
+                    </td>
+                    <td>
+                      <When iso={code.redeemed_at} tz={tz} />
+                    </td>
+                    <td>
+                      {code.redeemed_username ?? ''}
+                      {code.redeemed_by !== null && <span className="muted"> #{code.redeemed_by}</span>}
+                    </td>
+                    <td>
+                      {code.status === 'unused' && (
+                        <Button size="sm" variant="ghost" onClick={() => setVoiding(code)}>
+                          {M.void}
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <Pager page={codes.page} pageSize={PAGE_SIZE} total={codes.total} loading={codes.loading} onChange={codes.goTo} />
+      </section>
+
+      <section className="card admin__card" aria-labelledby="admin-members">
+        <h2 id="admin-members">{M.members}</h2>
+        {members.error && <ErrorBox error={members.error} onRetry={() => void members.reload()} />}
+        {!members.loading && !members.error && members.items.length === 0 ? (
+          <p className="admin__empty">{zh.common.none}</p>
+        ) : (
+          <div className="table-scroll">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>{M.userId}</th>
+                  <th>{zh.auth.username}</th>
+                  <th>{zh.settings.displayName}</th>
+                  <th>{L.status}</th>
+                  <th>{M.until}</th>
+                  <th>{M.updatedAt}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {members.items.map((m) => (
+                  <tr key={m.user_id}>
+                    <td className="num">{m.user_id}</td>
+                    <td>{m.username}</td>
+                    <td>{m.display_name ?? ''}</td>
+                    <td>
+                      <span className={`tag${m.member ? ' tag--good' : ''}`}>{m.member ? M.inForce : M.lapsed}</span>
+                    </td>
+                    <td>
+                      <FullWhen iso={m.until} tz={tz} />
+                    </td>
+                    <td>
+                      <When iso={m.updated_at} tz={tz} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <Pager page={members.page} pageSize={PAGE_SIZE} total={members.total} loading={members.loading} onChange={members.goTo} />
+
+        <h3 className="admin__subtitle">{M.adjust}</h3>
+        <form className="admin__form admin__form--hints" onSubmit={adjust}>
+          <Field label={M.userId}>{(c) => <input {...c} type="number" min={1} value={adjustId} onChange={(e) => setAdjustId(e.target.value)} />}</Field>
+          <Field label={M.days} hint={M.adjustHint}>
+            {(c) => <input {...c} type="number" min={-MEMBER_MAX_DAYS} max={MEMBER_MAX_DAYS} value={adjustDays} onChange={(e) => setAdjustDays(e.target.value)} />}
+          </Field>
+          <Field label={L.note}>{(c) => <input {...c} type="text" maxLength={200} value={adjustNote} onChange={(e) => setAdjustNote(e.target.value)} />}</Field>
+          <Button type="submit" variant="primary" loading={adjusting} disabled={!adjustReady}>
+            {M.adjustSubmit}
+          </Button>
+        </form>
+      </section>
+
+      <ConfirmDialog open={voiding !== null} title={M.void} message={voiding ? M.voidConfirm(voiding.tail) : ''} confirmLabel={M.void} danger busy={voidBusy} onConfirm={voidCode} onCancel={() => setVoiding(null)} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------
 // jobs
 // ---------------------------------------------------------------------------------------------------
 
@@ -1173,15 +1482,18 @@ function ConfigTab() {
 
 export default function AdminPage() {
   usePageTitle(zh.admin.title);
+  const { server } = useAuth();
   const [tabPref, setTabPref] = useLocalPref<string>('wd.adminTab', 'overview');
-  const tab: AdminTab = isAdminTab(tabPref) ? tabPref : 'overview';
+  const tabs = TABS.filter((t) => t !== 'members' || server?.membership === true);
+  const tab: AdminTab = isAdminTab(tabPref) && tabs.includes(tabPref) ? tabPref : 'overview';
   return (
     <section className="page admin">
       <h1 className="page__title">{zh.admin.title}</h1>
-      <Tabs aria-label={zh.admin.title} items={TABS.map((t) => ({ key: t, label: zh.admin.tabs[t] }))} value={tab} onChange={(k) => setTabPref(k)} />
+      <Tabs aria-label={zh.admin.title} items={tabs.map((t) => ({ key: t, label: zh.admin.tabs[t] }))} value={tab} onChange={(k) => setTabPref(k)} />
       <div className="admin__panel" role="tabpanel">
         {tab === 'overview' && <OverviewTab />}
         {tab === 'users' && <UsersTab />}
+        {tab === 'members' && <MembersTab />}
         {tab === 'jobs' && <JobsTab />}
         {tab === 'ai' && <AiTab />}
         {tab === 'reports' && <ReportsTab />}

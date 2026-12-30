@@ -52,6 +52,7 @@ export interface ServerFlags {
   wechat_enabled: boolean;              // the WeChat mini-program bridge is configured (endpoints 112–116) — the login page shows 微信 and settings offers 绑定微信
   qq_enabled: boolean;                  // QQ 互联 login is configured (118 / 119)
   apple_enabled: boolean;               // Sign in with Apple (web redirect flow) is configured (120 / 121)
+  membership: boolean;                  // WD_MEMBERSHIP_ENABLED: 会员 exists on this instance (endpoints 135–141, the 磨耳朵 preview); false = no 会员 row, page or tab, and no request to 135
 }
 export interface Counters { suggestions_open: number; attention: number }   // GET /api/auth/me → badges
 export interface SessionInfo {
@@ -266,15 +267,40 @@ export interface ListenItem {
   gloss_zh: string | null;              // speakable Chinese gloss: every sense of meaning_zh, no part-of-speech labels, no brackets; null when none can be derived
   sentence_en: string | null; sentence_zh: string | null;   // one example sentence endpoint 76 accepts, and its translation (null when it cannot be spoken); both null without content
 }
-export interface ListenPlaylist { batch_id: number | null; local_date: string; items: ListenItem[] }   // endpoint 123: today's review / new / extra words in batch order, one row per word, without the words that have left the bank since (已掌握 / 已认识 / removed — the word's state now, not the item's grade); batch_id null = no batch today
+export interface ListenPlaylist { batch_id: number | null; local_date: string; items: ListenItem[]; locked: number }   // endpoint 123: today's review / new / extra words in batch order, one row per word, without the words that have left the bank since (已掌握 / 已认识 / removed — the word's state now, not the item's grade); batch_id null = no batch today; locked = the words withheld from a non-member while 今日词汇 is a member source (assigned items never are), else 0 (§9.1)
 export interface ListenWord {                                 // one word of a bank playlist (endpoint 133): the word-level fields of ListenItem, made by the same rules
   word_id: number; display: string; phonetic: string | null;
   spoken_en: string | null; meaning_zh: string; gloss_zh: string | null;
   sentence_en: string | null; sentence_zh: string | null;
 }
-export interface BankPlaylist { state: BankStudyState; total: number; items: ListenWord[] }   // endpoint 133: every word of the learner's 学习中 or 已认识 set, newest added first (the bank tab's default order); the page cuts it into groups
+export interface BankPlaylist { state: BankStudyState; total: number; items: ListenWord[]; locked: number }   // endpoint 133: the learner's 学习中 or 已认识 set, newest added first (the bank tab's default order); the page cuts it into groups. total = the size of the whole set; locked = the words withheld from a non-member (a preview: items.length + locked === total), 0 for a member or while 会员 is off — then items is the whole set (§9.1)
 export interface BankQuizQuestion { word_id: number; display: string; phonetic: string | null; options: string[]; answer: number }   // endpoint 134: `options` = exactly four Chinese glosses without part-of-speech labels, `answer` = the index (0–3) of the word's own
 export interface BankQuiz { state: BankStudyState; questions: BankQuizQuestion[] }   // endpoint 134: at most 10 questions over the set, drawn at random; fewer (or none) when fewer words can be asked
+export type ListenSource = 'today' | 'learning' | 'known';   // 会员 (endpoints 135–141): a 磨耳朵 list — today = endpoint 123, learning / known = the two sets of endpoint 133
+export type MemberVia = 'self' | 'guardian' | 'admin';       // where a membership comes from: the account's own, its guardian's (a child account), the admin role
+export type MemberBlocked = 'child' | 'minor' | 'undeclared' | 'admin';   // why the account cannot redeem a 兑换码 (§9.1)
+export type MemberWarning = 'audio_licence' | 'model_licence';   // what is not in place for selling
+export type MemberEventKind = 'code' | 'admin';              // a redeemed 兑换码 | an admin adjustment
+export type MemberCodeStatus = 'unused' | 'redeemed' | 'voided' | 'expired';   // precedence: redeemed > voided > expired > unused
+export interface MemberPlan { days: number; price: string }   // one entry of WD_MEMBER_PLANS: the price in CNY as the operator wrote it (display only)
+export interface MemberEvent { id: number; at: string; kind: MemberEventKind; days: number; until: string }   // 开通记录: days < 0 = an admin deduction; until = the end of the account's own membership after the event
+export interface Membership {
+  enabled: boolean;
+  member: boolean;
+  until: string | null;          // member: the end (null = no end); not a member: when the account's own membership ran out, or null
+  via: MemberVia | null;
+  can_redeem: boolean;           // enabled and may_redeem(user) is None
+  blocked: MemberBlocked | null; // why not, when enabled
+  listen_sources: ListenSource[];
+  listen_preview: number;
+  plans: MemberPlan[];           // [] unless can_redeem or the viewer is an admin — a child, a minor or an undeclared account never receives a price
+  contact: string;               // '' under the same rule
+  events: MemberEvent[];         // the account's own member_events, newest first, at most 50 (an unknown kind reads 'admin')
+  warnings: MemberWarning[];     // admins only: what is not in place for selling (selling_warnings)
+}
+export interface AdminMemberCode { id: number; tail: string; days: number; note: string; status: MemberCodeStatus; created_at: string; expires_at: string | null; redeemed_at: string | null; redeemed_by: number | null; redeemed_username: string | null; voided_at: string | null }
+export interface AdminMemberCodesCreated { codes: string[]; days: number; expires_at: string | null }
+export interface AdminMember { user_id: number; username: string; display_name: string | null; member: boolean; until: string; updated_at: string }
 export type AssignMode = 'today' | 'spread';                 // 布置词汇: today = every word goes into the learner's next batch (today's when it exists), whatever the quota; spread = the words take the daily new-word quota, a few per day
 export interface AssignLearner { id: number; name: string }   // endpoint 124: an account the caller may assign to
 export interface AssignPreviewItem {                          // endpoints 125 / 126: one typed token (lines and commas separate tokens, like 加词)

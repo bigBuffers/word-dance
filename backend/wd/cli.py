@@ -42,6 +42,7 @@ CLI_MODULES: tuple[str, ...] = (
     "wd.services.learn_order",
     "wd.ai.dance",
     "wd.audio",
+    "wd.membership",
 )
 
 # module → the commands it owns (DEPLOY §9); build_parser() verifies every one of them was registered
@@ -59,6 +60,7 @@ COMMAND_OWNERS: dict[str, tuple[str, ...]] = {
     "wd.services.learn_order": ("learn-order",),
     "wd.ai.dance": ("dance-annotate",),
     "wd.audio": ("audio-voices", "audio-probe", "audio-prewarm", "audio-texts"),
+    "wd.membership": ("member-codes", "member-grant"),
 }
 
 LEASE_HINT = "word-dance.service is running — watch `journalctl -u word-dance -f` or GET /api/admin/jobs instead"

@@ -39,8 +39,8 @@ def test_0022_adds_two_tables_keeps_rows_and_cascades(settings, tmp_path: Path):
             c.execute("INSERT INTO push_items(id, batch_id, word_id, kind, position) VALUES (1, 1, 1, 'new', 0)")
         before_tables = set(db.table_names(c))
         before = {t: c.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in ("users", "words", "push_batches", "push_items")}
-        assert [v for v, _ in db.run_migrations(c).applied] == [22]
-        assert set(db.table_names(c)) == before_tables | {"assignments", "assignment_words"}
+        assert db.run_migrations(c).applied[0] == (22, "assignments")  # later additive files ride along
+        assert set(db.table_names(c)) == before_tables | {"assignments", "assignment_words", "memberships", "member_codes", "member_events"}  # 0023 (会员) rides along
         assert before == {t: c.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in before}
         assert {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name IN ('assignments', 'assignment_words') AND name NOT LIKE 'sqlite_%'")} == INDEXES_0022
         with db.tx(c):

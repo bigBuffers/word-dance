@@ -39,6 +39,7 @@ CATALOGUE: dict[str, tuple[int, str]] = {
     "invalid_phone": (400, "请输入正确的中国大陆手机号"),
     "challenge_expired": (400, "确认已过期，请重新登录"),
     "invalid_grant": (400, "登录授权已失效，请重新登录"),  # 122: an unknown / used / expired one-time OAuth grant (slice 2-A, API.md §3.3)
+    "invalid_member_code": (400, "兑换码无效、已使用或已过期"),  # 136: a malformed, unknown, used, voided or expired 兑换码 — one message for all of them (会员, wd/membership.py)
     "unauthorized": (401, "请先登录"),
     "invalid_credentials": (401, "用户名或密码错误"),
     "invalid_pin": (401, "家长 PIN 不正确"),  # the 家长门 (102, 105): a wrong guardian PIN, counted on the gate lockout key (slice 1-B)
@@ -55,6 +56,7 @@ CATALOGUE: dict[str, tuple[int, str]] = {
     # guardian + child accounts (docs/AUTH_SIGNUP_DESIGN.md §5.1–5.2; endpoints 94–111, slice 1-B)
     "guardian_required": (403, "该操作需要家长在「我的孩子」中完成"),  # a child account on the restriction list (API.md §1)
     "guardian_gate_required": (403, "请先通过家长验证"),  # a `G+gate` endpoint without a 家长门 stamp younger than 10 minutes
+    "adult_required": (403, "会员需要成年人开通"),  # 136 by an account whose age band is u14 / 14plus or not declared (`details.reason`: minor | undeclared)
     "not_found": (404, "资源不存在"),
     "word_not_found": (404, "找不到该单词"),
     "batch_not_found": (404, "找不到该学习批次"),
@@ -80,6 +82,7 @@ CATALOGUE: dict[str, tuple[int, str]] = {
     "provider_unconfigured": (409, "该登录方式尚未开启"),  # third-party sign-in while its provider is off (112–116 WeChat, 118 / 119 QQ, 120 / 121 Apple; 117 when off AND nothing is bound) — slice 2-A
     "guardian_factors_required": (409, "家长账号需要绑定手机号，并设置密码或验证邮箱"),  # the two-factor rule for guardians (95, 99–101, 104; 6 / 87 would break it)
     "has_children": (409, "名下还有孩子账号，请先选择如何处理"),  # 8 without `delete_children: true` (`details.children`)
+    "membership_disabled": (409, "会员功能尚未开启"),  # 136–141 while WD_MEMBERSHIP_ENABLED=0 (135 answers `enabled: false` instead)
     "payload_too_large": (413, "请求体过大"),
     "account_locked": (423, "登录失败次数过多，账号已暂时锁定"),
     "rate_limited": (429, "操作过于频繁，请稍后再试"),

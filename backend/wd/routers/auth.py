@@ -123,6 +123,7 @@ def server_flags(
         "wechat_enabled": bool(cfg.wechat_configured or cfg.auth_fake_providers or wechat is not None),  # endpoints 112–116
         "qq_enabled": bool(cfg.qq_configured or cfg.auth_fake_providers or qq is not None),  # 118 / 119
         "apple_enabled": bool(cfg.apple_configured or cfg.auth_fake_providers or apple is not None),  # 120 / 121
+        "membership": cfg.membership_enabled,  # 会员 (WD_MEMBERSHIP_ENABLED): the 会员 page, the 兑换码 and the 磨耳朵 preview exist (135–141)
     }
 
 

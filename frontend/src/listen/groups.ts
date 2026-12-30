@@ -6,11 +6,11 @@
 //
 // Groups and indexes are 0-based here and 1-based on screen. The player only ever holds one group, so `index` below is a place
 // in the whole set unless a comment says otherwise.
-import type { BankStudyState } from '@/api/types';
+import type { BankStudyState, ListenSource } from '@/api/types';
 import { readPref, removePref, writePref } from '@/hooks/useLocalPref';
 
 /** What `/listen` plays: today's list (endpoint 123) or one of the two bank sets (endpoint 133). */
-export type ListenSource = 'today' | BankStudyState;
+export type { ListenSource } from '@/api/types';
 export const LISTEN_SOURCES: readonly ListenSource[] = ['today', 'learning', 'known'];
 
 /** `?source=` → the source: a missing value and anything else mean today's list. */

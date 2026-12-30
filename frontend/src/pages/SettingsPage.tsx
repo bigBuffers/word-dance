@@ -17,12 +17,17 @@
 // the redirect endpoint 118 / 120 with `next=/settings`, back through 122 as `?bound=<provider>`); `?bound=` shows the success toast
 // once and `?error=` an error toast (`identity_taken` without an envelope reads `errors.identityTakenGeneric`), both params removed.
 // A child never sees the block.
+// Membership (FRONTEND §5.8, API.md 135): only while `server.membership` is on the account section asks endpoint 135 once and shows
+// the `zh.settings.member` row — the standing as text plus a link to /membership; inside the iOS shell (`!redeemHere()`) the text
+// alone; for a child account or a device switched into one the row exists only while the account is a member, as plain text
+// without a button. The delete sheet adds `zh.settings.deleteMember` when the account's own membership is in force
+// (`member && via === 'self'`). With the flag off there is no request and no row.
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { errorMessage, errorMessageForCode, isApiError } from '@/api/client';
 import * as endpoints from '@/api/endpoints';
 import { exportAccountUrl, importPayloadFromJsonExport, oauthStartUrl, type ImportBody, type SettingsUpdate, type WebhookTestResponse } from '@/api/endpoints';
-import type { CodeChannel, DanceMode, ImportResponse, Settings, Stage, ThirdPartyProvider, User, WebhookFormat } from '@/api/types';
+import type { CodeChannel, DanceMode, ImportResponse, Membership, Settings, Stage, ThirdPartyProvider, User, WebhookFormat } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { ClaimDialog } from '@/components/account/ClaimDialog';
 import { Button } from '@/components/ui/Button';
@@ -35,6 +40,7 @@ import { Switch } from '@/components/ui/Switch';
 import { thirdPartyEntries } from '@/components/ui/ThirdPartyRow';
 import { WechatSignIn } from '@/components/ui/WechatSignIn';
 import { STAGE_ORDER } from '@/components/word/StageChips';
+import { useApi } from '@/hooks/useApi';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useToast } from '@/hooks/useToast';
 import { zh } from '@/i18n/zh';
@@ -43,6 +49,7 @@ import { legalUrls, routePaths } from '@/routes';
 import { isMainlandPhone, phoneToE164 } from '@/utils/auth';
 import { DEFAULT_TIMEZONE, detectTimeZone, formatDateTime, isValidPushTime } from '@/utils/date';
 import { parseIntInRange } from '@/utils/format';
+import { expiringIn, lapsedDayLabel, lastDayLabel, redeemHere } from '@/utils/membership';
 import { AddStatusBadge } from '@/components/bank/AddWordPreviewRow';
 import '@/components/ui/auth.css';
 import './SettingsPage.css';
@@ -577,8 +584,49 @@ function ReauthCode({ user, smsOn, emailOn, code, onChange, disabled = false }: 
   );
 }
 
+/**
+ * The account section's membership row (endpoint 135). `dependent` — a child account, or a device a guardian switched into one —
+ * reads its standing only while it is a member and never gets a button; the others read their state and, outside the iOS shell,
+ * a link to the membership page.
+ */
+function MemberRow({ data, dependent, tz }: { data: Membership; dependent: boolean; tz: string | undefined }) {
+  const day = lastDayLabel(data.until, tz);
+  if (dependent) {
+    if (!data.member) return null;
+    return (
+      <div className="settings__row">
+        <span>{zh.settings.member}</span>
+        <span className="muted settings__member-state">{day ? zh.member.status.until(day) : zh.member.status.active}</span>
+      </div>
+    );
+  }
+  const left = data.member ? expiringIn(data.until, new Date(), tz) : null;
+  const ranOut = data.member ? '' : lapsedDayLabel(data.until, tz);
+  const state =
+    data.member && data.via === 'admin'
+      ? zh.settings.memberAdmin
+      : data.member
+        ? [day ? zh.settings.memberUntil(day) : zh.member.status.active, left === null ? null : zh.member.status.daysLeft(left)].filter(Boolean).join(' · ')
+        : ranOut
+          ? zh.settings.memberExpired(ranOut)
+          : zh.settings.memberNone;
+  return (
+    <div className="settings__row">
+      <span>{zh.settings.member}</span>
+      <div className="settings__inline">
+        <span className="muted settings__member-state">{state}</span>
+        {redeemHere() && (
+          <Link className="btn btn--secondary btn--sm" to={routePaths.membership}>
+            <span className="btn__label">{zh.settings.memberView}</span>
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function AccountSection({ user }: { user: User }) {
-  const { server, applySession, refresh, refreshCounters, logout } = useAuth();
+  const { server, session, settings, applySession, refresh, refreshCounters, logout } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [saved, setSaved] = useState(false);
@@ -633,6 +681,9 @@ function AccountSection({ user }: { user: User }) {
   const startable = thirdPartyEntries(server);
   const canBind: Record<ThirdPartyProvider, boolean> = { wechat_mini: startable.wechat, qq: startable.qq, apple: startable.apple };
   const providerRows = THIRD_PARTY_PROVIDERS.filter((p) => canBind[p] || user.providers.includes(p));
+  // membership (API.md 135): asked once, and only on a server where it exists
+  const membership = useApi((signal) => endpoints.getMembership(signal), [], { enabled: server?.membership === true });
+  const member = server?.membership === true && membership.data?.enabled ? membership.data : null;
 
   useEffect(() => setName(user.display_name), [user.display_name]);
   useEffect(() => setEmail(user.email ?? ''), [user.email]);
@@ -857,6 +908,7 @@ function AccountSection({ user }: { user: User }) {
           </Button>
         </div>
       )}
+      {member && <MemberRow data={member} dependent={isChild || !!session?.guardian} tz={settings?.timezone} />}
       {isChild && <p className="settings__hint">{zh.settings.childManaged}</p>}
       {!isChild && (
         <Field label={zh.settings.displayName} htmlFor="acct-name">
@@ -1117,6 +1169,7 @@ function AccountSection({ user }: { user: User }) {
       >
         <form className="auth__form" onSubmit={doDelete}>
           <p>{hasPassword ? zh.settings.deleteConfirm : zh.settings.deleteConfirmCode}</p>
+          {member?.member && member.via === 'self' && <p className="settings__hint">{zh.settings.deleteMember}</p>}
           {hasPassword ? (
             <Field label={zh.auth.password} required>
               {(c) => <input {...c} type="password" autoComplete="current-password" value={deletePw} onChange={(e) => setDeletePw(e.target.value)} />}

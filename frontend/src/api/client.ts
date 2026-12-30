@@ -284,6 +284,13 @@ export function errorMessage(e: unknown): string {
       return z.invalidGrant;
     case 'provider_error':
       return z.providerError;
+    // membership (API.md §1.1, endpoints 135–141)
+    case 'membership_disabled':
+      return z.membershipDisabled;
+    case 'invalid_member_code':
+      return z.invalidMemberCode;
+    case 'adult_required':
+      return z.adultRequired;
     default:
       return e.message || z.server;
   }
