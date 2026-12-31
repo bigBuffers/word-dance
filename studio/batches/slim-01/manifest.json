@@ -1,0 +1,23 @@
+{
+  "release_id": "slim-01",
+  "prompt_version": "memo-1",
+  "model": "codex-studio-kit",
+  "cards": {
+    "slim": {
+      "display": "slim",
+      "first_example": {
+        "en": "She looks slim in that blue dress.",
+        "zh": "她穿那件蓝裙子显得很苗条。"
+      },
+      "expected_old_sha256": "6dcafc8534e6e7d011e42aa9e69f5b2dea401bdbb2ce3c0d62cf1eaae1e46242",
+      "sha256": "58d352e1cc3e1020c3eacb4e33a639d7680c3b2b0b7a4e9a010a4b07757f7089",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "苗条的，纤细的",
+      "alt_zh": "湖边的小路上，一位身材苗条的女士穿着收腰蓝裙，伸手迎接蝴蝶。跳跳在一旁抬起爪子。",
+      "hook_zh": "看蓝裙勾出的纤细身影，再看 slim 中细长的 l 和 i。",
+      "note_zh": "",
+      "approved": false
+    }
+  }
+}

@@ -1,0 +1,3894 @@
+{
+  "reason": "proposed_content_pending_review",
+  "model": "codex-studio-kit",
+  "cards": {
+    "reservior": {
+      "display": "reservoir",
+      "first_example": {
+        "en": "The dam holds back water to form a reservoir.",
+        "zh": "大坝拦住水，形成了一座水库。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "9fac0625ca8347d353b5de2ddf095ea84ce4003d591bbd9362b7954422e861a7",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "蓄水池",
+      "alt_zh": "跳跳朝前看，水滴和国家公园并排出现。",
+      "hook_zh": "大坝拦住水，蓄成水库。",
+      "note_zh": "",
+      "approved": false
+    },
+    "uptodate": {
+      "display": "up-to-date",
+      "first_example": {
+        "en": "My phone shows up-to-date train times.",
+        "zh": "我的手机上显示着最新的列车时刻。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "be5af56bdc37d07bf506f8093bf6e98f05c7378d26b8dca3b00da7b2c1bbb7f5",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "最新的",
+      "alt_zh": "跳跳用放大镜观察，手机右上方是new按钮。",
+      "hook_zh": "手机刚收到最新消息。",
+      "note_zh": "",
+      "approved": false
+    },
+    "celcius": {
+      "display": "Celsius",
+      "first_example": {
+        "en": "The thermometer reads twenty degrees Celsius.",
+        "zh": "温度计显示摄氏二十度。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "eaeb58665ad9bbe6f8ed22aa0823a28a020b82497e97094132ccd5344548863d",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "摄氏度",
+      "alt_zh": "跳跳伸爪指向一旁，旁边是温度计。",
+      "hook_zh": "温度计上读出摄氏度数。",
+      "note_zh": "",
+      "approved": false
+    },
+    "sobre": {
+      "display": "sobre",
+      "first_example": {
+        "en": "In Spanish, “un libro sobre gatos” means “a book about cats.”",
+        "zh": "西班牙语短语“un libro sobre gatos”的意思是“一本关于猫的书”。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "d01d9b4952a1405bd7b717b4fda191f36386291adadcd575842e4213e202d970",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "关于（西班牙语）",
+      "alt_zh": "跳跳捧着书，打开的书本右上方是对话框。",
+      "hook_zh": "对照西语和英语，英语里用 about 表示“关于”。",
+      "note_zh": "",
+      "approved": false
+    },
+    "humourous": {
+      "display": "humorous",
+      "first_example": {
+        "en": "His humorous story made the whole class laugh.",
+        "zh": "他讲的幽默故事把全班都逗笑了。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "035aa09608d0cbf4b94854574e6db30914b3a55e438feece0bcfb29b62448fdb",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "幽默的",
+      "alt_zh": "跳跳举起双爪欢呼，笑哭了和对话框并排出现。",
+      "hook_zh": "一段幽默的故事，逗得大家哈哈大笑。",
+      "note_zh": "",
+      "approved": false
+    },
+    "scotland": {
+      "display": "Scotland",
+      "first_example": {
+        "en": "We visited an old castle in the hills of Scotland.",
+        "zh": "我们参观了苏格兰群山中的一座古堡。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "c8f7839e8b0dc91ce2a710f9ba488bcd744e719728b8458f218ab57ec0c9a157",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "苏格兰",
+      "alt_zh": "跳跳朝前看，欧洲城堡和山并排出现。",
+      "hook_zh": "高地群山中的古城堡。",
+      "note_zh": "",
+      "approved": false
+    },
+    "dr": {
+      "display": "Dr",
+      "first_example": {
+        "en": "Dr Chen listened to my heartbeat.",
+        "zh": "陈医生听了听我的心跳。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "876b8d3e29de8c85da254025c738b4034d79ded66cb887b9ac54a79dffa70e4b",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "医生的称谓",
+      "alt_zh": "跳跳挥手，卫生工作者和听诊器并排出现。",
+      "hook_zh": "诊室里的医生，姓名前写这个。",
+      "note_zh": "",
+      "approved": false
+    },
+    "passer-by": {
+      "display": "passer-by",
+      "first_example": {
+        "en": "A passer-by helped me find the station.",
+        "zh": "一位路人帮我找到了车站。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "f312d074774537c7d6fc981d4166643d521d2458d627b67c5230e7328924692d",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "路人",
+      "alt_zh": "跳跳朝前看，行人和高速公路并排出现。",
+      "hook_zh": "从身旁走过去的人。",
+      "note_zh": "",
+      "approved": false
+    },
+    "ireland": {
+      "display": "Ireland",
+      "first_example": {
+        "en": "We cycled through the green hills of Ireland.",
+        "zh": "我们骑车穿过了爱尔兰郁郁葱葱的山丘。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "5fe5a8f6cdac40c2c8319b7bbf035f342323a846ab1ac433bf56d7ca4137ea1b",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "爱尔兰",
+      "alt_zh": "跳跳朝前看，四叶草和药草并排出现。",
+      "hook_zh": "一片绿意的翡翠岛。",
+      "note_zh": "",
+      "approved": false
+    },
+    "works": {
+      "display": "works",
+      "first_example": {
+        "en": "My uncle repairs machines at the local steel works.",
+        "zh": "我叔叔在当地的钢铁厂修机器。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "7024264225c406b36a18e41b09c715063f6b91a11266ec10716401b10e33acfb",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "工厂",
+      "alt_zh": "跳跳戴着安全帽拿扳手，工厂和齿轮并排出现。",
+      "hook_zh": "机器在厂房里转动。",
+      "note_zh": "",
+      "approved": false
+    },
+    "arab": {
+      "display": "Arab",
+      "first_example": {
+        "en": "The grey horse in the field is a purebred Arab.",
+        "zh": "田里那匹灰马是一匹纯种阿拉伯马。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "9c7701a89004ad385cd38d0850416107770c40ac0af589bec1ccddb0104e29ca",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "阿拉伯马",
+      "alt_zh": "跳跳朝前看，马和沙漠并排出现。",
+      "hook_zh": "来自阿拉伯半岛的骏马。",
+      "note_zh": "",
+      "approved": false
+    },
+    "mexican": {
+      "display": "Mexican",
+      "first_example": {
+        "en": "This Mexican restaurant serves tacos with fresh chilies.",
+        "zh": "这家墨西哥餐厅的玉米饼卷配有新鲜辣椒。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "8f18a505af4e69bb46720140a1e02d2853687710becb62e3514ca7db97a86a5f",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "墨西哥的",
+      "alt_zh": "跳跳露出喜爱的神情，墨西哥卷饼和红辣椒并排出现。",
+      "hook_zh": "墨西哥卷饼配辣椒。",
+      "note_zh": "",
+      "approved": false
+    },
+    "man-made": {
+      "display": "man-made",
+      "first_example": {
+        "en": "The bridge was the only man-made object in sight.",
+        "zh": "放眼望去，只有那座桥是人造的。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "24373a02959332828f9556e1e7fd41c71e6fc2d52b2a30e85d308095d8fabae2",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "人造的",
+      "alt_zh": "跳跳戴着安全帽拿扳手，建筑施工用箭头指向夜幕下的桥。",
+      "hook_zh": "大桥是靠人力和机械建起来的。",
+      "note_zh": "",
+      "approved": false
+    },
+    "viewer": {
+      "display": "viewer",
+      "first_example": {
+        "en": "A viewer called the TV station to ask about the show.",
+        "zh": "一位观众打电话到电视台询问这个节目的情况。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "3c7bae75eea77e8af21ca2a4586c3bbbd459a8f8ef0346ff82e11aca48a86148",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "电视观众",
+      "alt_zh": "跳跳朝前看，双眼和电视机并排出现。",
+      "hook_zh": "眼睛盯住电视的人。",
+      "note_zh": "",
+      "approved": false
+    },
+    "moscow": {
+      "display": "Moscow",
+      "first_example": {
+        "en": "Snow fell as we walked through Red Square in Moscow.",
+        "zh": "我们走过莫斯科红场时，天空飘起了雪。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "66f2f73b33ff46585e5d4b6243821a84ac3649ed25e14acb202f45bef659563e",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "莫斯科",
+      "alt_zh": "跳跳朝前看，欧洲城堡和雪花并排出现。",
+      "hook_zh": "想象冬日飘雪的克里姆林宫。",
+      "note_zh": "",
+      "approved": false
+    },
+    "shooting": {
+      "display": "shooting",
+      "first_example": {
+        "en": "She won a medal in a shooting competition.",
+        "zh": "她在一场射击比赛中获得了奖牌。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "aadf28bcfcdde02d5340f3c74e9bba1e8587b8ab70d4a407ecf02cf1170d5f91",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "射击",
+      "alt_zh": "跳跳朝前看，靶心和奖牌并排出现。",
+      "hook_zh": "瞄准靶心参加比赛。",
+      "note_zh": "",
+      "approved": false
+    },
+    "irish": {
+      "display": "Irish",
+      "first_example": {
+        "en": "A green shamrock decorated the cover of my book of Irish songs.",
+        "zh": "我的爱尔兰歌曲集封面上印着一片绿色的三叶草。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "a39f970389f5a70ae5e4312c775d2127601478d0dae9a6d0e4be138e22956049",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "爱尔兰的",
+      "alt_zh": "跳跳露出喜爱的神情，旁边是三叶草。",
+      "hook_zh": "三叶草是爱尔兰的象征。",
+      "note_zh": "",
+      "approved": false
+    },
+    "part-time": {
+      "display": "part-time",
+      "first_example": {
+        "en": "I have a part-time job at a bookstore on weekends.",
+        "zh": "我周末在一家书店兼职。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "b7310c3fc6a99b9b0be9f50ff7305acc9d8b0cc4c655d21282a9f7027035f6e5",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "兼职的",
+      "alt_zh": "跳跳伸爪指向一旁，沙正往下流的沙漏和公文包并排出现。",
+      "hook_zh": "每天只用部分时间工作。",
+      "note_zh": "",
+      "approved": false
+    },
+    "pc": {
+      "display": "PC",
+      "first_example": {
+        "en": "I plugged a new mouse into my PC.",
+        "zh": "我给自己的电脑接上了一个新鼠标。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "376eba62de56f1b8836c964bdc4b25b365c40a9a3dfaa4d37e2764b1827df15b",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "个人计算机",
+      "alt_zh": "跳跳伸爪指向一旁，台式电脑和电脑鼠标并排出现。",
+      "hook_zh": "电脑配上鼠标，自己来操作。",
+      "note_zh": "",
+      "approved": false
+    },
+    "taxpayer": {
+      "display": "taxpayer",
+      "first_example": {
+        "en": "Each taxpayer received a receipt after paying the tax.",
+        "zh": "每位纳税人缴税后都收到了一张收据。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "2b5eeeefc240e8a7d4eb4cec136a49146ed46420e2c4174bb55bb8bff69a85c7",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "纳税人",
+      "alt_zh": "跳跳伸爪指向一旁，人像和收据并排出现。",
+      "hook_zh": "按规定缴税的人。",
+      "note_zh": "",
+      "approved": false
+    },
+    "totally": {
+      "display": "totally",
+      "first_example": {
+        "en": "You got every answer right, so you totally deserve that prize.",
+        "zh": "每道题你都答对了，这个奖你拿得当之无愧。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "68dca91ef4ff5d9cc461eefe4e9037c805b570e4293e0feece6eb1ad8c419e0f",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "完全地",
+      "alt_zh": "跳跳举起双爪欢呼，旁边是一百分。",
+      "hook_zh": "百分之百，一点不差。",
+      "note_zh": "",
+      "approved": false
+    },
+    "egypt": {
+      "display": "Egypt",
+      "first_example": {
+        "en": "We saw the pyramids on our trip to Egypt.",
+        "zh": "我们去埃及旅行时看到了金字塔。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "f9b042bb80bdf5007eabb32528cfca0d2087f9fd6960d6366ad14ede18171d7a",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "埃及",
+      "alt_zh": "跳跳朝前看，旁边是金字塔。",
+      "hook_zh": "尼罗河畔的古代金字塔。",
+      "note_zh": "",
+      "approved": false
+    },
+    "korean": {
+      "display": "Korean",
+      "first_example": {
+        "en": "I learned how to order lunch in Korean.",
+        "zh": "我学会了用韩语点午餐。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "f1cfc06db70b38d77f709c177cda38b03ae4831020789efd40760c92efc9d1e8",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "韩语",
+      "alt_zh": "跳跳捧着书，打开的书本和筷子并排出现。",
+      "hook_zh": "学着用韩语点菜。",
+      "note_zh": "",
+      "approved": false
+    },
+    "kind-hearted": {
+      "display": "kind-hearted",
+      "first_example": {
+        "en": "A kind-hearted neighbor brought us hot soup.",
+        "zh": "一位好心的邻居给我们送来了热汤。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "3ceb708f1ad125ed081839cb63b3ac4de4e79082b90a245dea6d7c735f73aad9",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "好心的",
+      "alt_zh": "跳跳露出喜爱的神情，掌心向上托起和爱心并排出现。",
+      "hook_zh": "伸手把爱心送给别人。",
+      "note_zh": "",
+      "approved": false
+    },
+    "korea": {
+      "display": "Korea",
+      "first_example": {
+        "en": "Can you find Korea on this map of East Asia?",
+        "zh": "你能在这张东亚地图上找到朝鲜半岛吗？"
+      },
+      "expected_old_sha256": null,
+      "sha256": "ecd1911bf633fc73659bc5dda39224b809a52ee96ab5b94708132b6a2d3456c3",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "朝鲜半岛",
+      "alt_zh": "跳跳朝前看，世界地图和浪花并排出现。",
+      "hook_zh": "看看东亚这片三面环海的半岛。",
+      "note_zh": "",
+      "approved": false
+    },
+    "hey": {
+      "display": "hey",
+      "first_example": {
+        "en": "Hey, wait for me!",
+        "zh": "嘿，等等我！"
+      },
+      "expected_old_sha256": null,
+      "sha256": "ef647087dd915d0a4196d87ac7dc880c6650f7a24626969f3048aeee2c01e24c",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "嘿",
+      "alt_zh": "跳跳挥手，旁边是挥手。",
+      "hook_zh": "挥挥手叫住朋友。",
+      "note_zh": "",
+      "approved": false
+    },
+    "sidewalk": {
+      "display": "sidewalk",
+      "first_example": {
+        "en": "We walked along the sidewalk past a row of shops.",
+        "zh": "我们沿着人行道走过一排商店。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "d2ae279eab8412f726257438932a6f4175803062fc4b8e719352f91a632c19cf",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "人行道",
+      "alt_zh": "跳跳伸爪指向一旁，行人和城市风光并排出现。",
+      "hook_zh": "城里专给行人走的路。",
+      "note_zh": "",
+      "approved": false
+    },
+    "traveler": {
+      "display": "traveler",
+      "first_example": {
+        "en": "A traveler with a suitcase stopped to check his map.",
+        "zh": "一位拉着行李箱的旅行者停下来查看地图。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "0d5f215608aebde7aff637b6dc511b6c481fbb98216be3214bf84cbd5dbac676",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "旅行者",
+      "alt_zh": "跳跳挥手，行李箱和世界地图并排出现。",
+      "hook_zh": "带行李和地图出门的人。",
+      "note_zh": "",
+      "approved": false
+    },
+    "greece": {
+      "display": "Greece",
+      "first_example": {
+        "en": "In Greece, we saw olive trees beside an ancient temple.",
+        "zh": "在希腊，我们看到一座古庙旁长着几棵橄榄树。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "baeec290c45666827f419dd4bc1662d1d1c5ee3281887cfac58d1eb9c18f540f",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "希腊",
+      "alt_zh": "跳跳朝前看，古典建筑和橄榄并排出现。",
+      "hook_zh": "古老神庙和橄榄树。",
+      "note_zh": "",
+      "approved": false
+    },
+    "waiting-room": {
+      "display": "waiting room",
+      "first_example": {
+        "en": "I sat in the waiting room until the doctor called my name.",
+        "zh": "我在候诊室里一直坐到医生叫我的名字。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "cfdb3094125c6cbd45416a2cbb382ec0376165f74c9dd9ac3e122c6b0f04a448",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "候诊室",
+      "alt_zh": "跳跳朝前看，椅子和沙正往下流的沙漏并排出现。",
+      "hook_zh": "坐在椅子上等医生叫号。",
+      "note_zh": "",
+      "approved": false
+    },
+    "mexico": {
+      "display": "Mexico",
+      "first_example": {
+        "en": "We tried cactus tacos in Mexico.",
+        "zh": "我们在墨西哥尝了仙人掌馅的玉米饼卷。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "5c7586a1380f0aebf1c0428fd0a4580ab83c8b0978396f05913d282d8883caea",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "墨西哥",
+      "alt_zh": "跳跳朝前看，仙人掌和墨西哥卷饼并排出现。",
+      "hook_zh": "仙人掌和玉米饼的故乡。",
+      "note_zh": "",
+      "approved": false
+    },
+    "f": {
+      "display": "F",
+      "first_example": {
+        "en": "F is the sixth letter of the English alphabet.",
+        "zh": "F 是英语字母表中的第六个字母。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "1c343dbced2acc3fad35f29773b74e8c7a45bcd1de741afe2a7e461e388de758",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "英语字母表第六个字母",
+      "alt_zh": "跳跳伸爪指向一旁，输入拉丁字母和手掌和食指向上指并排出现。",
+      "hook_zh": "五个手指再加一个。",
+      "note_zh": "",
+      "approved": false
+    },
+    "workplace": {
+      "display": "workplace",
+      "first_example": {
+        "en": "Our new workplace has a computer at every desk.",
+        "zh": "我们新的办公场所里，每张办公桌上都有一台电脑。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "7533e52aecb8ac016dafed53ad3ae6cd3bf0284702dabfef9c31a0a55b05be09",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "工作场所",
+      "alt_zh": "跳跳挥手，台式电脑和公文包并排出现。",
+      "hook_zh": "放下公文包打开电脑的地方。",
+      "note_zh": "",
+      "approved": false
+    },
+    "switzerland": {
+      "display": "Switzerland",
+      "first_example": {
+        "en": "I bought this watch in a mountain village in Switzerland.",
+        "zh": "这块手表是我在瑞士的一个山村买的。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "7640cc6c177438236744647eb332f61c5e43cb9895c794403881e3933ef2c592",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "瑞士",
+      "alt_zh": "跳跳朝前看，雪山和手表并排出现。",
+      "hook_zh": "雪山脚下的钟表之乡。",
+      "note_zh": "",
+      "approved": false
+    },
+    "computer game": {
+      "display": "computer game",
+      "first_example": {
+        "en": "My sister and I designed a computer game together.",
+        "zh": "我和姐姐一起设计了一款电脑游戏。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "fe854de4d0e3e5ce0aede9e37a6ae844f29c8236279a82aeb0dbe5ee09e26607",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "电脑游戏",
+      "alt_zh": "跳跳跳了起来，笔记本电脑和游戏手柄并排出现。",
+      "hook_zh": "在电脑上过关闯将。",
+      "note_zh": "",
+      "approved": false
+    },
+    "belgium": {
+      "display": "Belgium",
+      "first_example": {
+        "en": "In Belgium, we ate warm waffles with melted chocolate.",
+        "zh": "我们在比利时吃了浇着融化巧克力的热华夫饼。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "7de65717db84d776349f9e763a520c26a0ec0ac07962e8e4f72eb407e403d678",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "比利时",
+      "alt_zh": "跳跳露出喜爱的神情，华夫饼和巧克力并排出现。",
+      "hook_zh": "华夫饼和巧克力都很有名。",
+      "note_zh": "",
+      "approved": false
+    },
+    "disturbing": {
+      "display": "disturbing",
+      "first_example": {
+        "en": "The alarm made a disturbing sound in the middle of the night.",
+        "zh": "半夜里，警报器发出了令人不安的声音。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "5fc1c42eb231a62324c2fb60bd0654bda1eb466b6fe61987c4154dcd9ac31fba",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "令人不安的",
+      "alt_zh": "跳跳担心地看着前方，警告和担心并排出现。",
+      "hook_zh": "看到警报心里不安。",
+      "note_zh": "",
+      "approved": false
+    },
+    "pence": {
+      "display": "pence",
+      "first_example": {
+        "en": "I paid fifty pence for this postcard.",
+        "zh": "我花了五十便士买了这张明信片。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "989585ab9618f909e7bbfb01994420780f341c52fe0b049442def354543e0b7b",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "便士",
+      "alt_zh": "跳跳伸爪指向一旁，英镑和硬币并排出现。",
+      "hook_zh": "英镑下面的小面额。",
+      "note_zh": "",
+      "approved": false
+    },
+    "smoking": {
+      "display": "smoking",
+      "first_example": {
+        "en": "A sign at the entrance says that smoking is not allowed.",
+        "zh": "入口处的牌子上写着禁止吸烟。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "96d30473855feee38f3b32a29c16a488392a6ce2536bc091f079f431e6699f10",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "吸烟",
+      "alt_zh": "跳跳朝前看，香烟右上方是警告。",
+      "hook_zh": "看到烟卷想起健康警示。",
+      "note_zh": "",
+      "approved": false
+    },
+    "check-out": {
+      "display": "check-out",
+      "first_example": {
+        "en": "We paid for our hotel room at check-out.",
+        "zh": "我们退房时付了房费。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "62cb1123f71d82129447212ff303eab6b90ed8b15b100ab1c24aab43f8c4b202",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "退房结账",
+      "alt_zh": "跳跳伸爪指向一旁，服务铃和信用卡并排出现。",
+      "hook_zh": "在前台付费后退房。",
+      "note_zh": "",
+      "approved": false
+    },
+    "nursing": {
+      "display": "nursing",
+      "first_example": {
+        "en": "She chose a career in nursing because she enjoys caring for people.",
+        "zh": "她喜欢照顾人，所以选择了护理工作。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "f787b604b787700dab4fc24342989ffe16f86f40c5a475fea9bf410d1f8f162c",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "护理",
+      "alt_zh": "跳跳露出喜爱的神情，卫生工作者和床并排出现。",
+      "hook_zh": "在病床旁照顾病人。",
+      "note_zh": "",
+      "approved": false
+    },
+    "vanilla": {
+      "display": "vanilla",
+      "first_example": {
+        "en": "A little vanilla gives the ice cream its sweet smell.",
+        "zh": "加一点香草就能让冰淇淋散发出甜香。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "8a0b51d14e8bbcd2c5b8b42ad715bf73dfe41e20409c0467c36c555f2e1ebb33",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "香草",
+      "alt_zh": "跳跳露出喜爱的神情，开花和圆筒冰激凌并排出现。",
+      "hook_zh": "让冰淇淋添香的植物。",
+      "note_zh": "",
+      "approved": false
+    },
+    "tokyo": {
+      "display": "Tokyo",
+      "first_example": {
+        "en": "We could see the red and white tower from our hotel in Tokyo.",
+        "zh": "从我们在东京住的酒店就能看到那座红白相间的塔。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "3b39c2d04fec57ec1f0e40862619e70fc51e58a5aa507eae6affae953abc2c99",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "东京",
+      "alt_zh": "跳跳朝前看，旁边是东京塔。",
+      "hook_zh": "一眼认出红白东京塔。",
+      "note_zh": "",
+      "approved": false
+    },
+    "settler": {
+      "display": "settler",
+      "first_example": {
+        "en": "The first settler in the valley built a house by the river.",
+        "zh": "山谷里的第一位移居者在河边盖了一座房子。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "dea0d166c476e66e5b4f64f916dab84323c612a019233f9e9464f548d874132c",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "移居者",
+      "alt_zh": "跳跳朝前看，行李箱用箭头指向别墅。",
+      "hook_zh": "从远方搬来安家的人。",
+      "note_zh": "",
+      "approved": false
+    },
+    "middle east": {
+      "display": "Middle East",
+      "first_example": {
+        "en": "My aunt studies desert plants in the Middle East.",
+        "zh": "我姑姑在中东研究沙漠植物。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "1f0cd7eb763162cf89c3f64c3c99dfe4532de7d4ab8305881e4ef221d6982cdc",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "中东",
+      "alt_zh": "跳跳朝前看，沙漠和石油桶并排出现。",
+      "hook_zh": "想到沙漠中的石油产区。",
+      "note_zh": "",
+      "approved": false
+    },
+    "firefighter": {
+      "display": "firefighter",
+      "first_example": {
+        "en": "A firefighter jumped out of the fire engine.",
+        "zh": "一名消防员从消防车上跳了下来。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "57c40a9ff909a8384472962aa3ebfdd80e58b3f19bbf0cd4c1c55a2635f5d01f",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "消防员",
+      "alt_zh": "跳跳挥手，消防员和消防车并排出现。",
+      "hook_zh": "乘着消防车去救火。",
+      "note_zh": "",
+      "approved": false
+    },
+    "modem": {
+      "display": "modem",
+      "first_example": {
+        "en": "We connected the computer to the modem with a cable.",
+        "zh": "我们用一根线把电脑接到了调制解调器上。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "6ee5c197ecbe339c7ef2059253b9288a725835ad8f6c74ee3654bce5700fd57a",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "调制解调器",
+      "alt_zh": "跳跳戴着安全帽拿扳手，卫星天线和笔记本电脑并排出现。",
+      "hook_zh": "帮电脑接通信号的设备。",
+      "note_zh": "",
+      "approved": false
+    },
+    "fairness": {
+      "display": "fairness",
+      "first_example": {
+        "en": "For fairness, both teams had the same time to answer.",
+        "zh": "为了公平，两队的答题时间一样长。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "84ce2f60d99243d64a634ab2cc325272b0e386520cfa64ab9ebf0042b92b286e",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "公平",
+      "alt_zh": "跳跳伸爪指向一旁，旁边是天平。",
+      "hook_zh": "天平两边不偏不倚。",
+      "note_zh": "",
+      "approved": false
+    },
+    "unbelievable": {
+      "display": "unbelievable",
+      "first_example": {
+        "en": "The sight of a flying pig was unbelievable.",
+        "zh": "看到一头猪在天上飞，真叫人难以置信。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "6065b35dabc3a4eced96e4356d75a5201e137591441b8f3247a6d0f11ec841ee",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "难以置信的",
+      "alt_zh": "跳跳吃了一惊，长出一双翅膀的小猪在云朵上飞。",
+      "hook_zh": "小猪竟然长出翅膀飞起来了！",
+      "note_zh": "",
+      "approved": false
+    },
+    "night-club": {
+      "display": "nightclub",
+      "first_example": {
+        "en": "We could hear music from the nightclub across the street.",
+        "zh": "我们能听见街对面夜总会传来的音乐声。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "96077cb8a83aad648ca80d97087386781c697f30aad9cd9c507c5577673d0999",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "夜总会",
+      "alt_zh": "跳跳竖起耳朵倾听，镜球和多个音符并排出现。",
+      "hook_zh": "夜里响起舞曲的场所。",
+      "note_zh": "",
+      "approved": false
+    },
+    "firmly": {
+      "display": "firmly",
+      "first_example": {
+        "en": "She held the rope firmly with both hands.",
+        "zh": "她用双手牢牢抓住绳子。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "4d80e8a155176906472bb5b696b98fa56624f7079cbb04031cd47c339bcdb3b3",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "牢牢地",
+      "alt_zh": "跳跳伸出双爪用力推，举起拳头和结并排出现。",
+      "hook_zh": "双手握住绳子不松开。",
+      "note_zh": "",
+      "approved": false
+    },
+    "bookstore": {
+      "display": "bookstore",
+      "first_example": {
+        "en": "I found a book of poems in a little bookstore.",
+        "zh": "我在一家小书店里找到了一本诗集。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "93c25473cf9a3679dd95480bf74928f64d3adaa06401d6c834d80547f47f9ed1",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "书店",
+      "alt_zh": "跳跳挥手，便利店和书并排出现。",
+      "hook_zh": "商店里摆满了书。",
+      "note_zh": "",
+      "approved": false
+    },
+    "flashlight": {
+      "display": "flashlight",
+      "first_example": {
+        "en": "I used a flashlight to find my way back to the tent.",
+        "zh": "我用手电筒照着路回到了帐篷。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "9f92618b5777a3077f73a8098c312b088add154ddbcf7374d6799c871449ee4f",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "手电筒",
+      "alt_zh": "跳跳伸爪指向一旁，旁边是手电筒。",
+      "hook_zh": "天黑了握在手里照路。",
+      "note_zh": "",
+      "approved": false
+    },
+    "cleaner": {
+      "display": "cleaner",
+      "first_example": {
+        "en": "The school cleaner swept the hall before class.",
+        "zh": "学校的清洁工在上课前打扫了大厅。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "66e50681230a416772e568b40da4529f00646d4b461d8df535c2c373d5fe0d0f",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "清洁工",
+      "alt_zh": "跳跳挥手，扫帚和桶并排出现。",
+      "hook_zh": "拿扫帚水桶来打扫的人。",
+      "note_zh": "",
+      "approved": false
+    },
+    "delighted": {
+      "display": "delighted",
+      "first_example": {
+        "en": "I was delighted to see my friend and ran to hug her.",
+        "zh": "见到朋友，我高兴地跑过去拥抱她。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "a7bfd2a522ccfebf303771052179f194768da42bb66b3b53266750bd74de86bb",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "欣喜的",
+      "alt_zh": "跳跳举起双爪欢呼，抱抱和闪亮并排出现。",
+      "hook_zh": "高兴得张开双臂。",
+      "note_zh": "",
+      "approved": false
+    },
+    "human being": {
+      "display": "human being",
+      "first_example": {
+        "en": "Every human being needs clean water.",
+        "zh": "每个人都需要干净的水。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "750b1c8afbebfd5d14eca14c88a00600724c5a78eebecb080466d1d1bf11efe1",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "人类",
+      "alt_zh": "跳跳朝前看，人像和地球并排出现。",
+      "hook_zh": "生活在地球上的人。",
+      "note_zh": "",
+      "approved": false
+    },
+    "overweight": {
+      "display": "overweight",
+      "first_example": {
+        "en": "My suitcase was overweight, so I took out two books.",
+        "zh": "我的行李箱超重了，于是我拿出了两本书。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "c20ae8107057fc1c16916ae1c55ce9f4a0f229004d846886d23a9ff408388a74",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "超重的",
+      "alt_zh": "跳跳用放大镜观察，行李箱和天平并排出现。",
+      "hook_zh": "行李上秤，超过限重。",
+      "note_zh": "",
+      "approved": false
+    },
+    "smoker": {
+      "display": "smoker",
+      "first_example": {
+        "en": "My grandfather used to be a heavy smoker.",
+        "zh": "我爷爷以前烟瘾很大。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "61783af557dbdc01bafe5a64e971ebfd50a06aec6a3cfbbae16fd0da8ece2351",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "吸烟者",
+      "alt_zh": "跳跳担心地看着前方，人像和香烟并排出现。",
+      "hook_zh": "经常抽烟的人。",
+      "note_zh": "",
+      "approved": false
+    },
+    "paperwork": {
+      "display": "paperwork",
+      "first_example": {
+        "en": "It took me all morning to finish the paperwork.",
+        "zh": "我花了一上午才做完这些文书工作。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "e5683420b5788d2d86d6ca3daaa3c6ed2c279336a59bd99fd1328d4ef1cf3dd7",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "文书工作",
+      "alt_zh": "跳跳捧着书，标签页和写字并排出现。",
+      "hook_zh": "处理一叠又一叠文件。",
+      "note_zh": "",
+      "approved": false
+    },
+    "sunglasses": {
+      "display": "sunglasses",
+      "first_example": {
+        "en": "The sun was so bright that I put on my sunglasses.",
+        "zh": "阳光太刺眼，我就戴上了太阳镜。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "32023f7631bc8d5ca4eeadf2ae4efce57224a31e97f8d0dd122b926c04c56cb7",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "太阳镜",
+      "alt_zh": "跳跳露出喜爱的神情，旁边是墨镜。",
+      "hook_zh": "出门戴上遮强光。",
+      "note_zh": "",
+      "approved": false
+    },
+    "english-speaking": {
+      "display": "English-speaking",
+      "first_example": {
+        "en": "We asked for an English-speaking guide.",
+        "zh": "我们请了一位会说英语的导游。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "137da1d0da6ab9ceaaa40928b47f27608768ca62f27e78b0fd44c0784c87d23f",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "说英语的",
+      "alt_zh": "跳跳竖起耳朵倾听，说话的人和输入拉丁字母并排出现。",
+      "hook_zh": "把英文字母读出声来。",
+      "note_zh": "",
+      "approved": false
+    },
+    "daytime": {
+      "display": "daytime",
+      "first_example": {
+        "en": "You can sometimes see the moon in the daytime.",
+        "zh": "有时候白天也能看见月亮。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "d2f1ee25dcc20bb22282b6a38f2c95fadcb6d2d54d42d791dce3f962d3e8ce52",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "白天",
+      "alt_zh": "跳跳朝前看，微笑的太阳和十二点并排出现。",
+      "hook_zh": "太阳升起到落下之间。",
+      "note_zh": "",
+      "approved": false
+    },
+    "franc": {
+      "display": "franc",
+      "first_example": {
+        "en": "This postcard costs one Swiss franc.",
+        "zh": "这张明信片卖一瑞士法郎。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "e0678d6b180a0192309cf2ce00fe00f6285afe36ceadfea43afb624fa4da343c",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "法郎",
+      "alt_zh": "跳跳用放大镜观察，硬币和雪山并排出现。",
+      "hook_zh": "瑞士用的货币。",
+      "note_zh": "",
+      "approved": false
+    },
+    "chick": {
+      "display": "chick",
+      "first_example": {
+        "en": "A fluffy yellow chick followed the hen.",
+        "zh": "一只毛茸茸的黄色小鸡跟在母鸡身后。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "98f337db4670dcca7e7e54a1d09bcf5e74206afde8542a9c9b6027ade31c02fd",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "小鸡",
+      "alt_zh": "跳跳露出喜爱的神情，旁边是正面朝向的小鸡。",
+      "hook_zh": "毛茸茸的黄色小家伙。",
+      "note_zh": "",
+      "approved": false
+    },
+    "ha": {
+      "display": "ha",
+      "first_example": {
+        "en": "Ha! I knew you were hiding behind the curtain!",
+        "zh": "哈！我就知道你躲在窗帘后面！"
+      },
+      "expected_old_sha256": null,
+      "sha256": "ba978e86d6f3794a7887b313937104e24056f693996f4547ce749ad96b5d4f11",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "哈",
+      "alt_zh": "跳跳举起双爪欢呼，旁边是斜眼笑。",
+      "hook_zh": "忍不住笑出声。",
+      "note_zh": "",
+      "approved": false
+    },
+    "puzzled": {
+      "display": "puzzled",
+      "first_example": {
+        "en": "She looked puzzled when the last piece didn't fit.",
+        "zh": "最后一块拼图怎么也拼不上，她一脸困惑。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "d3a4837cbbcfcf92ace4bf0f43110a0f4c69874ddeea68b58014cf39a1f5fce0",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "困惑的",
+      "alt_zh": "跳跳托着下巴思考，拼图旁有个问号。",
+      "hook_zh": "这块拼图该放哪儿。",
+      "note_zh": "",
+      "approved": false
+    },
+    "fruit juice": {
+      "display": "fruit juice",
+      "first_example": {
+        "en": "Would you like a glass of fresh fruit juice?",
+        "zh": "你想喝一杯鲜榨果汁吗？"
+      },
+      "expected_old_sha256": null,
+      "sha256": "2ae07254ef80cececee2850f5c5e77efcde2208e852bd3740d1d91d4002b93d7",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "果汁",
+      "alt_zh": "跳跳露出喜爱的神情，橘子用箭头指向饮料盒。",
+      "hook_zh": "鲜橙榨成一杯饮料。",
+      "note_zh": "",
+      "approved": false
+    },
+    "madame": {
+      "display": "Madame",
+      "first_example": {
+        "en": "May I take your coat, Madame?",
+        "zh": "女士，我帮您拿外套好吗？"
+      },
+      "expected_old_sha256": null,
+      "sha256": "2087776f101dfa41613f2c162580ed93f6bcfa3ebe566c6fc346d34cd0f7a6ee",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "女士",
+      "alt_zh": "跳跳挥手，女人和玫瑰并排出现。",
+      "hook_zh": "用法语礼貌称呼女士。",
+      "note_zh": "",
+      "approved": false
+    },
+    "rewrite": {
+      "display": "rewrite",
+      "first_example": {
+        "en": "I had to rewrite the ending of my story.",
+        "zh": "我不得不重写故事的结尾。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "89f0ca5326343630ca8a9a97bb1389547e53d7e1d1ca4ed83d4fb80fdbf8a992",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "重写",
+      "alt_zh": "跳跳捧着书，备忘录右上方是逆时针箭头按钮。",
+      "hook_zh": "把写过的内容再写一次。",
+      "note_zh": "",
+      "approved": false
+    },
+    "unsuccessful": {
+      "display": "unsuccessful",
+      "first_example": {
+        "en": "My first attempt to hit the target was unsuccessful.",
+        "zh": "我第一次尝试没能击中靶子。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "7bb03afd3adb03bfd0851b9f9fae954fa410122a833f74700ff5333d3a980eb7",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "不成功的",
+      "alt_zh": "跳跳露出难过的表情，靶心空着，一支飞镖偏离圆靶落在右下方。",
+      "hook_zh": "飞镖落在靶外，这次没能命中。",
+      "note_zh": "",
+      "approved": false
+    },
+    "explorer": {
+      "display": "explorer",
+      "first_example": {
+        "en": "The explorer used a compass to cross the mountains.",
+        "zh": "探险家靠指南针辨别方向，翻过了群山。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "850e214908edcd0cfd23723e102b43b3c5fd2aeac79146d75d7f12f983285c9d",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "探险家",
+      "alt_zh": "跳跳迈步奔跑，指南针和登山鞋并排出现。",
+      "hook_zh": "带着指南针走进未知山野。",
+      "note_zh": "",
+      "approved": false
+    },
+    "olympic games": {
+      "display": "Olympic Games",
+      "first_example": {
+        "en": "She dreams of running in the Olympic Games.",
+        "zh": "她梦想着参加奥运会的跑步比赛。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "df7b7a4eef4b836ca7bb317a0792f25e2b7ed6c1a332804513696239dbe90217",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "奥运会",
+      "alt_zh": "跳跳举起奖杯，体育馆和地球并排出现。",
+      "hook_zh": "各国运动员同场竞技。",
+      "note_zh": "",
+      "approved": false
+    },
+    "offshore": {
+      "display": "offshore",
+      "first_example": {
+        "en": "We watched a fishing boat near an offshore island.",
+        "zh": "我们望着一座近海小岛旁的渔船。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "5c5bb820ddb6fe3228607e24f0219e89029db0f044eaa3552069002667e0160e",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "近海的",
+      "alt_zh": "跳跳朝前看，沙滩伞和渡轮并排出现。",
+      "hook_zh": "船在离岸不远的海上。",
+      "note_zh": "",
+      "approved": false
+    },
+    "fingernail": {
+      "display": "fingernail",
+      "first_example": {
+        "en": "She painted each fingernail a different color.",
+        "zh": "她给每片手指甲都涂上了不同的颜色。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "3cc53be91ca26b7d3ddc53727c39d84014a12a4a927123b3e072488511d00f57",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "手指甲",
+      "alt_zh": "跳跳用放大镜观察，旁边是涂指甲油。",
+      "hook_zh": "指尖可以涂颜色的小硬片。",
+      "note_zh": "",
+      "approved": false
+    },
+    "scottish": {
+      "display": "Scottish",
+      "first_example": {
+        "en": "I bought a scarf with a traditional Scottish pattern.",
+        "zh": "我买了一条带有苏格兰传统图案的围巾。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "daa213d495ec4b203b20fc8da9b95ad4de933474011304d4d49c4e429f9e4685",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "苏格兰的",
+      "alt_zh": "跳跳露出喜爱的神情，欧洲城堡和围巾并排出现。",
+      "hook_zh": "古堡旁的苏格兰格纹围巾。",
+      "note_zh": "",
+      "approved": false
+    },
+    "softball": {
+      "display": "softball",
+      "first_example": {
+        "en": "We played softball on the school field after class.",
+        "zh": "放学后，我们在学校操场上打垒球。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "0906b222014c2cdf59e6a8129c9c115461194e0b4221712a6865c7e72f21a033",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "垒球",
+      "alt_zh": "跳跳跳了起来，旁边是垒球。",
+      "hook_zh": "球上有两道弯弯的缝线。",
+      "note_zh": "",
+      "approved": false
+    },
+    "dining-room": {
+      "display": "dining room",
+      "first_example": {
+        "en": "The whole family gathered around the dining room table.",
+        "zh": "全家人都围坐在餐厅的桌子旁。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "526fae36765274c7620ed51b856e6921a39d11ea34552eb65594f90652fffee4",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "餐厅",
+      "alt_zh": "跳跳露出喜爱的神情，餐具和椅子并排出现。",
+      "hook_zh": "坐下来吃饭的房间。",
+      "note_zh": "",
+      "approved": false
+    },
+    "athletics": {
+      "display": "athletics",
+      "first_example": {
+        "en": "Running and jumping are both part of athletics.",
+        "zh": "跑步和跳跃都属于田径运动。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "be6b79d6ae1fb9b9130ac2156b8d8270fa3c0e63e0f3906a321a25286bc8edf4",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "田径运动",
+      "alt_zh": "跳跳迈步奔跑，奔跑的人和奖牌并排出现。",
+      "hook_zh": "在跑道上飞奔争奖牌。",
+      "note_zh": "",
+      "approved": false
+    },
+    "eyewitness": {
+      "display": "eyewitness",
+      "first_example": {
+        "en": "An eyewitness saw the blue car turn left.",
+        "zh": "一名目击者看到那辆蓝色汽车向左转了。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "1d8f30d8dca1f50990e8c37774a18f4ff36c7e8de8df7bcd0e3a72563ac34aec",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "目击者",
+      "alt_zh": "跳跳用放大镜观察，眼睛和人像并排出现。",
+      "hook_zh": "亲眼看见事情发生的人。",
+      "note_zh": "",
+      "approved": false
+    },
+    "mentally": {
+      "display": "mentally",
+      "first_example": {
+        "en": "I took a moment to prepare myself mentally for the race.",
+        "zh": "我花了点时间，为比赛做好心理准备。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "e2f8554a8fa9fa0817cdb7ec2123ff8e46af795ddd3981341406df1506a9679d",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "精神上",
+      "alt_zh": "跳跳托着下巴思考，脑和内心活动气泡并排出现。",
+      "hook_zh": "在脑海里做好准备。",
+      "note_zh": "",
+      "approved": false
+    },
+    "woo": {
+      "display": "woo",
+      "first_example": {
+        "en": "He sent her roses to woo her.",
+        "zh": "为了追求她，他送去了玫瑰花。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "2f57c2f1e784434bfdc4f389f41fda3fa38a5355729bbc16a8f61ede760a3a23",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "追求",
+      "alt_zh": "跳跳露出喜爱的神情，玫瑰用箭头指向爱心。",
+      "hook_zh": "用鲜花表达爱意。",
+      "note_zh": "",
+      "approved": false
+    },
+    "farmland": {
+      "display": "farmland",
+      "first_example": {
+        "en": "A tractor moved slowly across the farmland.",
+        "zh": "一辆拖拉机缓缓驶过农田。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "4f241c1a8631d86539f0b6d1fb574803cfd4bb77b61cdbb62db8b117810c80e2",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "农田",
+      "alt_zh": "跳跳朝前看，稻子和拖拉机并排出现。",
+      "hook_zh": "拖拉机耕作的土地。",
+      "note_zh": "",
+      "approved": false
+    },
+    "pencil-box": {
+      "display": "pencil box",
+      "first_example": {
+        "en": "I keep my colored pencils in a blue pencil box.",
+        "zh": "我把彩色铅笔放在一个蓝色铅笔盒里。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "494cdb201e5e8a7e832b402323f03d327aaf3792f26f4781462836b67be9b5ee",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "铅笔盒",
+      "alt_zh": "跳跳伸爪指向一旁，旁边是打开的彩色铅笔盒。",
+      "hook_zh": "把铅笔收进小盒子。",
+      "note_zh": "",
+      "approved": false
+    },
+    "outspoken": {
+      "display": "outspoken",
+      "first_example": {
+        "en": "While the others stayed silent, Mia was outspoken about the unfair rules.",
+        "zh": "其他人都没说话，米娅却直言这些规则不公平。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "61b4d4ff1d8f1d33f3db3d1593f88d931e903e6c0c006dddb583cc8fda38e697",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "直言不讳的",
+      "alt_zh": "跳跳挥手，大家都保持沉默，一人站出来公开反对。",
+      "hook_zh": "大家都不出声，她却直说不同意。",
+      "note_zh": "",
+      "approved": false
+    },
+    "popcorn": {
+      "display": "popcorn",
+      "first_example": {
+        "en": "The corn kernels burst into fluffy white popcorn.",
+        "zh": "玉米粒爆开，变成了蓬松雪白的爆米花。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "7671c1fa82483fc14bea0c2b97a23755d1c2df19526575923da79912a8b737b4",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "爆米花",
+      "alt_zh": "跳跳露出喜爱的神情，旁边是爆米花。",
+      "hook_zh": "玉米粒爆开香喷喷。",
+      "note_zh": "",
+      "approved": false
+    },
+    "cocoa": {
+      "display": "cocoa",
+      "first_example": {
+        "en": "Grandma made us hot cocoa after our walk in the snow.",
+        "zh": "我们在雪地里散步回来后，奶奶给我们冲了热可可。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "eedb974e4dc9ada847405dddaf014c0dec06f0a74f0e1418588e088ffc8243ac",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "可可",
+      "alt_zh": "跳跳露出喜爱的神情，巧克力和热饮并排出现。",
+      "hook_zh": "一杯暖暖的巧克力味饮品。",
+      "note_zh": "",
+      "approved": false
+    },
+    "iceland": {
+      "display": "Iceland",
+      "first_example": {
+        "en": "We saw glaciers and volcanoes on our trip to Iceland.",
+        "zh": "我们去冰岛旅行时看到了冰川和火山。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "5702e705c1ee1b95dc5a7b15f9d969f54c523be67797cc90564a3f4d87b07021",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "冰岛",
+      "alt_zh": "跳跳朝前看，冰块和火山并排出现。",
+      "hook_zh": "冰川和火山共存的岛。",
+      "note_zh": "",
+      "approved": false
+    },
+    "swimming pool": {
+      "display": "swimming pool",
+      "first_example": {
+        "en": "I learned to float in the school swimming pool.",
+        "zh": "我在学校的游泳池里学会了漂浮。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "c8eaf190350e0fa205ac9f9c350f04628364e950aed1ca20f1bfa5a2636d1726",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "游泳池",
+      "alt_zh": "跳跳朝前看，游泳和救生圈并排出现。",
+      "hook_zh": "在水里练习游泳的地方。",
+      "note_zh": "",
+      "approved": false
+    },
+    "bun": {
+      "display": "bun",
+      "first_example": {
+        "en": "I cut the bun in half and spread butter on it.",
+        "zh": "我把小圆面包切成两半，抹上黄油。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "6fd06cf500db48b6ebeb410dff228507871bd49eee4f31ee8d9414a4213773f9",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "小圆面包",
+      "alt_zh": "跳跳露出喜爱的神情，表面撒着芝麻的小圆面包。",
+      "hook_zh": "圆圆的面包，表面撒着小芝麻。",
+      "note_zh": "",
+      "approved": false
+    },
+    "unrest": {
+      "display": "unrest",
+      "first_example": {
+        "en": "Many shops closed during the weeks of unrest.",
+        "zh": "在局势动荡的那几周里，许多商店都关门了。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "debf8a9eefcc3fee5e11f4ccab83b1e198c2b76af89b73903a6524897d60127b",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "动荡",
+      "alt_zh": "跳跳担心地看着前方，双人像和怒并排出现。",
+      "hook_zh": "人群躁动，难以平静。",
+      "note_zh": "",
+      "approved": false
+    },
+    "mailbox": {
+      "display": "mailbox",
+      "first_example": {
+        "en": "A postcard from my cousin was waiting in the mailbox.",
+        "zh": "邮箱里有一张表姐寄来的明信片。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "2227e6d58cbeb462053501d79bd91e37f47f2546b811fd30d043b00259391f65",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "邮箱",
+      "alt_zh": "跳跳伸爪指向一旁，旁边是有新信件。",
+      "hook_zh": "掀开箱盖收信。",
+      "note_zh": "",
+      "approved": false
+    },
+    "motto": {
+      "display": "motto",
+      "first_example": {
+        "en": "My motto is to learn something new every day.",
+        "zh": "我的座右铭是每天学点新东西。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "2c53dc9b68a30fac53fb8c4cc335728c394f346c837b1798237d18ae0f7a3395",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "座右铭",
+      "alt_zh": "跳跳捧着书，卷轴右上方是星星。",
+      "hook_zh": "抄下时刻提醒自己的话。",
+      "note_zh": "",
+      "approved": false
+    },
+    "mid-autumn": {
+      "display": "Mid-Autumn",
+      "first_example": {
+        "en": "We share mooncakes during the Mid-Autumn Festival.",
+        "zh": "中秋节时，我们一起吃月饼。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "7b764757dea4131ad7b566dd5074a8668c03d2f9caa7e28a32f6048024f9aed9",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "中秋",
+      "alt_zh": "跳跳露出喜爱的神情，满月和月饼并排出现。",
+      "hook_zh": "月圆之夜吃月饼。",
+      "note_zh": "",
+      "approved": false
+    },
+    "crossroads": {
+      "display": "crossroads",
+      "first_example": {
+        "en": "Turn left at the traffic lights at the crossroads.",
+        "zh": "到了十字路口的红绿灯处就左转。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "fa23e6720ea0b7885a01ecef8877e3e7a1a1006854fe395e8727b09324528772",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "十字路口",
+      "alt_zh": "跳跳伸爪指向一旁，纵向的红绿灯和加并排出现。",
+      "hook_zh": "两条路像加号一样相交。",
+      "note_zh": "",
+      "approved": false
+    },
+    "unsafe": {
+      "display": "unsafe",
+      "first_example": {
+        "en": "A sign warned us that the bridge was unsafe.",
+        "zh": "一块牌子警告我们，这座桥不安全。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "49150a0ea250763737cdbab9e868e0fea6e206371a0cc90cf711d91899043f3e",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "不安全的",
+      "alt_zh": "跳跳担心地看着前方，施工和警告并排出现。",
+      "hook_zh": "看到施工警示要留神。",
+      "note_zh": "",
+      "approved": false
+    },
+    "arabic": {
+      "display": "Arabic",
+      "first_example": {
+        "en": "We read Arabic from right to left.",
+        "zh": "我们从右往左读阿拉伯语。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "1b37ec689e34a75d59a83faec22d4d201dd0f2fff4f7c09b39c4443e44e53c7f",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "阿拉伯语",
+      "alt_zh": "跳跳竖起耳朵倾听，打开的书本右上方是向左箭头。",
+      "hook_zh": "书写时从右往左读。",
+      "note_zh": "",
+      "approved": false
+    },
+    "rainfall": {
+      "display": "rainfall",
+      "first_example": {
+        "en": "Our class measured the rainfall in the school garden.",
+        "zh": "我们班在学校的花园里测量了降雨量。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "928ccf1ff41b516cef2422f99789d6630c737cd274907fa4daf5be30d7741aa7",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "降雨量",
+      "alt_zh": "跳跳用放大镜观察，下雨和直尺并排出现。",
+      "hook_zh": "雨下了多少，量一量。",
+      "note_zh": "",
+      "approved": false
+    },
+    "good-bye": {
+      "display": "good-bye",
+      "first_example": {
+        "en": "We waved good-bye as the train pulled away.",
+        "zh": "火车缓缓开动时，我们挥手道别。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "cde73473e1a5b84eb0d64b7ea33946d4ef17f394dade74232f1e123a7be66d37",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "再见",
+      "alt_zh": "跳跳挥手，挥手和火车并排出现。",
+      "hook_zh": "列车出发时挥手道别。",
+      "note_zh": "",
+      "approved": false
+    },
+    "paddle": {
+      "display": "paddle",
+      "first_example": {
+        "en": "Can you help me paddle the canoe across the lake?",
+        "zh": "你能帮我一起把独木舟划到湖对岸吗？"
+      },
+      "expected_old_sha256": null,
+      "sha256": "2fb0c4de77b5b4f7edd2dedb601cc0f8f59b6b4384839d07d08e269fed3cf1fc",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "划桨",
+      "alt_zh": "跳跳朝前看，旁边是划艇。",
+      "hook_zh": "手握船桨向后划水。",
+      "note_zh": "",
+      "approved": false
+    },
+    "punctuate": {
+      "display": "punctuate",
+      "first_example": {
+        "en": "How would you punctuate this sentence to show surprise?",
+        "zh": "你会怎样给这个句子加标点来表示惊讶？"
+      },
+      "expected_old_sha256": null,
+      "sha256": "6675a4c94d91247997118f7244e49070d4169f077ecb9c78c89e31589f5465d5",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "加标点",
+      "alt_zh": "跳跳捧着书，写字和红色感叹号并排出现。",
+      "hook_zh": "句末加上感叹号。",
+      "note_zh": "",
+      "approved": false
+    },
+    "unmarried": {
+      "display": "unmarried",
+      "first_example": {
+        "en": "My aunt is unmarried and lives with her two cats.",
+        "zh": "我姑姑还没结婚，和她的两只猫住在一起。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "8bec5bee08f015ee250083388cd1eb833fd64968689288025bdba1a34760460e",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "未婚的",
+      "alt_zh": "跳跳朝前看，戒指右上方是红叉。",
+      "hook_zh": "还没有结婚。",
+      "note_zh": "",
+      "approved": false
+    },
+    "armchair": {
+      "display": "armchair",
+      "first_example": {
+        "en": "Dad fell asleep in the old armchair by the window.",
+        "zh": "爸爸坐在窗边的旧扶手椅上睡着了。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "b12c7ec1f95f7ae1f734fa1ac697e25c77233e251ee473b7a5d8fc199e46d3b1",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "扶手椅",
+      "alt_zh": "跳跳露出喜爱的神情，椅子和张开双手并排出现。",
+      "hook_zh": "坐下后两臂都有地方放。",
+      "note_zh": "",
+      "approved": false
+    },
+    "cd-rom": {
+      "display": "CD-ROM",
+      "first_example": {
+        "en": "The old dictionary came with a CD-ROM of pronunciation exercises.",
+        "zh": "这本老词典附带一张收录了发音练习的只读光盘。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "55889a48af09481f91a32051825225d83b7e4cf41b05d63bf047f2a44a35a8f9",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "只读光盘",
+      "alt_zh": "跳跳用放大镜观察，光盘和台式电脑并排出现。",
+      "hook_zh": "放进电脑读取数据。",
+      "note_zh": "",
+      "approved": false
+    },
+    "bathtub": {
+      "display": "bathtub",
+      "first_example": {
+        "en": "Soap bubbles spilled over the edge of the bathtub.",
+        "zh": "肥皂泡从浴缸边缘溢了出来。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "b7293ae4147dd1e87140b4e0d0ceb86f810cacc1c7e28db684d60793cf2dd739",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "浴缸",
+      "alt_zh": "跳跳伸爪指向一旁，浴缸和气泡并排出现。",
+      "hook_zh": "装满泡泡水来泡澡。",
+      "note_zh": "",
+      "approved": false
+    },
+    "cheers": {
+      "display": "cheers",
+      "first_example": {
+        "en": "Cheers to our new team!",
+        "zh": "为我们的新团队干杯！"
+      },
+      "expected_old_sha256": null,
+      "sha256": "3c88b69d97aedab2d5c4ff5ad66471bcc0556bc3e24c056bd98600d0bc38f623",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "干杯",
+      "alt_zh": "跳跳举起双爪欢呼，旁边是碰杯。",
+      "hook_zh": "大家一起举杯庆祝。",
+      "note_zh": "",
+      "approved": false
+    },
+    "leftover": {
+      "display": "leftover",
+      "first_example": {
+        "en": "We packed the leftover rice in a box to take home.",
+        "zh": "我们把吃剩的米饭装进盒子里带回家。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "8c44a0102afcb679803a3f61598020b0bc31cf0afba9d0daedecdcb3992b5081",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "吃剩的",
+      "alt_zh": "跳跳朝前看，咖喱饭用箭头指向外卖盒。",
+      "hook_zh": "把吃剩的米饭装进盒里。",
+      "note_zh": "",
+      "approved": false
+    },
+    "worn": {
+      "display": "worn",
+      "first_example": {
+        "en": "My boots were so worn that I could see my toes.",
+        "zh": "我的靴子破旧得都能看见脚趾了。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "5447d4ac70d362fb7d1d530be36d221349eafe8d43390b5b47741db6692379cd",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "穿旧的",
+      "alt_zh": "跳跳用放大镜观察，登山鞋和洞并排出现。",
+      "hook_zh": "鞋子穿到破了洞。",
+      "note_zh": "",
+      "approved": false
+    },
+    "thunderstorm": {
+      "display": "thunderstorm",
+      "first_example": {
+        "en": "A flash of lightning lit up the sky during the thunderstorm.",
+        "zh": "雷暴雨中，一道闪电照亮了天空。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "605b0dc4268d0749d80738c0b18c297061e5445c63f808e5829e173940ae4dd5",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "雷暴雨",
+      "alt_zh": "跳跳担心地看着前方，旁边是雷阵雨。",
+      "hook_zh": "闪电划过，雷雨大作。",
+      "note_zh": "",
+      "approved": false
+    },
+    "ambassadress": {
+      "display": "ambassadress",
+      "first_example": {
+        "en": "In the old novel, the ambassadress speaks for her country.",
+        "zh": "在这部老小说里，那位女大使代表她的国家发言。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "c8a72904a1f1c147ae165b7f6642f50a87dc8701820804229def5b82645336c1",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "女大使（旧称）",
+      "alt_zh": "跳跳挥手，女人和地球并排出现。",
+      "hook_zh": "代表国家出使外国的女士。",
+      "note_zh": "",
+      "approved": false
+    },
+    "willingly": {
+      "display": "willingly",
+      "first_example": {
+        "en": "She raised her hand and willingly offered to help.",
+        "zh": "她举起手，欣然表示愿意帮忙。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "2b28cb981e20c9c84d856c6d3327f6d561a6282f4d7a052f88c68d38a0901a7c",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "欣然地",
+      "alt_zh": "跳跳举起双爪欢呼，举手的人和拇指向上并排出现。",
+      "hook_zh": "主动举手，爽快答应。",
+      "note_zh": "",
+      "approved": false
+    },
+    "bungalow": {
+      "display": "bungalow",
+      "first_example": {
+        "en": "Our bungalow has all its rooms on one floor.",
+        "zh": "我们住的平房里，所有房间都在同一层。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "f2ecf43a5be5b04e0b9acfacf5234bc78443acc03d4b8ca3f04a9f3b57f7db35",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "平房",
+      "alt_zh": "跳跳朝前看，旁边是别墅。",
+      "hook_zh": "只有一层的小房子。",
+      "note_zh": "",
+      "approved": false
+    },
+    "headteacher": {
+      "display": "headteacher",
+      "first_example": {
+        "en": "The headteacher welcomed the new students at the school gate.",
+        "zh": "校长在校门口迎接新生。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "3a26c94a9d018680ea9520ed54a8041574fdb71804cc8d1e5e29b99962db721a",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "校长",
+      "alt_zh": "跳跳挥手，学校和老师并排出现。",
+      "hook_zh": "负责管理整所学校的人。",
+      "note_zh": "",
+      "approved": false
+    },
+    "breathless": {
+      "display": "breathless",
+      "first_example": {
+        "en": "We were breathless after running up the hill.",
+        "zh": "我们跑上山坡后，累得上气不接下气。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "7db1d5286a48a8712ca88f3b4c084862ad2ea26566693c13d513a1c4bd21421c",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "喘不过气的",
+      "alt_zh": "跳跳迈步奔跑，奔跑的人和呼气并排出现。",
+      "hook_zh": "跑上山后大口喘气。",
+      "note_zh": "",
+      "approved": false
+    },
+    "bookshelf": {
+      "display": "bookshelf",
+      "first_example": {
+        "en": "I arranged the books on my bookshelf by colour.",
+        "zh": "我把书架上的书按颜色排好了。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "aec4b8406c3fe99245703cf78cdc171bee08abf682d84780dbd188c6c37a508c",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "书架",
+      "alt_zh": "跳跳伸爪指向一旁，三个书排成一组。",
+      "hook_zh": "一排排书整齐摆放。",
+      "note_zh": "",
+      "approved": false
+    },
+    "beancurd": {
+      "display": "bean curd",
+      "first_example": {
+        "en": "Cut the bean curd into small cubes for the soup.",
+        "zh": "把豆腐切成小方块，用来煮汤。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "072e624a6615cab3bb2cc059022b88b328da78fba78a414127f9b10364ae245c",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "豆腐",
+      "alt_zh": "跳跳朝前看，豆用箭头指向白线大方框。",
+      "hook_zh": "豆子做成白白的方块。",
+      "note_zh": "",
+      "approved": false
+    },
+    "redirect": {
+      "display": "redirect",
+      "first_example": {
+        "en": "Could you redirect my mail to my new address?",
+        "zh": "能把我的邮件转寄到新地址吗？"
+      },
+      "expected_old_sha256": null,
+      "sha256": "f91f9fed4663562765df10e578a90c3f2f99285c4aef1da82301e0273d0f8b2a",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "改寄",
+      "alt_zh": "跳跳伸爪指向一旁，来信右上方是左转弯箭头。",
+      "hook_zh": "让信件转到新地址。",
+      "note_zh": "",
+      "approved": false
+    },
+    "birthplace": {
+      "display": "birthplace",
+      "first_example": {
+        "en": "Grandpa marked his birthplace on the map with a red pin.",
+        "zh": "爷爷用一枚红色图钉在地图上标出了他的出生地。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "da7c3504f10128d7b2bfd64a83faaf18db996e3334eb027919ec48e0ffe10919",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "出生地",
+      "alt_zh": "跳跳挥手，小宝贝和圆图钉并排出现。",
+      "hook_zh": "在地图上标出出生的地方。",
+      "note_zh": "",
+      "approved": false
+    },
+    "unconditional": {
+      "display": "unconditional",
+      "first_example": {
+        "en": "My parents' love is unconditional, even when I make mistakes.",
+        "zh": "父母对我的爱是无条件的，即使我犯了错也一样。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "44ec06396d55bb472e235628c3dc62a6ffc915170f4f85c9484b22eb434f21f2",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "无条件的",
+      "alt_zh": "跳跳露出喜爱的神情，答对或答错，孩子都收到同样的一颗爱心。",
+      "hook_zh": "答对了爱你，答错了也一样爱你。",
+      "note_zh": "",
+      "approved": false
+    },
+    "squid": {
+      "display": "squid",
+      "first_example": {
+        "en": "A cloud of dark ink hid the squid from view.",
+        "zh": "一团黑色的墨汁遮住了鱿鱼的身影。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "581011201a17a66b32e0cf3cb9739f1cc57b1caa96eb9227933d8c8b511ac601",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "鱿鱼",
+      "alt_zh": "跳跳朝前看，旁边是乌贼。",
+      "hook_zh": "海里喷墨的长腕动物。",
+      "note_zh": "",
+      "approved": false
+    },
+    "bedclothes": {
+      "display": "bedclothes",
+      "first_example": {
+        "en": "We hung the clean bedclothes out to dry in the sun.",
+        "zh": "我们把洗好的床单和被套挂到外面晾晒。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "088b4ebdd9fd5206a97533ad55dc291f1a2f7b315d75cabc02049b6c7157f795",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "床上用品",
+      "alt_zh": "跳跳闭眼休息，床和筐并排出现。",
+      "hook_zh": "铺床用的床单和被子。",
+      "note_zh": "",
+      "approved": false
+    },
+    "spoken": {
+      "display": "spoken",
+      "first_example": {
+        "en": "Please follow the spoken instructions you hear through your headphones.",
+        "zh": "请按照耳机里传来的口头指示操作。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "49ad2c269e8692c62b38cbd068f9a1ca2b3caa868e29f90b21f145fb08f0f913",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "口头的",
+      "alt_zh": "跳跳竖起耳朵倾听，说话的人和耳朵并排出现。",
+      "hook_zh": "用嘴说出来让人听。",
+      "note_zh": "",
+      "approved": false
+    },
+    "frenchman": {
+      "display": "Frenchman",
+      "first_example": {
+        "en": "A Frenchman taught us how to bake a baguette.",
+        "zh": "一位法国男子教我们烤法棍面包。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "2c82072b542dc6109c284459a9b7ac217fefb45c571a7ffc76339fdaf7d913cb",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "法国男子",
+      "alt_zh": "跳跳挥手，男人和法式长棍面包并排出现。",
+      "hook_zh": "拿着法棍的法国人。",
+      "note_zh": "",
+      "approved": false
+    },
+    "untrue": {
+      "display": "untrue",
+      "first_example": {
+        "en": "The rumour that our school was closing turned out to be untrue.",
+        "zh": "有关我们学校要关闭的传言最终被证实是假的。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "eb66a04022a5e6dd3af3af5ed75dccb37f855df43c4bfb5712d5d2a234fb04ca",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "不真实的",
+      "alt_zh": "跳跳朝前看，说谎右上方是红叉。",
+      "hook_zh": "谎话不能当成真事。",
+      "note_zh": "",
+      "approved": false
+    },
+    "beddings": {
+      "display": "bedding",
+      "first_example": {
+        "en": "We put fresh bedding on the guest bed.",
+        "zh": "我们给客房的床换上了干净的寝具。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "b3ed3bdbae141f694bdd40d6af43b2ea58a6b649f41bc22467f5b5cda0485011",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "寝具",
+      "alt_zh": "跳跳露出喜爱的神情，床和睡着并排出现。",
+      "hook_zh": "铺好被褥准备睡觉。",
+      "note_zh": "",
+      "approved": false
+    },
+    "battleground": {
+      "display": "battleground",
+      "first_example": {
+        "en": "The field was once a battleground for two armies.",
+        "zh": "这片田野曾是两军交战的战场。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "1da260466b32227e43d4c1f740110fed9cb1272b8b4d7851a37a32133bb63f4d",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "战场",
+      "alt_zh": "跳跳担心地看着前方，交叉放置的剑和军用头盔并排出现。",
+      "hook_zh": "交战双方作战的地方。",
+      "note_zh": "",
+      "approved": false
+    },
+    "bent": {
+      "display": "bent",
+      "first_example": {
+        "en": "A paper clip is a piece of bent wire.",
+        "zh": "回形针是用一段弯曲的金属丝做成的。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "2abb88eef59171bb133e3eff5a2a1b02b3071717ceeae522ccf96430fcdadac3",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "弯曲的",
+      "alt_zh": "跳跳用放大镜观察，回形针和左转弯箭头并排出现。",
+      "hook_zh": "金属丝弯成回形针。",
+      "note_zh": "",
+      "approved": false
+    },
+    "coke": {
+      "display": "Coke",
+      "first_example": {
+        "en": "I ordered a Coke with ice and a slice of lemon.",
+        "zh": "我点了一杯加冰和柠檬片的可乐。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "8d5da50bb26f349dddcdf796389edfad95dddb745eb320621bdcb22aa5e952c6",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "可口可乐",
+      "alt_zh": "跳跳朝前看，旁边是带吸管杯。",
+      "hook_zh": "杯中冒泡的碳酸饮料。",
+      "note_zh": "",
+      "approved": false
+    },
+    "firewood": {
+      "display": "firewood",
+      "first_example": {
+        "en": "We gathered dry branches for firewood.",
+        "zh": "我们捡了些干树枝当柴烧。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "7129c92106d31c4ad60d003ef9e674f658e415d6d56f1e5a05ce8287635f2ffa",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "木柴",
+      "alt_zh": "跳跳朝前看，木头和火焰并排出现。",
+      "hook_zh": "可以生火的木头。",
+      "note_zh": "",
+      "approved": false
+    },
+    "cance": {
+      "display": "Cance",
+      "first_example": {
+        "en": "In our story, Ms Cance wears a name badge.",
+        "zh": "在我们的故事中，坎斯女士戴着名牌。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "1f3a51c88c8c344e4aaae4adfd68afb6e476bec61835f3d3d95763c46f1594cb",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "坎斯（虚构人物姓氏）",
+      "alt_zh": "跳跳捧着书，人像和证件并排出现。",
+      "hook_zh": "故事人物的姓氏，首字母要大写。",
+      "note_zh": "",
+      "approved": false
+    },
+    "bookcase": {
+      "display": "bookcase",
+      "first_example": {
+        "en": "She kept her favourite books in a bookcase with glass doors.",
+        "zh": "她把最喜欢的书放在一个带玻璃门的书柜里。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "a66cfdbcee320742bc87167e14ff122df4ad50528e268bb26ce9972a4e69959f",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "书柜",
+      "alt_zh": "跳跳朝前看，书和门并排出现。",
+      "hook_zh": "打开柜门，里面都是书。",
+      "note_zh": "",
+      "approved": false
+    },
+    "veal": {
+      "display": "veal",
+      "first_example": {
+        "en": "The chef used veal to make a rich stew.",
+        "zh": "厨师用小牛肉做了一锅浓香的炖菜。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "775d8ae37f891e4f401f2615235bb4341cb84856aadc588fb665a426b30a4984",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "小牛肉",
+      "alt_zh": "跳跳朝前看，奶牛和肉块并排出现。",
+      "hook_zh": "来自幼牛的肉。",
+      "note_zh": "",
+      "approved": false
+    },
+    "flaming": {
+      "display": "flaming",
+      "first_example": {
+        "en": "Sparks rose from the flaming logs in the fireplace.",
+        "zh": "壁炉里木柴熊熊燃烧，火星向上飞舞。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "4102b2345c3fcba3c89a601307aba5460be9c2dfcd46d862af7c3eb31bb2cd61",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "熊熊燃烧的",
+      "alt_zh": "跳跳吃了一惊，三个火焰排成一组。",
+      "hook_zh": "一簇簇火焰腾起。",
+      "note_zh": "",
+      "approved": false
+    },
+    "unimportant": {
+      "display": "unimportant",
+      "first_example": {
+        "en": "Leave out the unimportant details when you retell the story.",
+        "zh": "复述故事时，省略那些不重要的细节。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "92828c3e39e77b84ec8639d9d0395222e006deb200ef67a859ed38e06f692005",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "不重要的",
+      "alt_zh": "跳跳托着下巴思考，捏合的手势旁的红色感叹号上画着禁止标记。",
+      "hook_zh": "小事不必特别强调。",
+      "note_zh": "",
+      "approved": false
+    },
+    "chips": {
+      "display": "chips",
+      "first_example": {
+        "en": "We shared a bag of hot chips by the sea.",
+        "zh": "我们在海边分着吃了一袋热腾腾的炸薯条。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "047960a0518674806d35da66c9cb270d3bbeb26c9bf7f0ea02fa3fc16747a815",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "炸薯条",
+      "alt_zh": "跳跳露出喜爱的神情，旁边是薯条。",
+      "hook_zh": "土豆切成条下锅炸。",
+      "note_zh": "",
+      "approved": false
+    },
+    "gale": {
+      "display": "gale",
+      "first_example": {
+        "en": "A gale whipped up huge waves along the coast.",
+        "zh": "狂风在海岸边掀起了巨浪。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "b62b09c902cc122f762cf1fe22d0faeea743db874380108b5d21b7a745b859a6",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "狂风",
+      "alt_zh": "跳跳裹紧围巾，尾气和浪花并排出现。",
+      "hook_zh": "大风卷起海浪。",
+      "note_zh": "",
+      "approved": false
+    },
+    "seaweed": {
+      "display": "seaweed",
+      "first_example": {
+        "en": "Long strands of green seaweed floated in the waves.",
+        "zh": "一条条长长的绿色海藻在波浪中漂浮。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "ddf455fc987c7b15a182954e3484183521d671be3975f86a689cb545ffb6fbe3",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "海藻",
+      "alt_zh": "跳跳朝前看，浪花和药草并排出现。",
+      "hook_zh": "在海水中生长的藻类。",
+      "note_zh": "",
+      "approved": false
+    },
+    "mummy": {
+      "display": "mummy",
+      "first_example": {
+        "en": "Mummy, can I hold your hand?",
+        "zh": "妈妈，我能牵着你的手吗？"
+      },
+      "expected_old_sha256": null,
+      "sha256": "2cf9e51dc0de31822fdd85923a47731bba064c9277840cab0a7375528b719a6a",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "妈妈",
+      "alt_zh": "跳跳露出喜爱的神情，女人和女孩并排出现。",
+      "hook_zh": "孩子亲切地叫妈妈。",
+      "note_zh": "",
+      "approved": false
+    },
+    "workday": {
+      "display": "workday",
+      "first_example": {
+        "en": "Monday is my first workday after the holiday.",
+        "zh": "星期一是我假期后的第一个工作日。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "cc895c43569a7de4c8c5bf9460d4ebbb0bc79c67a0ae5721e0e29725a6d38411",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "工作日",
+      "alt_zh": "跳跳伸爪指向一旁，日历和公文包并排出现。",
+      "hook_zh": "日历上需要上班的日子。",
+      "note_zh": "",
+      "approved": false
+    },
+    "dept.": {
+      "display": "Dept.",
+      "first_example": {
+        "en": "Please send this form to the Sales Dept. on the third floor.",
+        "zh": "请把这张表交到三楼的销售部。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "f419eb1a0de58e3699e404087ced595348902a2d3ea52c75d6202913f277a1b4",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "部门",
+      "alt_zh": "跳跳伸爪指向一旁，办公楼和索引分隔文件夹并排出现。",
+      "hook_zh": "公司里负责一类事务的单位。",
+      "note_zh": "",
+      "approved": false
+    },
+    "skillfully": {
+      "display": "skillfully",
+      "first_example": {
+        "en": "The performer skillfully juggled five balls at once.",
+        "zh": "表演者同时抛接五个球，动作十分娴熟。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "15709532cafe3744910227f08174c6d84148442d383f749bc321e16dcc838aa9",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "熟练地",
+      "alt_zh": "跳跳举起双爪欢呼，抛接杂耍和闪亮并排出现。",
+      "hook_zh": "杂耍抛接得很轻松。",
+      "note_zh": "",
+      "approved": false
+    },
+    "bathrobe": {
+      "display": "bathrobe",
+      "first_example": {
+        "en": "I put on a soft bathrobe after my shower.",
+        "zh": "淋浴后，我穿上了一件柔软的浴袍。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "ae4d46116f22b6693ed85e9caf76051e2628aa2163949147c2d8857acf92d19b",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "浴衣",
+      "alt_zh": "跳跳伸爪指向一旁，浴缸和和服并排出现。",
+      "hook_zh": "洗完澡披上的长袍。",
+      "note_zh": "",
+      "approved": false
+    },
+    "snowball": {
+      "display": "snowball",
+      "first_example": {
+        "en": "She rolled a handful of snow into a snowball.",
+        "zh": "她捧起一把雪，搓成一个雪球。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "82ae2d1672b28deb97f30b7c7b82af512af20d56f3583491d73c82fdf7cf4db8",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "雪球",
+      "alt_zh": "跳跳跳了起来，白色圆和雪花并排出现。",
+      "hook_zh": "把雪团成圆圆的球。",
+      "note_zh": "",
+      "approved": false
+    },
+    "brotherhood": {
+      "display": "brotherhood",
+      "first_example": {
+        "en": "Helping each other through hard times gave the teammates a sense of brotherhood.",
+        "zh": "队友们在困难时相互扶持，彼此有了手足般的情谊。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "a880d36545376c99822fb053b8cf0cac71dca0aab26ccfc3802f4e218e7e46d6",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "手足情谊",
+      "alt_zh": "跳跳露出喜爱的神情，男孩和握手和男孩并排出现。",
+      "hook_zh": "两兄弟互相扶持。",
+      "note_zh": "",
+      "approved": false
+    },
+    "ouch": {
+      "display": "ouch",
+      "first_example": {
+        "en": "Ouch! I bumped my knee on the desk.",
+        "zh": "哎哟！我的膝盖撞到书桌上了。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "dd562798cf8796bc0eb477c65a78623318a068ec12092d9d2328ec20dfb61253",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "哎哟",
+      "alt_zh": "跳跳吃了一惊，爆炸和痛苦并排出现。",
+      "hook_zh": "撞疼时喊出声。",
+      "note_zh": "",
+      "approved": false
+    },
+    "toothbrush": {
+      "display": "toothbrush",
+      "first_example": {
+        "en": "My blue toothbrush stands in a cup by the sink.",
+        "zh": "我的蓝色牙刷插在洗手池旁的杯子里。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "a2c32e48058aab902b633a338595582f2a393d9ab29f3dc8dd99eb33b864e062",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "牙刷",
+      "alt_zh": "跳跳伸爪指向一旁，旁边是牙刷。",
+      "hook_zh": "早晚拿它清洁牙齿。",
+      "note_zh": "",
+      "approved": false
+    },
+    "dvd": {
+      "display": "DVD",
+      "first_example": {
+        "en": "We borrowed a DVD from the library and watched the film at home.",
+        "zh": "我们从图书馆借了一张电影光盘，回家看了这部电影。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "b6f8bcb46f7b0c5a0c329167a6e4ff4c5682dabc642c37c521c38dbe46980e8c",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "数字视频光盘",
+      "alt_zh": "跳跳朝前看，DVD和场记板并排出现。",
+      "hook_zh": "一张光盘放电影。",
+      "note_zh": "",
+      "approved": false
+    },
+    "stairs": {
+      "display": "stairs",
+      "first_example": {
+        "en": "I climbed the stairs to the top floor.",
+        "zh": "我沿着楼梯爬到了顶楼。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "7669ce24966fafbf32eeb1f5455d233a4f070a6c1dd26add7971ac66296f31a2",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "楼梯",
+      "alt_zh": "跳跳伸爪指向一旁，脚印和向上箭头并排出现。",
+      "hook_zh": "一步步走上楼。",
+      "note_zh": "",
+      "approved": false
+    },
+    "toothpaste": {
+      "display": "toothpaste",
+      "first_example": {
+        "en": "Squeeze a little toothpaste onto your toothbrush.",
+        "zh": "往牙刷上挤一点牙膏。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "59f55546a77cda3e9378d9e2757afb6d959e20156ad4b87a491f45c3c02efd8e",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "牙膏",
+      "alt_zh": "跳跳伸爪指向一旁，牙刷右上方是气泡。",
+      "hook_zh": "挤在牙刷上，刷出白泡泡。",
+      "note_zh": "",
+      "approved": false
+    },
+    "playmate": {
+      "display": "playmate",
+      "first_example": {
+        "en": "My childhood playmate and I used to kick a ball around after school.",
+        "zh": "小时候，我常和玩伴一起在放学后踢球。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "a5a2960e3813300fb62d26fa8e93ce9d835e8b4d8d5b0960f540f226984f7e78",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "玩伴",
+      "alt_zh": "跳跳跳了起来，儿童和足球和儿童并排出现。",
+      "hook_zh": "一起追着球跑的伙伴。",
+      "note_zh": "",
+      "approved": false
+    },
+    "westwards": {
+      "display": "westwards",
+      "first_example": {
+        "en": "We sailed westwards towards the setting sun.",
+        "zh": "我们迎着落日向西航行。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "5e4d46a9f48657ef76db2b04a6467f41b318b5de1fcc10cda32b8fc8478fee05",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "向西",
+      "alt_zh": "跳跳朝前看，日落和向左箭头并排出现。",
+      "hook_zh": "朝着日落的方向。",
+      "note_zh": "",
+      "approved": false
+    },
+    "grandparents": {
+      "display": "grandparents",
+      "first_example": {
+        "en": "Both of my grandparents love telling stories.",
+        "zh": "我的爷爷奶奶都爱讲故事。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "7ca48abdf01a28beae8f511ab672475235ce4c52f088cebe48faae025bc74fa0",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "祖父母",
+      "alt_zh": "跳跳露出喜爱的神情，老奶奶和老爷爷并排出现。",
+      "hook_zh": "奶奶和爷爷在一起。",
+      "note_zh": "",
+      "approved": false
+    },
+    "eastwards": {
+      "display": "eastwards",
+      "first_example": {
+        "en": "We cycled eastwards into the morning sun.",
+        "zh": "我们迎着朝阳骑车向东行。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "7bc6991bd4477ec2339bcee740f7ba80efd6b80b3012506d96db4f8300c35cef",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "向东",
+      "alt_zh": "跳跳朝前看，日出和向右箭头并排出现。",
+      "hook_zh": "朝着日出的方向。",
+      "note_zh": "",
+      "approved": false
+    },
+    "secondhand": {
+      "display": "secondhand",
+      "first_example": {
+        "en": "I bought a secondhand bike from my neighbour.",
+        "zh": "我从邻居那里买了一辆二手自行车。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "8247f559ff49876c0f6324d66c8062274bd9ca31ced60ef6fec23a25bf02f5a9",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "二手的",
+      "alt_zh": "跳跳挥手，自行车和握手并排出现。",
+      "hook_zh": "从原车主手里买来。",
+      "note_zh": "",
+      "approved": false
+    },
+    "boating": {
+      "display": "boating",
+      "first_example": {
+        "en": "We went boating on the lake last Sunday.",
+        "zh": "上个星期天，我们去湖上划船了。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "d6964e2ce0d4f1fba3506485ed3e2a403efbb03ececf621322af74bdb53aa77f",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "划船",
+      "alt_zh": "跳跳举起双爪欢呼，划艇和浪花并排出现。",
+      "hook_zh": "摇着船桨在水上玩。",
+      "note_zh": "",
+      "approved": false
+    },
+    "bingo": {
+      "display": "bingo",
+      "first_example": {
+        "en": "Grandma won a game of bingo at the community centre.",
+        "zh": "奶奶在社区中心赢了一局宾戈游戏。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "aed0c0863c0e70cdaa7b3a155b3da738127836fef0fbd463f9cb7be75dc8e2a5",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "宾戈游戏",
+      "alt_zh": "跳跳举起双爪欢呼，输入数字和对勾并排出现。",
+      "hook_zh": "号码连成一排就赢了。",
+      "note_zh": "",
+      "approved": false
+    },
+    "handtruck": {
+      "display": "hand truck",
+      "first_example": {
+        "en": "We used a hand truck to move the heavy boxes.",
+        "zh": "我们用手推运货车搬运那些沉重的箱子。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "8d1fdb3337ff6b551d82e2096646b1731a6c3eacb2647e43ce22d3ec2c9df3ec",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "手推运货车",
+      "alt_zh": "跳跳伸出双爪用力推，包裹和购物车并排出现。",
+      "hook_zh": "用小推车搬箱子。",
+      "note_zh": "",
+      "approved": false
+    },
+    "disobey": {
+      "display": "disobey",
+      "first_example": {
+        "en": "Why did you disobey the rules of the game?",
+        "zh": "你为什么不遵守游戏规则？"
+      },
+      "expected_old_sha256": null,
+      "sha256": "e1eaffe00eb635477615fcc7cb43cceb0ddd6e66db5fe073f0490301a9e7d939",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "不服从",
+      "alt_zh": "跳跳生气地皱眉，卷轴和禁止手势并排出现。",
+      "hook_zh": "明知有规矩却不遵守。",
+      "note_zh": "",
+      "approved": false
+    },
+    "cordless": {
+      "display": "cordless",
+      "first_example": {
+        "en": "I took the cordless phone into the garden to finish the call.",
+        "zh": "我拿着无绳电话到花园里接着打电话。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "b2be76f3ec7d2b30aafabc4cddbc4fa313f5ec071693b51941a7b502c3cbd0e7",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "无绳的",
+      "alt_zh": "跳跳朝前看，电话旁的电源插头上画着禁止标记。",
+      "hook_zh": "不用拖着线也能通话。",
+      "note_zh": "",
+      "approved": false
+    },
+    "punctuation": {
+      "display": "punctuation",
+      "first_example": {
+        "en": "Question marks and commas are both punctuation marks.",
+        "zh": "问号和逗号都是标点符号。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "dc9faa8d43c5fd9d92a0903847e1c43e3d22d7c34183067051ba0e2bb3e86130",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "标点符号",
+      "alt_zh": "跳跳捧着书，问号和红色感叹号并排出现。",
+      "hook_zh": "问号和感叹号都是标点。",
+      "note_zh": "",
+      "approved": false
+    },
+    "schoolgirl": {
+      "display": "schoolgirl",
+      "first_example": {
+        "en": "A schoolgirl with a red backpack waved to us.",
+        "zh": "一个背着红书包的女学生向我们挥手。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "84795a1b8695df96fd58e2fe93de6254f975b03779fb1cd1120f1fd75e050ecd",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "女学生",
+      "alt_zh": "跳跳挥手，女孩和书包并排出现。",
+      "hook_zh": "背书包去上学的女孩。",
+      "note_zh": "",
+      "approved": false
+    },
+    "latest": {
+      "display": "latest",
+      "first_example": {
+        "en": "The front page has the latest news from the city.",
+        "zh": "报纸头版刊登了本市的最新消息。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "48bcda359a2af17fa693db6700572347dbbe5129757c0e007ec4676b1e2f6d02",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "最新的",
+      "alt_zh": "跳跳伸爪指向一旁，报纸右上方是new按钮。",
+      "hook_zh": "刚刚发布的新消息。",
+      "note_zh": "",
+      "approved": false
+    },
+    "tibet": {
+      "display": "Tibet",
+      "first_example": {
+        "en": "We marked the mountains we visited in Tibet on a map.",
+        "zh": "我们在地图上标出了在西藏游览过的山峰。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "ce2f2ce119350b0b8cb94bd773e2c55a36daba422172c5f159ef19d75f39b357",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "西藏",
+      "alt_zh": "跳跳朝前看，雪山和世界地图并排出现。",
+      "hook_zh": "在地图上找雪域高原。",
+      "note_zh": "",
+      "approved": false
+    },
+    "barbershop": {
+      "display": "barbershop",
+      "first_example": {
+        "en": "A striped pole stood outside the barbershop.",
+        "zh": "理发店门外立着一根彩条柱。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "6b9e1f1f4a71d4834f2228e1dd05086c12925836b11d99280e9dc23332afa4f9",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "理发店",
+      "alt_zh": "跳跳挥手，旁边是理发店。",
+      "hook_zh": "找到红白蓝相间的彩柱。",
+      "note_zh": "",
+      "approved": false
+    },
+    "airspace": {
+      "display": "airspace",
+      "first_example": {
+        "en": "The pilot asked for permission to enter the city's airspace.",
+        "zh": "飞行员请求获准进入这座城市的空域。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "b5ce65eb2952c6e5d27a6be458a32b3125689a38b6bb49c6ed889cc307308556",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "空域",
+      "alt_zh": "跳跳朝前看，飞机和云并排出现。",
+      "hook_zh": "飞机航行的空中区域。",
+      "note_zh": "",
+      "approved": false
+    },
+    "moustache": {
+      "display": "moustache",
+      "first_example": {
+        "en": "He wiped a drop of milk off his moustache.",
+        "zh": "他擦掉了上唇胡子上的一滴牛奶。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "0e8fca34b27f2670e72d74d7081c1af585c8ea53f21442d9fdf95a6ab6d7b55c",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "小胡子",
+      "alt_zh": "跳跳用放大镜观察，男人和嘴并排出现。",
+      "hook_zh": "上唇和鼻子之间的胡须。",
+      "note_zh": "",
+      "approved": false
+    },
+    "miss.": {
+      "display": "Miss.",
+      "first_example": {
+        "en": "We found Jackson, Miss., on the map.",
+        "zh": "我们在地图上找到了密西西比州的杰克逊市。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "a6191c80d82c5aa4875f66a3dad2c1025c79d18ce5a78d7ae37da5d62c091747",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "密西西比州（传统缩写）",
+      "alt_zh": "跳跳捧着书，世界地图和国家公园并排出现。",
+      "hook_zh": "美国南部以大河命名的州。",
+      "note_zh": "",
+      "approved": false
+    },
+    "goldfish": {
+      "display": "goldfish",
+      "first_example": {
+        "en": "A goldfish swam around the little castle in the tank.",
+        "zh": "一条金鱼绕着鱼缸里的小城堡游动。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "f3dff234ad4262397b0728f52e460c7e18fe906db1a335166966febd4c499199",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "金鱼",
+      "alt_zh": "跳跳朝前看，旁边是热带鱼。",
+      "hook_zh": "鱼缸里游动的小观赏鱼。",
+      "note_zh": "",
+      "approved": false
+    },
+    "schoolboy": {
+      "display": "schoolboy",
+      "first_example": {
+        "en": "The schoolboy waved as he swung his bag onto his back.",
+        "zh": "那个男学生一边背上书包，一边挥手。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "42c58ba8ba7e9d1a06682e5ebbbacff88df68ac7c7168e50d1ffba62d8ab5024",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "男学生",
+      "alt_zh": "跳跳挥手，男孩和书包并排出现。",
+      "hook_zh": "背书包去上学的男孩。",
+      "note_zh": "",
+      "approved": false
+    },
+    "noisily": {
+      "display": "noisily",
+      "first_example": {
+        "en": "The loudspeaker crackled noisily before the music started.",
+        "zh": "音乐响起前，扩音器里传来刺耳的噼啪声。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "5e3306a11a226891a8db0f77ddd98c1c37b241cd66ac8246fb1ca3aa6bc0747b",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "吵闹地",
+      "alt_zh": "跳跳竖起耳朵倾听，喇叭和爆炸并排出现。",
+      "hook_zh": "扩音器震天响。",
+      "note_zh": "",
+      "approved": false
+    },
+    "necktie": {
+      "display": "necktie",
+      "first_example": {
+        "en": "Dad straightened his necktie in the mirror.",
+        "zh": "爸爸对着镜子把领带扶正。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "a1c208972af42ec3fcd4656e8cdc0ebbfbf11312bb69c0b760b4dab3af9520de",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "领带",
+      "alt_zh": "跳跳伸爪指向一旁，旁边是领带。",
+      "hook_zh": "系在衬衫领口。",
+      "note_zh": "",
+      "approved": false
+    },
+    "thermos": {
+      "display": "thermos",
+      "first_example": {
+        "en": "The tea in my thermos was still hot at noon.",
+        "zh": "到了中午，我保温瓶里的茶还是热的。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "c5a3cbee4bd14b4d66805fcca975af03760769e9612b23539b0c4f1f5fce259e",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "保温瓶",
+      "alt_zh": "跳跳伸爪指向一旁，旁边是保温瓶。",
+      "hook_zh": "装热水，长时间保温。",
+      "note_zh": "",
+      "approved": false
+    },
+    "no.": {
+      "display": "No.",
+      "first_example": {
+        "en": "Please take a seat at table No. 6.",
+        "zh": "请在六号桌就座。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "6a633d468e43084e688aff208ff7fe1a25c2548b574142265404408391d40950",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "编号",
+      "alt_zh": "跳跳伸爪指向一旁，旁边是输入数字。",
+      "hook_zh": "给每件东西编个号。",
+      "note_zh": "",
+      "approved": false
+    },
+    "wayside": {
+      "display": "wayside",
+      "first_example": {
+        "en": "We rested under a tree by the wayside.",
+        "zh": "我们在路旁的一棵树下歇了歇。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "eac1e8e453584019717554e833481ee1902f4bc4cf6ef6becee211962c5bd169",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "路旁",
+      "alt_zh": "跳跳朝前看，高速公路和落叶树并排出现。",
+      "hook_zh": "大路旁边长着树。",
+      "note_zh": "",
+      "approved": false
+    },
+    "tasteless": {
+      "display": "tasteless",
+      "first_example": {
+        "en": "Without salt, the soup was almost tasteless.",
+        "zh": "没放盐，这汤几乎没什么味道。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "204f0cfe2a809b5fd67aad817fb6ee7b787fec5273aa2e4e4bcbbc24d4c43750",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "没味道的",
+      "alt_zh": "跳跳朝前看，碗勺旁的盐上画着禁止标记。",
+      "hook_zh": "没放盐的清汤。",
+      "note_zh": "",
+      "approved": false
+    },
+    "beehive": {
+      "display": "beehive",
+      "first_example": {
+        "en": "Bees flew in and out of the beehive.",
+        "zh": "蜜蜂在蜂箱里飞进飞出。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "00a3e634ed32c77e4fa651f566fc1615a6490c15d865f80960d6eae7a96c9e85",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "蜂窝",
+      "alt_zh": "跳跳朝前看，蜜蜂和蜂蜜并排出现。",
+      "hook_zh": "小蜜蜂储藏蜂蜜的家。",
+      "note_zh": "",
+      "approved": false
+    },
+    "snowman": {
+      "display": "snowman",
+      "first_example": {
+        "en": "We gave our snowman a carrot for a nose.",
+        "zh": "我们用一根胡萝卜给雪人当鼻子。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "aaf84692d5d97e77103ff8de00eac9b7ee4c5fc8a67a8985990d853f953df4a2",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "雪人",
+      "alt_zh": "跳跳举起双爪欢呼，旁边是雪与雪人。",
+      "hook_zh": "堆个有胡萝卜鼻子的雪人。",
+      "note_zh": "",
+      "approved": false
+    },
+    "p.c.": {
+      "display": "P.C.",
+      "first_example": {
+        "en": "P.C. Jones was on patrol near the school.",
+        "zh": "琼斯警员正在学校附近巡逻。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "8151bcaf6141cf4dae1c15fda93989205f618727d0be581701c99b490b365f82",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "警员（旧式缩写）",
+      "alt_zh": "跳跳挥手，旁边是警察。",
+      "hook_zh": "在街上巡逻的警察。",
+      "note_zh": "",
+      "approved": false
+    },
+    "furnished": {
+      "display": "furnished",
+      "first_example": {
+        "en": "Our flat came fully furnished, right down to the lamps.",
+        "zh": "我们租的公寓家具齐全，连灯具都配好了。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "5b27704426e606a44dd4eb27c2637463de277314a6f89768ca66c722c8aedfd4",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "配有家具的",
+      "alt_zh": "跳跳露出喜爱的神情，沙发和灯和椅子并排出现。",
+      "hook_zh": "沙发椅子都配齐了。",
+      "note_zh": "",
+      "approved": false
+    },
+    "yummy": {
+      "display": "yummy",
+      "first_example": {
+        "en": "This cake is so yummy that I want another slice!",
+        "zh": "这蛋糕太好吃了，我还想再来一块！"
+      },
+      "expected_old_sha256": null,
+      "sha256": "5fb1cf1f882eed7802d0b3b0f1b53f7448a455a752b27b9510cd03e33ca5c1a0",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "好吃的",
+      "alt_zh": "跳跳露出喜爱的神情，水果蛋糕和好吃并排出现。",
+      "hook_zh": "美味蛋糕让人舔嘴唇。",
+      "note_zh": "",
+      "approved": false
+    },
+    "seagull": {
+      "display": "seagull",
+      "first_example": {
+        "en": "A seagull flew low over the waves.",
+        "zh": "一只海鸥低低地掠过海浪。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "9bd23e76aaf6ef6a567d38a0b32b0d4612a543f3344455db622d486d3eb8fa79",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "海鸥",
+      "alt_zh": "跳跳朝前看，鸟和浪花并排出现。",
+      "hook_zh": "海面上飞过的鸟儿。",
+      "note_zh": "",
+      "approved": false
+    },
+    "granny": {
+      "display": "granny",
+      "first_example": {
+        "en": "I waved to my granny from the bus.",
+        "zh": "我在公交车上朝奶奶挥手。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "4e0a45049f7370fb2fa01307654769dbcd575538fd0b0e371365a1f8ad139da5",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "奶奶或外婆",
+      "alt_zh": "跳跳挥手，旁边是老奶奶。",
+      "hook_zh": "亲热地叫一声长辈。",
+      "note_zh": "",
+      "approved": false
+    },
+    "refreshments": {
+      "display": "refreshments",
+      "first_example": {
+        "en": "During the break, we had coffee and pastries for refreshments.",
+        "zh": "休息时，我们喝了咖啡，吃了些点心。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "56c0bea6fec145b0cdcb0443f6d50d810ad28dd908a5c901f512e1393a80d99a",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "茶点",
+      "alt_zh": "跳跳露出喜爱的神情，热饮和羊角面包并排出现。",
+      "hook_zh": "休息时来杯咖啡，配块点心。",
+      "note_zh": "",
+      "approved": false
+    },
+    "windbreaker": {
+      "display": "windbreaker",
+      "first_example": {
+        "en": "I zipped up my windbreaker as the wind picked up.",
+        "zh": "风大了，我拉上了防风衣的拉链。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "ac46e4ac469ed8c73117e6e5b2ea4f4ed8acc27db0c9dca2bd82e46faef48e7a",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "防风衣",
+      "alt_zh": "跳跳裹紧围巾，尾气和外套并排出现。",
+      "hook_zh": "穿上外套挡风。",
+      "note_zh": "",
+      "approved": false
+    },
+    "mm": {
+      "display": "mm",
+      "first_example": {
+        "en": "The marks on this ruler are 1 mm apart.",
+        "zh": "这把尺子上相邻的刻度线相距一毫米。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "9c72a9ef5365f654830b497a1335c670c7aa409ba92b8060f737c11963e5c657",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "毫米",
+      "alt_zh": "跳跳用放大镜观察，直尺和捏合的手势并排出现。",
+      "hook_zh": "尺上最小格常是一毫米。",
+      "note_zh": "",
+      "approved": false
+    },
+    "schoolmate": {
+      "display": "schoolmate",
+      "first_example": {
+        "en": "I walk to school with a schoolmate every morning.",
+        "zh": "每天早晨我都和一位同学一起走路上学。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "8891eb3c4a086d57ec2792122cb83aeb43ac03ecc4ee74579a20686c9ddb3f0c",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "同学",
+      "alt_zh": "跳跳挥手，书包和书包并排出现。",
+      "hook_zh": "背着书包去同一所学校。",
+      "note_zh": "",
+      "approved": false
+    },
+    "semicircle": {
+      "display": "semicircle",
+      "first_example": {
+        "en": "We arranged the chairs in a semicircle around the piano.",
+        "zh": "我们把椅子摆成半圆形，围着钢琴。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "73e99f4e328096195ed38cc68d30e1d6c58bc5eb51a1dbde61829415149b0d6f",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "半圆形",
+      "alt_zh": "跳跳伸爪指向一旁，旁边是上弦月。",
+      "hook_zh": "半个月亮亮起来的形状。",
+      "note_zh": "",
+      "approved": false
+    },
+    "weatherman": {
+      "display": "weatherman",
+      "first_example": {
+        "en": "The weatherman says it will rain tomorrow.",
+        "zh": "天气预报员说明天会下雨。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "b22dd2c5dafa0a17e22643fca48149402b92c2ff44be8463081b2405387dce3b",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "天气预报员",
+      "alt_zh": "跳跳竖起耳朵倾听，白领和晴转雨并排出现。",
+      "hook_zh": "告诉大家明天晴还是雨。",
+      "note_zh": "",
+      "approved": false
+    },
+    "repairs": {
+      "display": "repairs",
+      "first_example": {
+        "en": "She keeps a toolbox handy for small repairs.",
+        "zh": "她把工具箱放在手边，方便随时做些小修小补。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "6aadf27146d8ab1d93d4f8da0ccf245a6d14cff07c9bc8d7876530eab2d8c730",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "修理",
+      "alt_zh": "跳跳戴着安全帽拿扳手，工具箱和扳手并排出现。",
+      "hook_zh": "打开工具箱修好它。",
+      "note_zh": "",
+      "approved": false
+    },
+    "businesswoman": {
+      "display": "businesswoman",
+      "first_example": {
+        "en": "The businesswoman opened a second shop as sales grew.",
+        "zh": "随着销量增长，这位女商人开了第二家店。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "470ba575f5eb316149401b655613c24d57d5c6cd86c214285f8d154a0b2d2400",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "女商人",
+      "alt_zh": "跳跳挥手，女白领和上升的曲线并排出现。",
+      "hook_zh": "她经营生意，关心业绩。",
+      "note_zh": "",
+      "approved": false
+    },
+    "walkman": {
+      "display": "Walkman",
+      "first_example": {
+        "en": "Dad used to play tapes on his Walkman.",
+        "zh": "爸爸以前常用随身听放磁带。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "0bc3350ed6640eb47c090cb226ecd58914d2cee115a979f09b2e6ea91315d734",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "随身听",
+      "alt_zh": "跳跳竖起耳朵倾听，录像带和耳机并排出现。",
+      "hook_zh": "戴上耳机，走到哪听到哪。",
+      "note_zh": "",
+      "approved": false
+    },
+    "seashell": {
+      "display": "seashell",
+      "first_example": {
+        "en": "I found a pink seashell on the beach.",
+        "zh": "我在海滩上捡到了一个粉色的贝壳。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "99184465887b8cc75c3ff10cf4657b523cd7bbb34dd5830bf4f0dcf2f2ccb777",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "海贝壳",
+      "alt_zh": "跳跳用放大镜观察，旁边是海螺。",
+      "hook_zh": "在沙滩捡到的螺旋贝壳。",
+      "note_zh": "",
+      "approved": false
+    },
+    "superman": {
+      "display": "superman",
+      "first_example": {
+        "en": "You'd have to be a superman to lift that rock alone.",
+        "zh": "得有超人的力气才能独自搬起那块巨石。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "fcf6545840d9c829c7233189b20bd26b6f2e0ca7439c6e317883559110fa9ff5",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "有超凡能力的人",
+      "alt_zh": "跳跳吃了一惊，肌肉和岩石并排出现。",
+      "hook_zh": "轻松举起巨石的人。",
+      "note_zh": "",
+      "approved": false
+    },
+    "scores": {
+      "display": "scores",
+      "first_example": {
+        "en": "Scores of people gathered to watch the race.",
+        "zh": "许多人聚在一起观看比赛。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "f43042f5656eab954dc501ef3d621a102b4808fde97fe4c6888cfb35f202f2ba",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "许多",
+      "alt_zh": "跳跳朝前看，三个双人像排成一组。",
+      "hook_zh": "一群又一群的人。",
+      "note_zh": "",
+      "approved": false
+    },
+    "rewind": {
+      "display": "rewind",
+      "first_example": {
+        "en": "Can you rewind the tape to the beginning?",
+        "zh": "你能把磁带倒回开头吗？"
+      },
+      "expected_old_sha256": null,
+      "sha256": "ff5597df197716f5f05f6a76fdad01c4b8481e39cb1a333e4fdc428cf5a32d0a",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "倒带",
+      "alt_zh": "跳跳朝前看，录像带右上方是快退按钮。",
+      "hook_zh": "把磁带倒回开头。",
+      "note_zh": "",
+      "approved": false
+    },
+    "miniskirt": {
+      "display": "miniskirt",
+      "first_example": {
+        "en": "She cut an old skirt short to make a miniskirt.",
+        "zh": "她把一条旧裙子剪短，改成了超短裙。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "cd94a3d5ca90483871f5a7261b539bacb54b7c77ea243b55607550c14316b7f9",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "超短裙",
+      "alt_zh": "跳跳露出喜爱的神情，连衣裙和剪刀并排出现。",
+      "hook_zh": "想象把裙摆剪得很短。",
+      "note_zh": "",
+      "approved": false
+    },
+    "traveller": {
+      "display": "traveller",
+      "first_example": {
+        "en": "The traveller set down his suitcase and unfolded a map.",
+        "zh": "那位旅行者放下手提箱，展开了地图。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "a048566eca75a49c2af68c4289ac857a4f630f92bc077c2b3ce90736fa3e1812",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "旅行者",
+      "alt_zh": "跳跳挥手，世界地图和行李箱并排出现。",
+      "hook_zh": "拿着地图和行李旅行。",
+      "note_zh": "",
+      "approved": false
+    },
+    "undivided": {
+      "display": "undivided",
+      "first_example": {
+        "en": "She put her phone away and gave me her undivided attention.",
+        "zh": "她收起手机，专心听我说话。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "96cd26c05f6d8ad50c6e623d036b0ba86fdcf9cf023bf9284acc6542fa669916",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "专一的，全部的",
+      "alt_zh": "跳跳托着下巴思考，把手机静音放到一旁，专注倾听说话人。",
+      "hook_zh": "把手机放到一边，只专心听你说。",
+      "note_zh": "",
+      "approved": false
+    },
+    "sideroad": {
+      "display": "side road",
+      "first_example": {
+        "en": "We turned off the main road onto a quiet side road.",
+        "zh": "我们从大路拐进了一条安静的支路。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "aef78ef8de885a9ee7b76669d4b1fcc8f8edd6eadd49321caebff9c197d1fc15",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "支路",
+      "alt_zh": "跳跳朝前看，岔路和高速公路并排出现。",
+      "hook_zh": "大路旁分出一条小路。",
+      "note_zh": "",
+      "approved": false
+    },
+    "attentively": {
+      "display": "attentively",
+      "first_example": {
+        "en": "The children listened attentively to every word of the story.",
+        "zh": "孩子们专心地听故事，生怕漏掉一个字。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "09845724ec69d3a34c78c1b66686c02db73361db864d439a130ee8a09c190efa",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "专心地",
+      "alt_zh": "跳跳竖起耳朵倾听，耳朵右上方是靶心。",
+      "hook_zh": "注意力都放在听上。",
+      "note_zh": "",
+      "approved": false
+    },
+    "playroom": {
+      "display": "playroom",
+      "first_example": {
+        "en": "We found a teddy bear and a puzzle in the playroom.",
+        "zh": "我们在游戏室里找到了一只泰迪熊和一副拼图。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "32b4b071f4bfd89eafb2bd9a45c079a4cf343d6eaed36e6724cd93d7ac31d3be",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "游戏室",
+      "alt_zh": "跳跳跳了起来，泰迪熊和拼图并排出现。",
+      "hook_zh": "满屋子玩具和拼图。",
+      "note_zh": "",
+      "approved": false
+    },
+    "stopwatch": {
+      "display": "stopwatch",
+      "first_example": {
+        "en": "The coach started the stopwatch as I began to run.",
+        "zh": "我一起跑，教练就按下了秒表。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "bed5517943b20736a09b70aa2e724f9813e69dab52f34537936ef6eb87ffc0f0",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "秒表",
+      "alt_zh": "跳跳用放大镜观察，旁边是秒表。",
+      "hook_zh": "按一下开始计时。",
+      "note_zh": "",
+      "approved": false
+    },
+    "bookmark": {
+      "display": "bookmark",
+      "first_example": {
+        "en": "I slipped a bookmark between the pages before closing the book.",
+        "zh": "合上书之前，我在书页间夹了一张书签。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "bb94ba47f4068ad0cb222433466c531b6061d3c75b019acea39e2e4ede3ff13e",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "书签",
+      "alt_zh": "跳跳捧着书，书签和打开的书本并排出现。",
+      "hook_zh": "夹在书里标记读到的页。",
+      "note_zh": "",
+      "approved": false
+    },
+    "ottawa": {
+      "display": "Ottawa",
+      "first_example": {
+        "en": "We visited Ottawa, the capital of Canada.",
+        "zh": "我们游览了加拿大的首都渥太华。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "ce37b5bf9466fd0d79cd15e028e66ab370f9167d9890e8bd2723ec883946d69d",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "渥太华",
+      "alt_zh": "跳跳朝前看，枫叶和古典建筑并排出现。",
+      "hook_zh": "枫叶之国的首都。",
+      "note_zh": "",
+      "approved": false
+    },
+    "sideway": {
+      "display": "side path",
+      "first_example": {
+        "en": "A narrow side path led through the tall grass.",
+        "zh": "一条从旁边分出的小径穿过了高高的草丛。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "a773051e34b2f3bc4ed19bdfcfd2b33a0ccbae30c500001ba85fdebc74280631",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "旁边的小路",
+      "alt_zh": "跳跳朝前看，脚印和药草并排出现。",
+      "hook_zh": "草丛间踩出一条小路。",
+      "note_zh": "",
+      "approved": false
+    },
+    "bookshop": {
+      "display": "bookshop",
+      "first_example": {
+        "en": "I picked out a new comic at the bookshop.",
+        "zh": "我在书店挑了一本新漫画书。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "b27de8a6f1f7c29471efe171115a3d2ae67e8240c8a68ac98be1dc2c7ebce128",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "书店",
+      "alt_zh": "跳跳捧着书，书和便利店并排出现。",
+      "hook_zh": "走进店里挑本书。",
+      "note_zh": "",
+      "approved": false
+    },
+    "motorbike": {
+      "display": "motorbike",
+      "first_example": {
+        "en": "My uncle rides his motorbike to work.",
+        "zh": "我叔叔骑摩托车上班。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "e8f3dae63d9e264d959c997b40e33c252e19831c1c92d60923afe00cea87418a",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "摩托车",
+      "alt_zh": "跳跳伸爪指向一旁，旁边是摩托车。",
+      "hook_zh": "跨上两轮的机车。",
+      "note_zh": "",
+      "approved": false
+    },
+    "omelette": {
+      "display": "omelette",
+      "first_example": {
+        "en": "She folded the omelette in half and slid it onto a plate.",
+        "zh": "她把煎蛋卷对折，轻轻滑到盘子里。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "fdf42806f347fe23f42853f3cbe1bfe879001b1cb8229313850f9e3536c50dec",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "煎蛋卷",
+      "alt_zh": "跳跳伸爪指向一旁，煎蛋右上方是台风。",
+      "hook_zh": "把煎好的蛋皮卷起来。",
+      "note_zh": "",
+      "approved": false
+    },
+    "postcode": {
+      "display": "postcode",
+      "first_example": {
+        "en": "Remember to write the postcode on the envelope.",
+        "zh": "记得在信封上写上邮政编码。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "122379298c0e3975a3b6873ff70461f1720d5cc974166fcebd61aa7f384d2912",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "邮政编码",
+      "alt_zh": "跳跳伸爪指向一旁，信封右上方是输入数字。",
+      "hook_zh": "信封上写的一串地区号码。",
+      "note_zh": "",
+      "approved": false
+    },
+    "socks": {
+      "display": "socks",
+      "first_example": {
+        "en": "I found a pair of blue socks under the bed.",
+        "zh": "我在床底下找到了一双蓝色短袜。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "aa8b9535f7539980da3bcb6ed85fd514e9e68208516dc17c67d4cae6dcc5dfe2",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "短袜",
+      "alt_zh": "跳跳朝前看，旁边是袜子。",
+      "hook_zh": "成双穿在脚上。",
+      "note_zh": "",
+      "approved": false
+    },
+    "drier": {
+      "display": "drier",
+      "first_example": {
+        "en": "We put the wet towels in the tumble drier.",
+        "zh": "我们把湿毛巾放进了滚筒烘干机。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "2708c63a62213411f3fc3951ac120b0e4f53815131d0101947dd28c3478cae70",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "烘干机",
+      "alt_zh": "跳跳伸爪指向一旁，旁边是烘干机。",
+      "hook_zh": "让湿衣服变干的机器。",
+      "note_zh": "",
+      "approved": false
+    },
+    "motherland": {
+      "display": "motherland",
+      "first_example": {
+        "en": "After years abroad, she returned to her motherland.",
+        "zh": "在国外生活多年后，她回到了祖国。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "2b2da1ead167ef4b66bb1c966aebd555d08410d3cdc1d95f2586ad4da241f3be",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "祖国",
+      "alt_zh": "跳跳露出喜爱的神情，房子和地球并排出现。",
+      "hook_zh": "世界地图上自己的家国。",
+      "note_zh": "",
+      "approved": false
+    },
+    "addicted": {
+      "display": "addicted",
+      "first_example": {
+        "en": "He got so addicted to the game that he played all night.",
+        "zh": "他玩这个游戏上了瘾，玩了整整一夜。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "534cdf31b412c18eede170728c5a0c261906eb166492cd434b248fcd65353f34",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "上瘾的",
+      "alt_zh": "跳跳担心地看着前方，游戏手柄和重复按钮并排出现。",
+      "hook_zh": "一局接一局停不下来。",
+      "note_zh": "",
+      "approved": false
+    },
+    "ballpoint": {
+      "display": "ballpoint",
+      "first_example": {
+        "en": "I signed my name with a blue ballpoint.",
+        "zh": "我用一支蓝色圆珠笔签了名。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "8b787b8827cd816857a61e98e6c46f7f87c72c5b4ce3946df20048537d6ccb78",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "圆珠笔",
+      "alt_zh": "跳跳伸爪指向一旁，旁边是笔。",
+      "hook_zh": "笔尖滚珠转动出墨。",
+      "note_zh": "",
+      "approved": false
+    },
+    "souvenirs": {
+      "display": "souvenirs",
+      "first_example": {
+        "en": "We brought back little shells as souvenirs of our trip.",
+        "zh": "我们带回了一些小贝壳作为旅行纪念品。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "2e6e0e22455dbba82a9aedc276ff6cf96d62436f742b730413282e74cb655027",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "纪念品",
+      "alt_zh": "跳跳露出喜爱的神情，行李箱和礼物并排出现。",
+      "hook_zh": "旅行带回的小礼物。",
+      "note_zh": "",
+      "approved": false
+    },
+    "gruel": {
+      "display": "gruel",
+      "first_example": {
+        "en": "Grandma cooked the rice in plenty of water to make gruel.",
+        "zh": "奶奶往米里加了很多水，熬成了稀粥。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "0e6818f68b2cdfa2022c739b98225f6ce846a385d5a5ead5a1d20b9c2064fa82",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "稀粥",
+      "alt_zh": "跳跳伸爪指向一旁，米饭和水滴并排出现。",
+      "hook_zh": "米加很多水慢慢熬。",
+      "note_zh": "",
+      "approved": false
+    },
+    "oilfield": {
+      "display": "oilfield",
+      "first_example": {
+        "en": "The workers drilled a new well in the oilfield.",
+        "zh": "工人们在油田里钻了一口新井。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "202f87e4a2777e062847ff335100acfd74b9e61efb223022658a21d636454e7b",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "油田",
+      "alt_zh": "跳跳朝前看，三个石油桶排成一组。",
+      "hook_zh": "出产大量石油的地方。",
+      "note_zh": "",
+      "approved": false
+    },
+    "videophone": {
+      "display": "videophone",
+      "first_example": {
+        "en": "I could see Grandpa smiling on the videophone.",
+        "zh": "我在可视电话里看到了爷爷的笑脸。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "bce215c673a3a653d05a1b8666c8c6f3b6530022719ab29503c355abcc26672a",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "可视电话",
+      "alt_zh": "跳跳朝前看，电话听筒和摄像机并排出现。",
+      "hook_zh": "通话时能看见对方。",
+      "note_zh": "",
+      "approved": false
+    },
+    "dustbin": {
+      "display": "dustbin",
+      "first_example": {
+        "en": "Please put the empty packet in the dustbin.",
+        "zh": "请把空包装袋扔进垃圾桶。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "fadcc591b4227dfd2b7b05c6930346f14182e07fd051f314ea35c2ec4d805e84",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "垃圾桶",
+      "alt_zh": "跳跳伸爪指向一旁，旁边是垃圾桶。",
+      "hook_zh": "把废物扔到这里。",
+      "note_zh": "",
+      "approved": false
+    },
+    "stateswoman": {
+      "display": "stateswoman",
+      "first_example": {
+        "en": "The two countries asked a respected stateswoman to lead the peace talks.",
+        "zh": "两国请一位德高望重的女政治家主持和谈。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "4dbe87b9b9659e97e5bc9c595a6f8e7e4ee4eaa678fce896b5657f9ba74dce86",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "女政治家",
+      "alt_zh": "跳跳挥手，女人和古典建筑并排出现。",
+      "hook_zh": "参与治理国家的女性。",
+      "note_zh": "",
+      "approved": false
+    },
+    "sharpener": {
+      "display": "sharpener",
+      "first_example": {
+        "en": "My pencil tip broke, so I borrowed a sharpener.",
+        "zh": "我的铅笔尖断了，所以我借了一个卷笔刀。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "25edafa7c7f98a3289ed965b3d5f996b029f6abe419834c4dddd1cae6597a4a7",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "卷笔刀",
+      "alt_zh": "跳跳伸爪指向一旁，铅笔和带有圆形插孔和金属片的卷笔刀并排出现。",
+      "hook_zh": "把铅笔头削尖。",
+      "note_zh": "",
+      "approved": false
+    },
+    "backache": {
+      "display": "backache",
+      "first_example": {
+        "en": "I had a backache after sitting at my desk all day.",
+        "zh": "在书桌前坐了一整天后，我觉得背疼。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "eeca6077e62ac975732ac73c8bb086605debc1b42180cd4c82cdf0232dce980a",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "背痛",
+      "alt_zh": "跳跳担心地看着前方，站立者右上方是爆炸。",
+      "hook_zh": "站直时背后疼。",
+      "note_zh": "",
+      "approved": false
+    },
+    "salesgirl": {
+      "display": "salesgirl",
+      "first_example": {
+        "en": "The salesgirl helped me choose a bag.",
+        "zh": "女店员帮我挑了一个包。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "c34d6c12bd100402618ac071536b54785f7945ff8f41ddb45467f406c621242f",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "女店员",
+      "alt_zh": "跳跳挥手，女人和购物袋并排出现。",
+      "hook_zh": "店里帮顾客选商品的女士。",
+      "note_zh": "",
+      "approved": false
+    },
+    "hooray": {
+      "display": "hooray",
+      "first_example": {
+        "en": "Hooray, our team won!",
+        "zh": "太棒了，我们队赢了！"
+      },
+      "expected_old_sha256": null,
+      "sha256": "125444df57c3136d2c7fb70596e0ad2cd4788fae9ac740b69a892145445489b0",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "万岁",
+      "alt_zh": "跳跳举起双爪欢呼，拉炮彩带和举双手并排出现。",
+      "hook_zh": "高举双手欢呼。",
+      "note_zh": "",
+      "approved": false
+    },
+    "greengrocer": {
+      "display": "greengrocer",
+      "first_example": {
+        "en": "The greengrocer weighed the apples and carrots for me.",
+        "zh": "果蔬店老板帮我称了苹果和胡萝卜。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "6ee58d934a2e5691b4daa48a2814b2025bef49d9e19553bf1f00b86833287e6b",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "果蔬商",
+      "alt_zh": "跳跳挥手，胡萝卜和红苹果和绿叶蔬菜并排出现。",
+      "hook_zh": "卖胡萝卜苹果和青菜的人。",
+      "note_zh": "",
+      "approved": false
+    },
+    "trolleybus": {
+      "display": "trolleybus",
+      "first_example": {
+        "en": "The trolleybus draws power from wires above the street.",
+        "zh": "无轨电车从街道上方的电线取电。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "9f6e52af304dded6865297d17ffe8e1f7fdde233cf47043ee5299f9a8bf32a53",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "无轨电车",
+      "alt_zh": "跳跳朝前看，公交车右上方是高压。",
+      "hook_zh": "头顶取电，路上无轨。",
+      "note_zh": "",
+      "approved": false
+    },
+    "airmail": {
+      "display": "airmail",
+      "first_example": {
+        "en": "I sent my pen pal a letter by airmail.",
+        "zh": "我用航空邮件给笔友寄了一封信。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "dbba5574a66b0b2ea69b4defeba8476faaa5660f56f77bd936db1bea880a396b",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "航空邮件",
+      "alt_zh": "跳跳伸爪指向一旁，信封和飞机并排出现。",
+      "hook_zh": "搭飞机寄出的信。",
+      "note_zh": "",
+      "approved": false
+    },
+    "sunburnt": {
+      "display": "sunburnt",
+      "first_example": {
+        "en": "My shoulders got sunburnt at the beach.",
+        "zh": "我在海边晒伤了肩膀。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "555141f0b9754de4113eb5b503eb0f5879bcb6e543f2ee644e57329b9506a21a",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "晒伤的",
+      "alt_zh": "跳跳担心地看着前方，太阳和脸发烧并排出现。",
+      "hook_zh": "太阳太烈，皮肤晒红发烫。",
+      "note_zh": "",
+      "approved": false
+    },
+    "so-so": {
+      "display": "so-so",
+      "first_example": {
+        "en": "The view was lovely, but the food was just so-so.",
+        "zh": "景色很美，但饭菜只能算一般。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "e98ac041395d63b00f6633a8d58bd235358531b3db1cbd0cb18eb0a1bb62d958",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "一般般",
+      "alt_zh": "跳跳朝前看，旁边是冷漠。",
+      "hook_zh": "说不上好，也不算坏。",
+      "note_zh": "",
+      "approved": false
+    },
+    "cd": {
+      "display": "CD",
+      "first_example": {
+        "en": "We listened to a CD on the way home.",
+        "zh": "回家路上，我们听了一张唱片。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "3406d096a702d5de32e3e057a03a27da246b0465bf8e0e4c55e69a7025b36d6c",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "激光唱片",
+      "alt_zh": "跳跳竖起耳朵倾听，光盘和音符并排出现。",
+      "hook_zh": "圆圆的光盘能放音乐。",
+      "note_zh": "",
+      "approved": false
+    },
+    "birdcage": {
+      "display": "birdcage",
+      "first_example": {
+        "en": "The bird hopped onto the perch in its birdcage.",
+        "zh": "小鸟跳到了鸟笼里的横杆上。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "0ebcc309f2dc74f861f690c753a84b162f71c42941aa7bde5251f0d492d49cdc",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "鸟笼",
+      "alt_zh": "跳跳朝前看，旁边是带栖木和小鸟的笼子。",
+      "hook_zh": "小鸟站在笼中的横杆上。",
+      "note_zh": "",
+      "approved": false
+    },
+    "u.n.": {
+      "display": "U.N.",
+      "first_example": {
+        "en": "Representatives from many countries met at the U.N.",
+        "zh": "许多国家的代表在联合国会面。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "8a33b9ac767f884218369969e580b2f1e4b8dc68f66f513d0daa749c35eb76ae",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "联合国",
+      "alt_zh": "跳跳朝前看，带经纬线的地球和握手并排出现。",
+      "hook_zh": "各国携手处理世界事务。",
+      "note_zh": "",
+      "approved": false
+    },
+    "labourer": {
+      "display": "labourer",
+      "first_example": {
+        "en": "A labourer carried bricks across the building site.",
+        "zh": "一名工人搬着砖穿过建筑工地。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "eca7ab70b9e488fa38f9cd9ce874ceea039f771b5c2e19285ad6ddd36ad5e1c2",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "劳工",
+      "alt_zh": "跳跳戴着安全帽拿扳手，建筑工人和肌肉并排出现。",
+      "hook_zh": "靠体力干活的工人。",
+      "note_zh": "",
+      "approved": false
+    },
+    "sneaker": {
+      "display": "sneaker",
+      "first_example": {
+        "en": "I stopped running to tie the lace on my left sneaker.",
+        "zh": "我停下脚步，系好左脚运动鞋的鞋带。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "431ec3352c248895607086c0bcc6ad7396c29d487ec40ef2b77a96c576053f0b",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "运动鞋",
+      "alt_zh": "跳跳迈步奔跑，旁边是跑鞋。",
+      "hook_zh": "穿着它去跑步。",
+      "note_zh": "",
+      "approved": false
+    },
+    "farthest": {
+      "display": "farthest",
+      "first_example": {
+        "en": "The farthest peak was still covered in snow.",
+        "zh": "最远的那座山峰依然白雪皑皑。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "51ac21529b3d1d58bbf4c08c045af971d26058771684460a7e75a40285963e9a",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "最远的",
+      "alt_zh": "跳跳朝前看，脚印和山并排出现。",
+      "hook_zh": "走到天边最远的山。",
+      "note_zh": "",
+      "approved": false
+    },
+    "skipping": {
+      "display": "skipping",
+      "first_example": {
+        "en": "The little girl went skipping down the path.",
+        "zh": "小女孩沿着小路蹦蹦跳跳地走去。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "42c80d253881e3bf15913525cdae3331226f158d7ca1d9d1a50c104b2d5808c6",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "跳跃",
+      "alt_zh": "跳跳跳了起来，旁边是袋鼠。",
+      "hook_zh": "像袋鼠一样蹦起来。",
+      "note_zh": "",
+      "approved": false
+    },
+    "u.s.a.": {
+      "display": "U.S.A.",
+      "first_example": {
+        "en": "We saw the Statue of Liberty on our trip to the U.S.A.",
+        "zh": "我们去美国旅行时看到了自由女神像。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "5df01cff05d6e545b73981850ed61b60888c5e90152663514c4dfa10208c3758",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "美国",
+      "alt_zh": "跳跳挥手，旁边是自由女神像。",
+      "hook_zh": "想到纽约的自由女神像。",
+      "note_zh": "",
+      "approved": false
+    },
+    "glasshouse": {
+      "display": "glasshouse",
+      "first_example": {
+        "en": "We grow tomato seedlings in a glasshouse.",
+        "zh": "我们在玻璃温室里培育番茄苗。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "779d8f180f87560169f71643940334cfa34a2d10f252a6d0b13d35b5c1f1e105",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "温室",
+      "alt_zh": "跳跳朝前看，旁边是温室。",
+      "hook_zh": "玻璃房里育新苗。",
+      "note_zh": "",
+      "approved": false
+    },
+    "postbox": {
+      "display": "postbox",
+      "first_example": {
+        "en": "She dropped the letter into a red postbox.",
+        "zh": "她把信投进了一个红色邮筒。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "d8f23abda30a94ddc4f534381b0f139e015ee0dac6e6185578d31afcd030ba83",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "邮筒",
+      "alt_zh": "跳跳伸爪指向一旁，旁边是邮筒。",
+      "hook_zh": "信封投进红色大箱子。",
+      "note_zh": "",
+      "approved": false
+    },
+    "shanghai": {
+      "display": "Shanghai",
+      "first_example": {
+        "en": "We saw the Oriental Pearl Tower in Shanghai.",
+        "zh": "我们在上海看到了东方明珠塔。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "c223c47d2a22cc649172221265d1e38ecd8c38c982c6578217961d8070086ab6",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "上海",
+      "alt_zh": "跳跳朝前看，旁边是东方明珠塔。",
+      "hook_zh": "黄浦江边的东方明珠塔。",
+      "note_zh": "",
+      "approved": false
+    },
+    "workmate": {
+      "display": "workmate",
+      "first_example": {
+        "en": "A workmate showed me around the office on my first day.",
+        "zh": "上班第一天，一位同事带我参观了办公室。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "2711a6c196750d4e2d12477ae1ab453d39b0a49f6543f436c046e8002f4a03cf",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "同事",
+      "alt_zh": "跳跳挥手，双人像和公文包并排出现。",
+      "hook_zh": "在一起工作的伙伴。",
+      "note_zh": "",
+      "approved": false
+    },
+    "vcd": {
+      "display": "VCD",
+      "first_example": {
+        "en": "We watched an old film on VCD.",
+        "zh": "我们用视频光盘看了一部老电影。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "3e862600088ba131809d22ecf3998ebc18c7674ca374e57757310c424e03150f",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "视频光盘",
+      "alt_zh": "跳跳朝前看，光盘和电视机并排出现。",
+      "hook_zh": "用这种光盘看影片，通常写作 VCD。",
+      "note_zh": "",
+      "approved": false
+    },
+    "organiser": {
+      "display": "organiser",
+      "first_example": {
+        "en": "The organiser gave each volunteer a copy of the schedule.",
+        "zh": "组织者给每位志愿者发了一份日程表。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "f59110185e41ff1445b7850a852d7cfdb7635a538a30466539ab11b9b006127e",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "组织者",
+      "alt_zh": "跳跳挥手，剪贴板和双人像并排出现。",
+      "hook_zh": "拿着安排表召集大家的人。",
+      "note_zh": "",
+      "approved": false
+    },
+    "regards": {
+      "display": "regards",
+      "first_example": {
+        "en": "Please give my regards to your parents.",
+        "zh": "请代我向你的父母问好。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "35f4b3558ef6e608bfe28bc8d7e501dc94c162bece256da3d6336bce38948308",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "问候",
+      "alt_zh": "跳跳挥手，情书和挥手并排出现。",
+      "hook_zh": "书信结尾捎上问候。",
+      "note_zh": "",
+      "approved": false
+    }
+  }
+}

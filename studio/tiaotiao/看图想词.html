@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>看图想词 · Word Dance</title>
+<link rel="stylesheet" href="assets/cards.css">
+<script defer src="assets/words.js"></script>
+<script defer src="assets/cards.js"></script>
+</head>
+<body class="practice">
+<header><a href="图卡总览.html">‹ 图卡总览</a><strong>Word <span>Dance</span></strong></header>
+<main>
+  <div class="top"><h1>看图想词</h1><select aria-label="选择练习组" id="group"></select></div>
+  <section class="quiz">
+    <div class="top"><span id="score" role="status"></span><button id="restart">重来</button></div>
+    <progress id="progress" aria-label="本组进度" max="1" value="0"></progress>
+    <div id="question">
+      <img id="picture" alt="无字图卡" width="800" height="500">
+      <div id="prompt">
+        <h2>图里藏着哪个英文单词？</h2>
+        <p>先想一想，大声说出来。</p>
+        <button class="primary" id="reveal">揭晓答案</button>
+      </div>
+      <div id="solution" hidden>
+        <div id="answer" aria-live="polite"></div>
+        <div class="actions"><button id="again">再练一次</button><button class="primary" id="known">记住了 ✓</button></div>
+      </div>
+    </div>
+    <div id="finish" hidden>
+      <img width="140" height="152" src="assets/cheer.svg" alt="跳跳举爪欢呼">
+      <h2 id="result"></h2><p id="review"></p>
+      <div class="actions"><button id="retry">复习错词</button><button class="primary" id="nextGroup">下一组 →</button></div>
+    </div>
+  </section>
+  <p class="tip">只做自测，成绩保留到本轮结束。切换组别或刷新会重新开始。</p>
+</main>
+</body>
+</html>

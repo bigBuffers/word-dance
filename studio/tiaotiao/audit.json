@@ -1,0 +1,396 @@
+{
+  "accountability": {
+    "category": "规则与价值",
+    "first": "团队开会或做任务",
+    "why": "分配任务不够明确，改用每人一项任务并分别确认结果。",
+    "before": "po 👥+📋",
+    "old_sha256": "e2f1f2b903d79856edce98ef26834f485be27cb9e2b9995ad17325a8dd6ac850"
+  },
+  "amplification": {
+    "category": "变化与因果",
+    "first": "乐器扩音",
+    "why": "夜景和吉他容易让人想到扰民。加入音箱前后大小不同的声波。",
+    "before": "ln 🎸>🔊",
+    "old_sha256": "119af9ea2a1e8b959511e5ca061c9a8a5b48691779c4343713a1a6297d8a9e70"
+  },
+  "delighted": {
+    "category": "情绪和态度",
+    "first": "欢欣",
+    "why": "跳跳欢呼和笑脸都直指欣喜。",
+    "old_sha256": "a7bfd2a522ccfebf303771052179f194768da42bb66b3b53266750bd74de86bb"
+  },
+  "reduction": {
+    "category": "变化与因果",
+    "first": "降价",
+    "why": "价格标签配下降曲线，能从商店场景想到降价。",
+    "old_sha256": "1d867363266295bdce565d51b9176a953535df6634588d39cec49f43aabf060e"
+  },
+  "separation": {
+    "category": "抽象关系",
+    "first": "垃圾回收",
+    "why": "只看出回收，缺少分开的动作。改成两类垃圾各进一只桶。",
+    "before": "pd 🗑️+♻️",
+    "old_sha256": "a15ec533d61e637199fe2b9bf855c3f9e1acf8cc98831e6164626a22aef27bad"
+  },
+  "determination": {
+    "category": "意图与行动",
+    "first": "冒雨坚持到终点",
+    "why": "雨中奔向终点的动作与马拉松例句吻合。",
+    "old_sha256": "254e39c75305640f3745701fd79b3999200e9cfedd0ecbacc35844b6fa428221"
+  },
+  "loyalty": {
+    "category": "规则与价值",
+    "first": "喜爱小狗",
+    "why": "爱心像在表达喜欢宠物。改成晴雨两幅，强调始终相随。",
+    "before": "hg 🐶+❤️",
+    "old_sha256": "9b75001ea6a6d910181d4e7b4c38bd4c4ae18eafa6f7a3e3273f12aa18b6500b"
+  },
+  "efficiency": {
+    "category": "意图与行动",
+    "first": "电脑充电或提速",
+    "why": "闪电容易看成充电。比较完成相同任务所需的时间。",
+    "before": "yo 💻~⚡",
+    "old_sha256": "267f7cbccef15033c924ed4a1d99ca70dde6a52d1c2355c903270757f539d462"
+  },
+  "compatibility": {
+    "category": "抽象关系",
+    "first": "手机拼图",
+    "why": "拼图放在手机旁像游戏图标，补上匹配位置和结果。",
+    "before": "io 📱~🧩",
+    "old_sha256": "d34fdaa865f3d9abb2c2697bb2222ee0d5ef3280f01f8c4e65f634b7b1c3d0da"
+  },
+  "accomplishment": {
+    "category": "意图与行动",
+    "first": "跑步获奖",
+    "why": "终点奖牌是完成目标后的具象成果。",
+    "old_sha256": "8fa4c36b1eaf351184390aa3655370ee5109e8005d7c5a4ec6451158f57a1625"
+  },
+  "accumulation": {
+    "category": "变化与因果",
+    "first": "大雪封路",
+    "why": "原图只看出封路。增加从薄到厚的积雪。",
+    "before": "qx ❄️!🛣️",
+    "old_sha256": "c3d1f49ae278c6bcbc84e5ff688b80f1e79ba2beaa02834b1c632fad00939c6c"
+  },
+  "distinction": {
+    "category": "抽象关系",
+    "first": "天气与地球",
+    "why": "地球看不出长期变化。用单日天气与跨年记录对照。",
+    "before": "ts 🌦️/🌍",
+    "old_sha256": "b6f10fedd2e59bcd4e6d43244b193314cc3ceb963ec59c7b850e7612e375418a"
+  },
+  "attachment": {
+    "category": "抽象关系",
+    "first": "邮件附件",
+    "why": "信封的回形针是常见邮件附件图标。",
+    "old_sha256": "62ba97ae04ea1355ee05fa536b20e0492832b69df32a3049de76c2d84cf0395f"
+  },
+  "democracy": {
+    "category": "规则与价值",
+    "first": "集体投票",
+    "why": "投票箱与人群能引出集体投票的含义。",
+    "old_sha256": "401926af9ca5aa9c4494bf3a27374a46bfcd4c28f38307dded1723bc1196decc"
+  },
+  "uncertainty": {
+    "category": "推理与判断",
+    "first": "工作前景不明",
+    "why": "工作包上出现问号，能看出工作前景未定。",
+    "old_sha256": "95b59fc70bcedcdbeac5c81b17516260a2a07f6754e35489561f6ffd6ef17814"
+  },
+  "productivity": {
+    "category": "意图与行动",
+    "first": "电脑业绩上涨",
+    "why": "原来只有增长曲线。用相同时间内做完的任务数显示产出。",
+    "before": "yh 💻+📈",
+    "old_sha256": "701500c25afeca444c03c2821da5d0d95984ba6056755aeed00bb7367048e610"
+  },
+  "connection": {
+    "category": "抽象关系",
+    "first": "电脑卡顿",
+    "why": "电脑加蜗牛可能是电脑慢。把蜗牛放在网络连线上。",
+    "before": "qo 💻+🐌",
+    "old_sha256": "2d4dbfc4872a07e31d2e51e6ef0be650ab013e014dcee04fef23ba72f8aaaae0"
+  },
+  "unconditional": {
+    "category": "情绪和态度",
+    "first": "永恒的爱",
+    "why": "无限符号暗示永恒。改成做对和做错都得到爱心。",
+    "before": "hh ❤️~♾️",
+    "old_sha256": "bdc27995817dd0bd8179182114c64e4031dda7cb867aa626f4e904a6715a5d88"
+  },
+  "understanding": {
+    "category": "推理与判断",
+    "first": "看懂图表",
+    "why": "图表与灯泡可以联想到读懂数据。",
+    "old_sha256": "ceb04ab28b2968235b6f04fd36867e214a49f1b98e748486fbc1c1f574019300"
+  },
+  "collaboration": {
+    "category": "抽象关系",
+    "first": "校际合作",
+    "why": "两所学校握手体现共同完成项目。",
+    "old_sha256": "98af908592462770f6a4befef4ad843a128a602cfa1abb98dab2fdb9f6216693"
+  },
+  "awareness": {
+    "category": "推理与判断",
+    "first": "全球变暖",
+    "why": "原图只表现气候变暖。加上眼睛来表现注意到变化。",
+    "before": "tg 🌍~🌡️",
+    "old_sha256": "11bdb0d5caaf194ab09acbf625e13d61703cb6d3abcd5ccbbd415b192a553113"
+  },
+  "attentively": {
+    "category": "情绪和态度",
+    "first": "专心听",
+    "why": "耳朵和靶心把注意力集中在听这件事上。",
+    "old_sha256": "09845724ec69d3a34c78c1b66686c02db73361db864d439a130ee8a09c190efa"
+  },
+  "perseverance": {
+    "category": "意图与行动",
+    "first": "学习获奖",
+    "why": "书本到奖章跳过了坚持的过程。加入日历上连续的勾。",
+    "before": "rs 📚>🏅",
+    "old_sha256": "95180cbc282cb9ace64335e8d9923473e967c2edac30dda0931ed8883d95c915"
+  },
+  "morality": {
+    "category": "规则与价值",
+    "first": "众人得到公平待遇",
+    "why": "家庭和天平容易被理解成公平。用捡到钱包后的两种选择展示对错。",
+    "before": "th 👪+⚖️",
+    "old_sha256": "6c72cc4d12bbfa5a583478b090582db27bc2015f02e3a52a93fe248ae4b2e6d9"
+  },
+  "equity": {
+    "category": "规则与价值",
+    "first": "书包称重",
+    "why": "空天平和书包像在称重。改成按需要垫高，让两人都能看到球。",
+    "before": "ps ⚖️+🎒",
+    "old_sha256": "3de0d9358d25f8b6dbe38b653380639041ac5dfec2a056e32bd4796537ae86d2"
+  },
+  "permission": {
+    "category": "意图与行动",
+    "first": "公交车可以乘坐",
+    "why": "绿勾只说明能坐车。补出家长签字的步骤。",
+    "before": "ys 🚌~✅",
+    "old_sha256": "712b9d2b0a052f94842084ca4867b2da54162e09d0d16a5885c2bb117e55fdb1"
+  },
+  "alteration": {
+    "category": "变化与因果",
+    "first": "缝改衣服",
+    "why": "针线配衣物，能看出裁缝修改衣服。",
+    "old_sha256": "edfef653ada95b5bdb384003728e8a5e44a8c818ce52a0e6b101a5831910d419"
+  },
+  "cooperation": {
+    "category": "抽象关系",
+    "first": "检查协议",
+    "why": "握手与放大镜像在审核协议。改成主动打开箱子配合检查。",
+    "before": "yo 🤝+🔍",
+    "old_sha256": "98d7affa02741587d31dafed6e9751ec4be9f157c3e4bf9e1dc4926ea8b240d8"
+  },
+  "acceleration": {
+    "category": "变化与因果",
+    "first": "普通车变赛车",
+    "why": "两辆不同的车像换车。改成秒表两侧的速度表读数。",
+    "before": "ud 🚘>🏎️",
+    "old_sha256": "6bfc8786862950dad616775f36a23851dac1fc26beeedde17ecf66f3c31988b7"
+  },
+  "hypothesis": {
+    "category": "推理与判断",
+    "first": "实验验证想法",
+    "why": "灯泡指向试管，代表需要验证的设想。",
+    "old_sha256": "f52212407d1bdad322c3c24ec4267cdcb48a943d0ff5049861249a45c2af951b"
+  },
+  "obligation": {
+    "category": "规则与价值",
+    "first": "集体去上学",
+    "why": "补出家长、孩子、学校和带勾的清单，强调该做的事。",
+    "before": "ps 👪>🏫",
+    "old_sha256": "3de97469805591100902a855e06fc08de70c8a30a8185bce131f90deb714152c"
+  },
+  "judgment": {
+    "category": "推理与判断",
+    "first": "权衡思考",
+    "why": "空白气泡容易让人只想到思考。改成权衡之后作出选择。",
+    "before": "to ⚖️+💭",
+    "old_sha256": "041f0514ba97da475a6287017a614f78d796c36d09d4fd791a889ba4b3d795df"
+  },
+  "hostility": {
+    "category": "抽象关系",
+    "first": "人际愤怒或敌意",
+    "why": "人群旁的愤怒表情可以联想到敌意。",
+    "old_sha256": "7bcc256203f519197af4dc8290a02a878d574d67ce8a179b53c2520f0e3b2f02"
+  },
+  "transformation": {
+    "category": "变化与因果",
+    "first": "乡村变城市",
+    "why": "矮屋变为高楼，前后差异明确。",
+    "old_sha256": "6b585410b1db163374200f8c41d918482d28ce3e38888645ce42ceef56038a96"
+  },
+  "independence": {
+    "category": "规则与价值",
+    "first": "准备行李和钥匙",
+    "why": "家庭头像容易被看成全家搬迁。改成独自带着钥匙走向新家。",
+    "before": "wd 🧳+🔑",
+    "old_sha256": "2232e37843225cf3d090fab6bba2112b2bb6e80d5e3a7cc31f161b6b13e8c093"
+  },
+  "advancement": {
+    "category": "变化与因果",
+    "first": "实验与诊疗",
+    "why": "显微镜到听诊器缺少进步方向。增加更先进的检查设备。",
+    "before": "yl 🔬>🩺",
+    "old_sha256": "a50ee3ff5af4209e7a876fe8827b442e0fe19b884c71bb0bfc968bf4435db646"
+  },
+  "disturbing": {
+    "category": "情绪和态度",
+    "first": "令人不安",
+    "why": "警示符号与跳跳担忧的表情指向不安。",
+    "old_sha256": "5fc1c42eb231a62324c2fb60bd0654bda1eb466b6fe61987c4154dcd9ac31fba"
+  },
+  "inference": {
+    "category": "推理与判断",
+    "first": "打哈欠或犯困",
+    "why": "哈欠只能看出困倦，增加猜想昨夜未睡的画面和问号。",
+    "before": "th 🥱>💭",
+    "old_sha256": "6d9a9580d544dc12906a6ee187e68d7f54aae273b4b4d200e989ab313ee7f5a0"
+  },
+  "outspoken": {
+    "category": "情绪和态度",
+    "first": "大声说出",
+    "why": "感叹号像在发警报。用众人沉默、有人表态的对照突出直言。",
+    "before": "wo 🗣️+❗",
+    "old_sha256": "e83d2335129ba4aa14e451080dbf0f600d174f07f8dfc9d9edfc2bdec1984885"
+  },
+  "accelerate": {
+    "category": "变化与因果",
+    "first": "赛车起步",
+    "why": "赛车起步不等于加速。用同一辆车越来越长的速度线表现变化。",
+    "before": "kd 🚦>🏎️",
+    "old_sha256": "953633dbce15bdeb2e6a2d501e1e634e50bca326b2527055da539d08652425e2"
+  },
+  "willingness": {
+    "category": "意图与行动",
+    "first": "举手领书",
+    "why": "举手要书能体现主动学习的意愿。",
+    "old_sha256": "56542d84b6edae02f35450a24a245f68a27ee8ac141150e051ce48fc6b71ee91"
+  },
+  "puzzled": {
+    "category": "情绪和态度",
+    "first": "困惑或难解",
+    "why": "问号和未拼上的拼图显示困惑。",
+    "old_sha256": "d3a4837cbbcfcf92ace4bf0f43110a0f4c69874ddeea68b58014cf39a1f5fce0"
+  },
+  "evaluation": {
+    "category": "推理与判断",
+    "first": "作业评优",
+    "why": "作业评星体现给出书面评价。",
+    "old_sha256": "ffe8daa3041f8fdd15b1c3fa94f9332a975afa792124620df2131a11bea93d84"
+  },
+  "improvement": {
+    "category": "变化与因果",
+    "first": "书写进步",
+    "why": "写作旁边的上升曲线与例句一致。",
+    "old_sha256": "a4faba8ca050e8fa756e740a63766b6f025a4f32413c9d2f5bed3a3174401f3c"
+  },
+  "disagreement": {
+    "category": "抽象关系",
+    "first": "两种食物二选一",
+    "why": "面条和披萨像可选菜单。画出两个人不同的主张。",
+    "before": "th 🍜/🍕",
+    "old_sha256": "ce37d4f66f5fc735108600d76bef2a06d27d1fb2b307df0afbc6911a64afda73"
+  },
+  "fairness": {
+    "category": "规则与价值",
+    "first": "公平公正",
+    "why": "平衡的天平能传达不偏不倚。",
+    "old_sha256": "84ce2f60d99243d64a634ab2cc325272b0e386520cfa64ab9ebf0042b92b286e"
+  },
+  "probability": {
+    "category": "推理与判断",
+    "first": "降雨量",
+    "why": "柱状图容易看成降雨量。改用四个等分的可能结果。",
+    "before": "tg 🌧️+📊",
+    "old_sha256": "a2d5e722b40882a9965d3c1c9d6cba3fc35dcef2d1187e006299771efe5110c0"
+  },
+  "equality": {
+    "category": "规则与价值",
+    "first": "男女平等",
+    "why": "两个孩子中间的等号直接表示地位相同。",
+    "old_sha256": "5b96c56f113beec79041e8213dc06f2df67c098294d608464b5a895d8f15a972"
+  },
+  "feasibility": {
+    "category": "推理与判断",
+    "first": "问卷存疑",
+    "why": "计划单上的问号能提示计划能否实现。",
+    "old_sha256": "84693dd4353f4dc6f1f0d8259b61061da5e149ba342d3ecdbbe1924c31fd9a81"
+  },
+  "motivation": {
+    "category": "意图与行动",
+    "first": "禁止海滩举重",
+    "why": "禁止标志误导成不准健身。改用低电量和恢复行动的对照。",
+    "before": "sh 🏖️!🏋️",
+    "old_sha256": "3be2848cdc573238467bb7cb6827fa87b54369c638cbfed5e9cf6f99d73180c8"
+  },
+  "undivided": {
+    "category": "情绪和态度",
+    "first": "瞄准目标",
+    "why": "靶心容易联想到射击。用收起手机、专心听人说话呼应例句。",
+    "before": "ts 🎯~☝️",
+    "old_sha256": "c2413f30b09dc09bfdf9fc7fb75340b56c43f8790ba9ec3a761f24f0418ebd81"
+  },
+  "compromise": {
+    "category": "抽象关系",
+    "first": "金钱交易",
+    "why": "握手加钱袋容易联想到交易。让高低预算各退一步到中间值。",
+    "before": "to 💰+🤝",
+    "old_sha256": "dddd0c44f85185656d4d666e1bfe10fc8886eb0bda7dd8fdafeea6dbc9ed79fe"
+  },
+  "unbelievable": {
+    "category": "情绪和态度",
+    "first": "猪加一只翅膀",
+    "why": "单独的翅膀像摆在旁边的道具。将翅膀接到小猪两侧。",
+    "before": "up 🐷+🪽",
+    "old_sha256": "66a31d1ce5b1fa3d80dd2e2ade129a609d717df298e43fba9edbd1b0e2614c3d"
+  },
+  "alleviation": {
+    "category": "变化与因果",
+    "first": "药物带来缓解",
+    "why": "从吃药到表情放松可以联想到疼痛缓解。",
+    "old_sha256": "a084c7a6ba58cdeeb5de925e2330294510f65ddc17e8568599ba77666f1b9961"
+  },
+  "originality": {
+    "category": "意图与行动",
+    "first": "创作灵感",
+    "why": "场记板与灵感灯泡贴合短片创意。",
+    "old_sha256": "23217136f45f97ddc4d92e442081c6c3cac93b404f6226f3afedf6f52e530fd8"
+  },
+  "clarity": {
+    "category": "推理与判断",
+    "first": "计划或想法",
+    "why": "灯泡更像有主意。改成从杂乱线条到清楚的步骤。",
+    "before": "lo 📋~💡",
+    "old_sha256": "20e3e5c349c105030af8724972e495aabcf2b08b6cff5fc5816184d53895f6e8"
+  },
+  "willingly": {
+    "category": "情绪和态度",
+    "first": "主动举手",
+    "why": "主动举手和竖拇指可以表示乐意接受。",
+    "old_sha256": "2b28cb981e20c9c84d856c6d3327f6d561a6282f4d7a052f88c68d38a0901a7c"
+  },
+  "preparation": {
+    "category": "意图与行动",
+    "first": "按日读书",
+    "why": "日历和书本能提示按计划备考。",
+    "old_sha256": "52d1914a93d7721d602ea0b3b25e6437a54843753f95c40b913548de3a1c7e9f"
+  },
+  "tolerance": {
+    "category": "规则与价值",
+    "first": "跨国合作",
+    "why": "地球加握手容易被理解成国际合作。用不同偏好仍能相处作对照。",
+    "before": "hs 🌍+🤝",
+    "old_sha256": "67ae64c8c216bc3e4bac283c771cad97be2db857c9349b31acdabb190a34c578"
+  },
+  "unsuccessful": {
+    "category": "情绪和态度",
+    "first": "正中靶心却打叉",
+    "why": "飞镖正中靶心与失败相反。把镖画到靶外，保留空靶心。",
+    "before": "sp 🎯~❌",
+    "old_sha256": "fd651c614d5a7fcda1a3015aefc9a997182c26e72d0cc94b53f5377c35b4be74"
+  }
+}

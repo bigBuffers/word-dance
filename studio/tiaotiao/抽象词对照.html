@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>抽象词对照 · Word Dance</title>
+<link rel="stylesheet" href="assets/cards.css">
+<style>
+header,main{max-width:1000px}
+main{padding-bottom:32px}
+.intro{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.intro h1{font-size:clamp(24px,3vw,30px)}
+.intro p,figcaption,dt{font-size:14px;color:var(--soft)}
+.filters{margin:0}
+.filters select{min-width:0}
+.quiz .top{padding:12px 18px}
+#position{font-variant-numeric:tabular-nums}
+#images{display:grid;gap:1px;background:var(--line)}
+#images.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+figure{margin:0;background:white}
+figure img{display:block;width:100%;height:auto;aspect-ratio:5/2;object-fit:cover;object-position:top;background:#fff4df}
+figcaption{padding:6px;text-align:center;font-weight:600;background:#f4f6f8}
+figure:last-child figcaption{color:var(--teal);background:#e7f5f0}
+.actions{display:grid;grid-template-columns:1fr 1.45fr 1fr;margin:auto;max-width:600px;padding:18px}
+#reveal{margin:0}
+#answer{border-top:1px dashed var(--line)}
+#answer h2{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+#answer h2 span{margin:0}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 16px;margin:16px 0 0;padding:14px 0 0;border-top:1px dashed var(--line)}
+dd{margin:0}
+#empty{text-align:center;padding:28px}
+#empty button{margin-top:16px}
+@media(max-width:720px){
+ .intro{display:block}
+ .filters{display:grid;grid-template-columns:2fr 3fr;gap:8px;margin-top:12px}
+ .filters select{padding:8px;font-size:15px}
+ #images.pair{grid-template-columns:1fr}
+ .quiz{margin-top:12px}
+ .quiz .top{padding:8px 12px}
+ .actions{padding:12px 10px;gap:6px}
+ .actions button{font-size:15px;padding:8px 2px}
+ figcaption{padding:4px}
+ dl{gap:10px}
+}
+</style>
+</head>
+<body>
+<header><a href="图卡总览.html">‹ 图卡总览</a><strong>Word <span>Dance</span></strong></header>
+<main>
+  <div class="intro">
+    <div><h1>抽象词对照</h1><p>先看无字图，想想画面表达了什么。</p></div>
+    <div class="filters">
+      <select aria-label="图片修改状态" id="status">
+        <option value="changed">已改图</option>
+        <option value="kept">保留原图</option>
+        <option value="">全部图片</option>
+      </select>
+      <select aria-label="词义类别" id="category"><option value="">全部类别</option></select>
+    </div>
+  </div>
+  <section class="quiz" id="card">
+    <div class="top" role="status"><span id="type"></span><span id="position"></span></div>
+    <div id="images"></div>
+    <div class="actions">
+      <button id="prev">上一词</button>
+      <button id="reveal" class="primary" aria-expanded="false" aria-controls="answer">揭晓答案</button>
+      <button id="next">下一词</button>
+    </div>
+    <div id="answer" hidden aria-live="polite">
+      <h2><b id="word" lang="en"></b><span id="sense"></span></h2>
+      <p class="hint" id="hint"></p>
+      <p class="example" lang="en" id="en"></p><p id="zh"></p>
+      <dl><dt>原图第一联想</dt><dd id="first"></dd><dt>抽查说明</dt><dd id="why"></dd></dl>
+    </div>
+  </section>
+  <div id="empty" class="quiz" role="status" hidden>
+    <p>当前筛选条件下没有图卡。</p>
+    <button id="reset">查看全部图片</button>
+  </div>
+</main>
+<script src="assets/abstract.js"></script>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+let deck, index;
+function figure(folder, key, label) {
+  const box = document.createElement('figure');
+  const title = document.createElement('figcaption');
+  title.textContent = label;
+  const picture = new Image(800, 320);
+  picture.alt = label + '的无字图卡';
+  picture.src = folder + '/' + encodeURIComponent(key) + '.svg';
+  box.append(title, picture);
+  return box;
+}
+function reveal(open) {
+  get('reveal').textContent = open ? '收起答案' : '揭晓答案';
+  get('reveal').setAttribute('aria-expanded', String(open));
+  get('answer').hidden = !open;
+  for (const key of ['word','sense','hint','en','zh','first','why']) {
+    get(key).textContent = open ? deck[index][key] : '';
+  }
+  if (open) get('answer').scrollIntoView({block: 'nearest'});
+}
+function draw() {
+  reveal(false);
+  get('card').hidden = !deck.length;
+  get('empty').hidden = !!deck.length;
+  get('prev').disabled = index === 0;
+  get('next').disabled = index + 1 >= deck.length;
+  const images = get('images');
+  images.replaceChildren();
+  if (!deck.length) return;
+  const row = deck[index];
+  get('type').textContent = row.category;
+  get('position').textContent = (index + 1) + ' / ' + deck.length;
+  images.classList.toggle('pair', row.changed);
+  if (row.changed) images.append(figure('对照原图', row.key, '原图'));
+  images.append(figure('无字', row.key, row.changed ? '改后' : '保留原图'));
+}
+function filter() {
+  const status = get('status').value, category = get('category').value;
+  deck = audit.filter(row => (!category || row.category === category) &&
+    (!status || (status === 'changed') === row.changed));
+  index = 0;
+  draw();
+}
+function turn(step) {
+  if (!deck[index + step]) return;
+  index += step;
+  draw();
+  if (get('card').getBoundingClientRect().top < 0) get('card').scrollIntoView();
+}
+for (const name of new Set(audit.map(row => row.category))) {
+  get('category').add(new Option(name, name));
+}
+if (!audit.some(row => row.changed)) get('status').value = '';
+get('status').onchange = get('category').onchange = filter;
+get('reset').onclick = () => {
+  get('status').value = get('category').value = '';
+  filter();
+};
+get('prev').onclick = () => turn(-1);
+get('next').onclick = () => turn(1);
+get('reveal').onclick = () => reveal(get('answer').hidden);
+filter();
+</script>
+</body>
+</html>

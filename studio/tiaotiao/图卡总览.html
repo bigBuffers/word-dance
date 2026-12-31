@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>跳跳图卡 · Word Dance</title>
+<link rel="stylesheet" href="assets/cards.css">
+<script defer src="assets/words.js"></script>
+<script defer src="assets/cards.js"></script>
+</head>
+<body>
+<header><strong>Word <span>Dance</span></strong><a class="button" href="看图想词.html">看图想词 ↗</a></header>
+<main>
+  <section class="banner">
+    <div><h1>跳跳图卡</h1><p id="intro"></p></div>
+    <img src="assets/inspect.svg" alt="" width="128" height="138">
+  </section>
+  <div class="edition">
+    <a href="?show=added" id="added">本次补例句</a>
+    <a href="抽象词对照.html">抽象词对照</a>
+    <a href="新增例句.csv" download>下载新例句</a>
+  </div>
+  <div class="filters">
+    <input type="search" placeholder="搜索单词或中文意思" aria-label="搜索单词或中文意思" id="query" autocomplete="off">
+    <select aria-label="选择学段" id="stage"><option value="">全部学段</option></select>
+    <select aria-label="选择例句状态" id="status">
+      <option value="">全部图卡</option><option value="added">本次补例句</option>
+      <option value="new">原词形新增</option><option value="edit">规范写法</option>
+      <option value="skipped">仅供核对</option><option value="original">原词库例句</option>
+    </select>
+  </div>
+  <nav aria-label="翻页">
+    <span id="count" role="status"></span>
+    <button id="prev" aria-label="上一页">‹</button>
+    <span id="page"></span>
+    <button id="next" aria-label="下一页">›</button>
+  </nav>
+  <div id="grid"></div>
+  <button id="more">下一页 →</button>
+  <p id="empty" hidden>没找到匹配的图卡，换个关键词或试试其他学段。</p>
+</main>
+<footer>离线图卡 · <a href="单词清单.csv" download>下载词表</a> · 图形来自 <a href="Fluent-MIT.txt">Microsoft Fluent Emoji</a> · <a href="Unicode-LICENSE.txt">Unicode</a></footer>
+<dialog aria-label="图卡详情" id="detail">
+  <div class="top"><span id="tag"></span><button aria-label="关闭" id="close">×</button></div>
+  <img id="full" alt="">
+  <div id="answer"></div>
+  <div class="actions"><button id="back">上一张</button><a class="button" id="quiz">练这组</a><button id="forward">下一张</button></div>
+</dialog>
+</body>
+</html>

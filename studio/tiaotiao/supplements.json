@@ -1,0 +1,6069 @@
+{
+  "reservior": {
+    "word": "reservoir",
+    "route": "redirect",
+    "note": "原词拼写颠倒。学习 reservoir，已有同名词条。",
+    "meaning_en": "a large store of water, often an artificial lake behind a dam",
+    "collocations": [
+      "a water reservoir",
+      "a nearby reservoir"
+    ],
+    "examples": [
+      {
+        "en": "The dam holds back water to form a reservoir.",
+        "zh": "大坝拦住水，形成了一座水库。"
+      },
+      {
+        "en": "We walked along the edge of the reservoir.",
+        "zh": "我们沿着水库边散步。"
+      },
+      {
+        "en": "The town gets its water from a nearby reservoir.",
+        "zh": "镇上的水来自附近的一座水库。"
+      }
+    ]
+  },
+  "uptodate": {
+    "word": "up-to-date",
+    "route": "redirect",
+    "note": "形容词使用带连字符的 up-to-date，已有对应词条。",
+    "meaning_en": "containing the latest information or using the latest methods",
+    "collocations": [
+      "up-to-date information",
+      "an up-to-date map"
+    ],
+    "examples": [
+      {
+        "en": "My phone shows up-to-date train times.",
+        "zh": "我的手机上显示着最新的列车时刻。"
+      },
+      {
+        "en": "Do you have an up-to-date map of the city?",
+        "zh": "你有这座城市的最新版地图吗？"
+      },
+      {
+        "en": "The library has an up-to-date collection of science books.",
+        "zh": "图书馆收藏了一批内容最新的科学书籍。"
+      }
+    ]
+  },
+  "celcius": {
+    "word": "Celsius",
+    "route": "redirect",
+    "note": "摄氏度写作 Celsius，原词拼写有误，已有对应词条。",
+    "meaning_en": "a scale for measuring temperature in degrees",
+    "collocations": [
+      "degrees Celsius",
+      "the Celsius scale"
+    ],
+    "examples": [
+      {
+        "en": "The thermometer reads twenty degrees Celsius.",
+        "zh": "温度计显示摄氏二十度。"
+      },
+      {
+        "en": "The temperature fell to zero degrees Celsius last night.",
+        "zh": "昨晚气温降到了零摄氏度。"
+      },
+      {
+        "en": "You can switch the display from Fahrenheit to Celsius.",
+        "zh": "你可以把显示单位从华氏度切换到摄氏度。"
+      }
+    ]
+  },
+  "sobre": {
+    "word": "sobre",
+    "route": "note",
+    "note": "此处是西班牙语介词的用法。以下仅作语言辨析，不纳入英语练习。",
+    "meaning_en": "a Spanish preposition that can mean “about” when introducing a topic",
+    "collocations": [
+      "sobre música",
+      "sobre arte"
+    ],
+    "examples": [
+      {
+        "en": "In Spanish, “un libro sobre gatos” means “a book about cats.”",
+        "zh": "西班牙语短语“un libro sobre gatos”的意思是“一本关于猫的书”。"
+      },
+      {
+        "en": "Our Spanish teacher wrote “sobre música” next to “about music” on the board.",
+        "zh": "西班牙语老师在黑板上的英语“about music”旁写了“sobre música”，两者都表示“关于音乐”。"
+      },
+      {
+        "en": "In this Spanish title, “sobre arte” means “about art.”",
+        "zh": "这个西班牙语标题里的“sobre arte”意为“关于艺术”。"
+      }
+    ]
+  },
+  "humourous": {
+    "word": "humorous",
+    "route": "redirect",
+    "note": "形容词用 humorous，已有对应词条。",
+    "meaning_en": "funny in a way that makes people smile or laugh",
+    "collocations": [
+      "a humorous story",
+      "a humorous remark"
+    ],
+    "examples": [
+      {
+        "en": "His humorous story made the whole class laugh.",
+        "zh": "他讲的幽默故事把全班都逗笑了。"
+      },
+      {
+        "en": "She writes humorous poems about her cats.",
+        "zh": "她把自家猫的趣事写成幽默的小诗。"
+      },
+      {
+        "en": "I like the humorous drawings in this book.",
+        "zh": "我喜欢这本书里风趣的插图。"
+      }
+    ]
+  },
+  "scotland": {
+    "word": "Scotland",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a country in the northern part of Great Britain",
+    "collocations": [
+      "visit Scotland",
+      "the west coast of Scotland"
+    ],
+    "examples": [
+      {
+        "en": "We visited an old castle in the hills of Scotland.",
+        "zh": "我们参观了苏格兰群山中的一座古堡。"
+      },
+      {
+        "en": "My sister sent me a postcard from Scotland.",
+        "zh": "姐姐从苏格兰给我寄来一张明信片。"
+      },
+      {
+        "en": "My aunt runs a small hotel in northern Scotland.",
+        "zh": "我姑姑在苏格兰北部经营一家小旅馆。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "dr": {
+    "word": "Dr",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a short form of Doctor used before a person's name",
+    "collocations": [
+      "see Dr Lee",
+      "an appointment with Dr Green"
+    ],
+    "examples": [
+      {
+        "en": "Dr Chen listened to my heartbeat.",
+        "zh": "陈医生听了听我的心跳。"
+      },
+      {
+        "en": "I have an appointment with Dr Brown tomorrow morning.",
+        "zh": "我约了明天上午去看布朗医生。"
+      },
+      {
+        "en": "Dr Lee, when can I play football again?",
+        "zh": "李医生，我什么时候能再踢球？"
+      }
+    ],
+    "difficulty": 2
+  },
+  "passer-by": {
+    "word": "passer-by",
+    "route": "new",
+    "note": "",
+    "meaning_en": "someone walking past a place or an event",
+    "collocations": [
+      "ask a passer-by",
+      "a helpful passer-by"
+    ],
+    "examples": [
+      {
+        "en": "A passer-by helped me find the station.",
+        "zh": "一位路人帮我找到了车站。"
+      },
+      {
+        "en": "A passer-by found my keys and took them to the police station.",
+        "zh": "一位路人捡到了我的钥匙，送到了警察局。"
+      },
+      {
+        "en": "We asked a passer-by to take our picture.",
+        "zh": "我们请一位路人帮我们拍了张照片。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "ireland": {
+    "word": "Ireland",
+    "route": "new",
+    "note": "",
+    "meaning_en": "an island west of Great Britain, or the country that covers most of it",
+    "collocations": [
+      "a trip to Ireland",
+      "the coast of Ireland"
+    ],
+    "examples": [
+      {
+        "en": "We cycled through the green hills of Ireland.",
+        "zh": "我们骑车穿过了爱尔兰郁郁葱葱的山丘。"
+      },
+      {
+        "en": "My grandparents grew up in a fishing village in Ireland.",
+        "zh": "我的祖父母在爱尔兰的一个渔村长大。"
+      },
+      {
+        "en": "Our ferry to Ireland leaves at noon.",
+        "zh": "我们去爱尔兰的渡轮中午出发。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "works": {
+    "word": "works",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a factory where goods or materials are made or processed",
+    "collocations": [
+      "a steel works",
+      "an iron works"
+    ],
+    "examples": [
+      {
+        "en": "My uncle repairs machines at the local steel works.",
+        "zh": "我叔叔在当地的钢铁厂修机器。"
+      },
+      {
+        "en": "The old iron works now houses a museum.",
+        "zh": "那座老铁厂现在成了博物馆。"
+      },
+      {
+        "en": "The glass works makes bottles of all shapes and sizes.",
+        "zh": "这家玻璃厂生产形状和大小各异的瓶子。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "arab": {
+    "word": "Arab",
+    "route": "new",
+    "note": "此处指阿拉伯马，按图卡选择马种义。",
+    "meaning_en": "a horse of a breed that comes from the Arabian Peninsula",
+    "collocations": [
+      "a purebred Arab",
+      "an Arab horse"
+    ],
+    "examples": [
+      {
+        "en": "The grey horse in the field is a purebred Arab.",
+        "zh": "田里那匹灰马是一匹纯种阿拉伯马。"
+      },
+      {
+        "en": "She rode a young Arab along the beach at sunrise.",
+        "zh": "日出时，她骑着一匹年轻的阿拉伯马沿着海滩前行。"
+      },
+      {
+        "en": "The rider brushed the mane of her chestnut Arab.",
+        "zh": "骑手给她那匹栗色的阿拉伯马梳了梳鬃毛。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "mexican": {
+    "word": "Mexican",
+    "route": "new",
+    "note": "",
+    "meaning_en": "relating to Mexico, its people or its culture",
+    "collocations": [
+      "Mexican food",
+      "Mexican music"
+    ],
+    "examples": [
+      {
+        "en": "This Mexican restaurant serves tacos with fresh chilies.",
+        "zh": "这家墨西哥餐厅的玉米饼卷配有新鲜辣椒。"
+      },
+      {
+        "en": "Our class learned a traditional Mexican dance for the festival.",
+        "zh": "我们班为庆祝节日学了一支墨西哥传统舞蹈。"
+      },
+      {
+        "en": "The museum is showing paintings by Mexican artists.",
+        "zh": "博物馆正在展出墨西哥艺术家的画作。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "man-made": {
+    "word": "man-made",
+    "route": "new",
+    "note": "",
+    "meaning_en": "made by people rather than formed by nature",
+    "collocations": [
+      "a man-made lake",
+      "man-made materials"
+    ],
+    "examples": [
+      {
+        "en": "The bridge was the only man-made object in sight.",
+        "zh": "放眼望去，只有那座桥是人造的。"
+      },
+      {
+        "en": "We rented a small boat on a man-made lake.",
+        "zh": "我们在一个人工湖上租了条小船。"
+      },
+      {
+        "en": "Can you tell silk from man-made fibres?",
+        "zh": "你能分辨出丝绸和人造纤维吗？"
+      }
+    ],
+    "difficulty": 2
+  },
+  "viewer": {
+    "word": "viewer",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a person watching a television show or video",
+    "collocations": [
+      "a regular viewer",
+      "viewer feedback"
+    ],
+    "examples": [
+      {
+        "en": "A viewer called the TV station to ask about the show.",
+        "zh": "一位观众打电话到电视台询问这个节目的情况。"
+      },
+      {
+        "en": "One lucky viewer will win tickets to the final.",
+        "zh": "一位幸运的电视观众将赢得决赛门票。"
+      },
+      {
+        "en": "As a regular viewer, I never miss an episode.",
+        "zh": "作为忠实观众，我一集也不落。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "moscow": {
+    "word": "Moscow",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the capital city of Russia",
+    "collocations": [
+      "a flight to Moscow",
+      "central Moscow"
+    ],
+    "examples": [
+      {
+        "en": "Snow fell as we walked through Red Square in Moscow.",
+        "zh": "我们走过莫斯科红场时，天空飘起了雪。"
+      },
+      {
+        "en": "Our train arrived in Moscow early on Sunday morning.",
+        "zh": "我们的火车在星期天一早抵达莫斯科。"
+      },
+      {
+        "en": "My cousin is studying music in Moscow.",
+        "zh": "我表姐在莫斯科学音乐。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "shooting": {
+    "word": "shooting",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a sport in which people aim at and try to hit targets",
+    "collocations": [
+      "target shooting",
+      "a shooting competition"
+    ],
+    "examples": [
+      {
+        "en": "She won a medal in a shooting competition.",
+        "zh": "她在一场射击比赛中获得了奖牌。"
+      },
+      {
+        "en": "My cousin joined a local shooting club last year.",
+        "zh": "我表哥去年加入了当地的射击俱乐部。"
+      },
+      {
+        "en": "We watched the shooting final on TV.",
+        "zh": "我们在电视上看了射击决赛。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "irish": {
+    "word": "Irish",
+    "route": "new",
+    "note": "",
+    "meaning_en": "relating to Ireland, its people or its culture",
+    "collocations": [
+      "Irish music",
+      "the Irish coast"
+    ],
+    "examples": [
+      {
+        "en": "A green shamrock decorated the cover of my book of Irish songs.",
+        "zh": "我的爱尔兰歌曲集封面上印着一片绿色的三叶草。"
+      },
+      {
+        "en": "We listened to Irish music on the way home.",
+        "zh": "我们回家的路上听了爱尔兰音乐。"
+      },
+      {
+        "en": "My father taught me to make Irish stew.",
+        "zh": "爸爸教我做爱尔兰炖肉。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "part-time": {
+    "word": "part-time",
+    "route": "new",
+    "note": "",
+    "meaning_en": "involving fewer hours than a full working or study week",
+    "collocations": [
+      "a part-time job",
+      "part-time work"
+    ],
+    "examples": [
+      {
+        "en": "I have a part-time job at a bookstore on weekends.",
+        "zh": "我周末在一家书店兼职。"
+      },
+      {
+        "en": "The library needs a part-time assistant for the summer.",
+        "zh": "图书馆暑假期间需要一名兼职助理。"
+      },
+      {
+        "en": "She took a part-time course in photography.",
+        "zh": "她利用业余时间上了一门摄影课。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "pc": {
+    "word": "PC",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a computer designed for use by one person at a time",
+    "collocations": [
+      "a desktop PC",
+      "a home PC"
+    ],
+    "examples": [
+      {
+        "en": "I plugged a new mouse into my PC.",
+        "zh": "我给自己的电脑接上了一个新鼠标。"
+      },
+      {
+        "en": "You can save the photos on your PC.",
+        "zh": "你可以把照片保存在自己的电脑上。"
+      },
+      {
+        "en": "My old PC takes five minutes to start up.",
+        "zh": "我的旧电脑开机要花五分钟。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "taxpayer": {
+    "word": "taxpayer",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a person or organization that pays taxes",
+    "collocations": [
+      "a local taxpayer",
+      "taxpayer money"
+    ],
+    "examples": [
+      {
+        "en": "Each taxpayer received a receipt after paying the tax.",
+        "zh": "每位纳税人缴税后都收到了一张收据。"
+      },
+      {
+        "en": "The new bridge was built with taxpayer money.",
+        "zh": "这座新桥是用纳税人的钱建的。"
+      },
+      {
+        "en": "As a taxpayer, I want to know how the city spends our money.",
+        "zh": "作为纳税人，我想知道市政府是怎么花我们的钱的。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "totally": {
+    "word": "totally",
+    "route": "new",
+    "note": "",
+    "meaning_en": "completely or in every way",
+    "collocations": [
+      "totally different",
+      "totally agree"
+    ],
+    "examples": [
+      {
+        "en": "You got every answer right, so you totally deserve that prize.",
+        "zh": "每道题你都答对了，这个奖你拿得当之无愧。"
+      },
+      {
+        "en": "The town looks totally different after a heavy snowfall.",
+        "zh": "大雪过后，这个小镇看起来完全变了样。"
+      },
+      {
+        "en": "I totally forgot about the meeting.",
+        "zh": "我把开会的事忘得一干二净。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "egypt": {
+    "word": "Egypt",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a country in northeastern Africa that also includes the Sinai Peninsula",
+    "collocations": [
+      "ancient Egypt",
+      "a trip to Egypt"
+    ],
+    "examples": [
+      {
+        "en": "We saw the pyramids on our trip to Egypt.",
+        "zh": "我们去埃及旅行时看到了金字塔。"
+      },
+      {
+        "en": "My friend brought back a little clay bowl from Egypt.",
+        "zh": "朋友从埃及带回来一只小陶碗。"
+      },
+      {
+        "en": "Our history class is studying daily life in ancient Egypt.",
+        "zh": "我们正在历史课上学习古埃及人的日常生活。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "korean": {
+    "word": "Korean",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the language spoken by people in North and South Korea",
+    "collocations": [
+      "speak Korean",
+      "learn Korean"
+    ],
+    "examples": [
+      {
+        "en": "I learned how to order lunch in Korean.",
+        "zh": "我学会了用韩语点午餐。"
+      },
+      {
+        "en": "Can you write your name in Korean for me?",
+        "zh": "你能用韩语给我写一下你的名字吗？"
+      },
+      {
+        "en": "This song sounds beautiful in Korean.",
+        "zh": "这首歌用韩语唱很好听。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "kind-hearted": {
+    "word": "kind-hearted",
+    "route": "new",
+    "note": "",
+    "meaning_en": "caring about others and willing to help them",
+    "collocations": [
+      "a kind-hearted person",
+      "a kind-hearted neighbor"
+    ],
+    "examples": [
+      {
+        "en": "A kind-hearted neighbor brought us hot soup.",
+        "zh": "一位好心的邻居给我们送来了热汤。"
+      },
+      {
+        "en": "A kind-hearted stranger gave up her seat for my grandmother.",
+        "zh": "一位好心的陌生女士把座位让给了我奶奶。"
+      },
+      {
+        "en": "A kind-hearted student took the stray kitten home.",
+        "zh": "一位好心的学生把流浪小猫带回了家。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "korea": {
+    "word": "Korea",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a peninsula in East Asia that includes North Korea and South Korea",
+    "collocations": [
+      "the history of Korea",
+      "the coast of Korea"
+    ],
+    "examples": [
+      {
+        "en": "Can you find Korea on this map of East Asia?",
+        "zh": "你能在这张东亚地图上找到朝鲜半岛吗？"
+      },
+      {
+        "en": "The book traces the history of pottery in Korea.",
+        "zh": "这本书追溯了朝鲜半岛的制陶史。"
+      },
+      {
+        "en": "We studied the mountains and rivers of Korea in geography class.",
+        "zh": "我们在地理课上学习了朝鲜半岛的山川。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "hey": {
+    "word": "hey",
+    "route": "new",
+    "note": "",
+    "meaning_en": "used to get someone's attention or greet them",
+    "collocations": [
+      "Hey, look!",
+      "Hey, listen!"
+    ],
+    "examples": [
+      {
+        "en": "Hey, wait for me!",
+        "zh": "嘿，等等我！"
+      },
+      {
+        "en": "Hey, did you leave this notebook on my desk?",
+        "zh": "嘿，这本笔记本是你落在我桌上的吗？"
+      },
+      {
+        "en": "Hey, look at that rainbow!",
+        "zh": "嘿，快看那道彩虹！"
+      }
+    ],
+    "difficulty": 1
+  },
+  "sidewalk": {
+    "word": "sidewalk",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a path along the side of a street for people to walk on",
+    "collocations": [
+      "walk along the sidewalk",
+      "a crowded sidewalk"
+    ],
+    "examples": [
+      {
+        "en": "We walked along the sidewalk past a row of shops.",
+        "zh": "我们沿着人行道走过一排商店。"
+      },
+      {
+        "en": "A little girl was drawing stars on the sidewalk with chalk.",
+        "zh": "一个小女孩正用粉笔在人行道上画星星。"
+      },
+      {
+        "en": "The storm left branches all over the sidewalk.",
+        "zh": "暴风雨过后，人行道上到处都是树枝。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "traveler": {
+    "word": "traveler",
+    "route": "new",
+    "note": "",
+    "meaning_en": "someone who goes from one place to another, especially on a trip",
+    "collocations": [
+      "a frequent traveler",
+      "a solo traveler"
+    ],
+    "examples": [
+      {
+        "en": "A traveler with a suitcase stopped to check his map.",
+        "zh": "一位拉着行李箱的旅行者停下来查看地图。"
+      },
+      {
+        "en": "Every traveler on this train gets a free bottle of water.",
+        "zh": "这趟列车上的每位旅客都能免费领一瓶水。"
+      },
+      {
+        "en": "An experienced traveler knows how to pack light.",
+        "zh": "经验丰富的旅行者懂得怎样轻装出行。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "greece": {
+    "word": "Greece",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a country in southeastern Europe with many islands",
+    "collocations": [
+      "ancient Greece",
+      "a holiday in Greece"
+    ],
+    "examples": [
+      {
+        "en": "In Greece, we saw olive trees beside an ancient temple.",
+        "zh": "在希腊，我们看到一座古庙旁长着几棵橄榄树。"
+      },
+      {
+        "en": "My brother is spending the summer on an island in Greece.",
+        "zh": "我哥哥正在希腊的一座小岛上过暑假。"
+      },
+      {
+        "en": "How long is the flight from Italy to Greece?",
+        "zh": "从意大利飞到希腊需要多久？"
+      }
+    ],
+    "difficulty": 2
+  },
+  "waiting-room": {
+    "word": "waiting room",
+    "route": "edit",
+    "note": "按本义采用常见写法 waiting room。",
+    "meaning_en": "a room where people sit until it is their turn to be seen",
+    "collocations": [
+      "a crowded waiting room",
+      "the waiting room door"
+    ],
+    "examples": [
+      {
+        "en": "I sat in the waiting room until the doctor called my name.",
+        "zh": "我在候诊室里一直坐到医生叫我的名字。"
+      },
+      {
+        "en": "The nurse left some picture books in the waiting room for children.",
+        "zh": "护士在候诊室里放了几本绘本给孩子们看。"
+      },
+      {
+        "en": "The dentist's waiting room was full by nine.",
+        "zh": "九点时，牙医诊所的候诊室就坐满了人。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "mexico": {
+    "word": "Mexico",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a country in North America just south of the United States",
+    "collocations": [
+      "a trip to Mexico",
+      "northern Mexico"
+    ],
+    "examples": [
+      {
+        "en": "We tried cactus tacos in Mexico.",
+        "zh": "我们在墨西哥尝了仙人掌馅的玉米饼卷。"
+      },
+      {
+        "en": "My cousin spent a year learning Spanish in Mexico.",
+        "zh": "我表姐在墨西哥学了一年西班牙语。"
+      },
+      {
+        "en": "Our plane landed in Mexico just before sunset.",
+        "zh": "我们的飞机在日落前不久降落在墨西哥。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "f": {
+    "word": "F",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the sixth letter of the English alphabet",
+    "collocations": [
+      "the letter F",
+      "a capital F"
+    ],
+    "examples": [
+      {
+        "en": "F is the sixth letter of the English alphabet.",
+        "zh": "F 是英语字母表中的第六个字母。"
+      },
+      {
+        "en": "Write a capital F at the top of the page.",
+        "zh": "在这页纸的上方写一个大写字母 F。"
+      },
+      {
+        "en": "Which letter comes right after F?",
+        "zh": "紧跟在字母 F 后面的是哪个字母？"
+      }
+    ],
+    "difficulty": 1
+  },
+  "workplace": {
+    "word": "workplace",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a place where people do their jobs",
+    "collocations": [
+      "in the workplace",
+      "workplace safety"
+    ],
+    "examples": [
+      {
+        "en": "Our new workplace has a computer at every desk.",
+        "zh": "我们新的办公场所里，每张办公桌上都有一台电脑。"
+      },
+      {
+        "en": "Everyone deserves to feel safe in the workplace.",
+        "zh": "每个人都应该在工作场所感到安全。"
+      },
+      {
+        "en": "Plants can make a workplace feel more welcoming.",
+        "zh": "绿植能让工作场所显得更温馨。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "switzerland": {
+    "word": "Switzerland",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a country in central Europe known for its mountains",
+    "collocations": [
+      "a trip to Switzerland",
+      "western Switzerland"
+    ],
+    "examples": [
+      {
+        "en": "I bought this watch in a mountain village in Switzerland.",
+        "zh": "这块手表是我在瑞士的一个山村买的。"
+      },
+      {
+        "en": "We crossed the mountains by train on our way to Switzerland.",
+        "zh": "去瑞士的路上，我们乘火车穿过了群山。"
+      },
+      {
+        "en": "My cousin learned to ski in Switzerland.",
+        "zh": "我表弟在瑞士学会了滑雪。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "computer game": {
+    "word": "computer game",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a game that you play on a computer",
+    "collocations": [
+      "play a computer game",
+      "design a computer game"
+    ],
+    "examples": [
+      {
+        "en": "My sister and I designed a computer game together.",
+        "zh": "我和姐姐一起设计了一款电脑游戏。"
+      },
+      {
+        "en": "We finally reached the last level of the computer game.",
+        "zh": "我们终于闯到了这款电脑游戏的最后一关。"
+      },
+      {
+        "en": "This computer game lets you build your own city.",
+        "zh": "这款电脑游戏让你可以建造自己的城市。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "belgium": {
+    "word": "Belgium",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a country in western Europe between France and the Netherlands",
+    "collocations": [
+      "a visit to Belgium",
+      "northern Belgium"
+    ],
+    "examples": [
+      {
+        "en": "In Belgium, we ate warm waffles with melted chocolate.",
+        "zh": "我们在比利时吃了浇着融化巧克力的热华夫饼。"
+      },
+      {
+        "en": "Our class exchanged letters with students in Belgium.",
+        "zh": "我们班和比利时的学生互相写过信。"
+      },
+      {
+        "en": "The train crossed the border into Belgium.",
+        "zh": "火车越过边境进入了比利时。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "disturbing": {
+    "word": "disturbing",
+    "route": "new",
+    "note": "",
+    "meaning_en": "making you feel worried, upset or uncomfortable",
+    "collocations": [
+      "deeply disturbing",
+      "disturbing news"
+    ],
+    "examples": [
+      {
+        "en": "The alarm made a disturbing sound in the middle of the night.",
+        "zh": "半夜里，警报器发出了令人不安的声音。"
+      },
+      {
+        "en": "The news about the missing child was deeply disturbing.",
+        "zh": "那个孩子失踪的消息让人十分不安。"
+      },
+      {
+        "en": "Some scenes in the film were too disturbing for young children.",
+        "zh": "电影里的有些画面让小孩子看了会很不安。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "pence": {
+    "word": "pence",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the plural of penny used for an amount of money in British currency",
+    "collocations": [
+      "twenty pence",
+      "a few pence"
+    ],
+    "examples": [
+      {
+        "en": "I paid fifty pence for this postcard.",
+        "zh": "我花了五十便士买了这张明信片。"
+      },
+      {
+        "en": "I found a coin worth twenty pence in my pocket.",
+        "zh": "我在口袋里发现了一枚二十便士的硬币。"
+      },
+      {
+        "en": "I'm ten pence short of the bus fare.",
+        "zh": "我的钱还差十便士才够坐公交车。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "smoking": {
+    "word": "smoking",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the habit or act of breathing in smoke from tobacco",
+    "collocations": [
+      "give up smoking",
+      "a smoking ban"
+    ],
+    "examples": [
+      {
+        "en": "A sign at the entrance says that smoking is not allowed.",
+        "zh": "入口处的牌子上写着禁止吸烟。"
+      },
+      {
+        "en": "My uncle gave up smoking when his daughter was born.",
+        "zh": "我叔叔在女儿出生时戒了烟。"
+      },
+      {
+        "en": "The hotel has a separate area for smoking.",
+        "zh": "酒店设有单独的吸烟区。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "check-out": {
+    "word": "check-out",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the process of paying your bill and leaving a hotel",
+    "collocations": [
+      "late check-out",
+      "check-out time"
+    ],
+    "examples": [
+      {
+        "en": "We paid for our hotel room at check-out.",
+        "zh": "我们退房时付了房费。"
+      },
+      {
+        "en": "The hotel offers late check-out for a small extra fee.",
+        "zh": "这家酒店加收少量费用就可以延迟退房。"
+      },
+      {
+        "en": "Please return your room key at check-out.",
+        "zh": "请在退房时交还房间钥匙。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "nursing": {
+    "word": "nursing",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the work of caring for people who are ill or injured",
+    "collocations": [
+      "study nursing",
+      "nursing care"
+    ],
+    "examples": [
+      {
+        "en": "She chose a career in nursing because she enjoys caring for people.",
+        "zh": "她喜欢照顾人，所以选择了护理工作。"
+      },
+      {
+        "en": "My brother is studying nursing at the local college.",
+        "zh": "我哥哥在当地一所大学学习护理。"
+      },
+      {
+        "en": "Years of nursing taught her to notice small changes in patients.",
+        "zh": "多年的护理工作让她学会了留意病人的细微变化。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "vanilla": {
+    "word": "vanilla",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a sweet flavoring made from the pods of a climbing plant",
+    "collocations": [
+      "vanilla ice cream",
+      "vanilla extract"
+    ],
+    "examples": [
+      {
+        "en": "A little vanilla gives the ice cream its sweet smell.",
+        "zh": "加一点香草就能让冰淇淋散发出甜香。"
+      },
+      {
+        "en": "Stir a little vanilla into the cake batter.",
+        "zh": "往蛋糕面糊里加一点香草精，搅拌均匀。"
+      },
+      {
+        "en": "The kitchen smelled of vanilla and butter.",
+        "zh": "厨房里飘着香草和黄油的味道。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "tokyo": {
+    "word": "Tokyo",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the capital city of Japan",
+    "collocations": [
+      "central Tokyo",
+      "a flight to Tokyo"
+    ],
+    "examples": [
+      {
+        "en": "We could see the red and white tower from our hotel in Tokyo.",
+        "zh": "从我们在东京住的酒店就能看到那座红白相间的塔。"
+      },
+      {
+        "en": "We took the train from Tokyo to Kyoto.",
+        "zh": "我们从东京乘火车去了京都。"
+      },
+      {
+        "en": "My friend works at a busy market in Tokyo.",
+        "zh": "我的朋友在东京一个热闹的市场工作。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "settler": {
+    "word": "settler",
+    "route": "new",
+    "note": "",
+    "meaning_en": "someone who moves to a new area to make a home there",
+    "collocations": [
+      "an early settler",
+      "a new settler"
+    ],
+    "examples": [
+      {
+        "en": "The first settler in the valley built a house by the river.",
+        "zh": "山谷里的第一位移居者在河边盖了一座房子。"
+      },
+      {
+        "en": "Our museum displays the diary of an early settler.",
+        "zh": "我们博物馆里展出了一位早期移居者的日记。"
+      },
+      {
+        "en": "A new settler planted the first apple trees on the island.",
+        "zh": "一位新来的移居者在岛上种下了第一批苹果树。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "middle east": {
+    "word": "Middle East",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a region that includes parts of western Asia and northeastern Africa",
+    "collocations": [
+      "in the Middle East",
+      "a map of the Middle East"
+    ],
+    "examples": [
+      {
+        "en": "My aunt studies desert plants in the Middle East.",
+        "zh": "我姑姑在中东研究沙漠植物。"
+      },
+      {
+        "en": "Our teacher showed us a map of the Middle East.",
+        "zh": "老师给我们看了一张中东地图。"
+      },
+      {
+        "en": "The exhibition features carpets from the Middle East.",
+        "zh": "这次展览展出了来自中东的地毯。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "firefighter": {
+    "word": "firefighter",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a person whose job is to put out fires and rescue people",
+    "collocations": [
+      "a volunteer firefighter",
+      "become a firefighter"
+    ],
+    "examples": [
+      {
+        "en": "A firefighter jumped out of the fire engine.",
+        "zh": "一名消防员从消防车上跳了下来。"
+      },
+      {
+        "en": "A firefighter showed us how to use the emergency exit.",
+        "zh": "一名消防员向我们演示了如何从紧急出口撤离。"
+      },
+      {
+        "en": "A firefighter carried the frightened puppy to safety.",
+        "zh": "一名消防员把受惊的小狗抱到了安全的地方。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "modem": {
+    "word": "modem",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a device that converts signals so computers can send and receive data",
+    "collocations": [
+      "a cable modem",
+      "restart the modem"
+    ],
+    "examples": [
+      {
+        "en": "We connected the computer to the modem with a cable.",
+        "zh": "我们用一根线把电脑接到了调制解调器上。"
+      },
+      {
+        "en": "The internet came back on after I restarted the modem.",
+        "zh": "我重启了调制解调器，网络就恢复了。"
+      },
+      {
+        "en": "A green light blinked on the front of the modem.",
+        "zh": "调制解调器正面的绿灯一闪一闪的。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "fairness": {
+    "word": "fairness",
+    "route": "new",
+    "note": "",
+    "meaning_en": "treating people equally and without favoring anyone",
+    "collocations": [
+      "a sense of fairness",
+      "in the interests of fairness"
+    ],
+    "examples": [
+      {
+        "en": "For fairness, both teams had the same time to answer.",
+        "zh": "为了公平，两队的答题时间一样长。"
+      },
+      {
+        "en": "The children questioned the fairness of the new rule.",
+        "zh": "孩子们对这条新规定是否公平提出了质疑。"
+      },
+      {
+        "en": "Both teams praised the referee for her fairness.",
+        "zh": "两支球队都称赞这位裁判执裁公正。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "unbelievable": {
+    "word": "unbelievable",
+    "route": "new",
+    "note": "",
+    "meaning_en": "so surprising that it is hard to believe",
+    "collocations": [
+      "an unbelievable story",
+      "almost unbelievable"
+    ],
+    "examples": [
+      {
+        "en": "The sight of a flying pig was unbelievable.",
+        "zh": "看到一头猪在天上飞，真叫人难以置信。"
+      },
+      {
+        "en": "It's unbelievable how much the puppy has grown in a month.",
+        "zh": "短短一个月，小狗就长大了这么多，真叫人难以置信。"
+      },
+      {
+        "en": "The goalkeeper made an unbelievable save in the last minute.",
+        "zh": "最后一分钟，守门员做出了一次令人难以置信的扑救。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "night-club": {
+    "word": "nightclub",
+    "route": "edit",
+    "note": "按本义采用常见写法 nightclub。",
+    "meaning_en": "a place open late at night where people go to dance or listen to music",
+    "collocations": [
+      "a popular nightclub",
+      "a nightclub owner"
+    ],
+    "examples": [
+      {
+        "en": "We could hear music from the nightclub across the street.",
+        "zh": "我们能听见街对面夜总会传来的音乐声。"
+      },
+      {
+        "en": "The old nightclub has been turned into a music school.",
+        "zh": "那家旧夜总会已经改成了一所音乐学校。"
+      },
+      {
+        "en": "The band played its first show at a small nightclub.",
+        "zh": "这支乐队在一家小夜总会办了首场演出。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "firmly": {
+    "word": "firmly",
+    "route": "new",
+    "note": "",
+    "meaning_en": "with enough force to hold something securely",
+    "collocations": [
+      "hold firmly",
+      "press firmly"
+    ],
+    "examples": [
+      {
+        "en": "She held the rope firmly with both hands.",
+        "zh": "她用双手牢牢抓住绳子。"
+      },
+      {
+        "en": "Press the stamp firmly onto the corner of the envelope.",
+        "zh": "把邮票牢牢地按在信封的一角。"
+      },
+      {
+        "en": "Make sure the lid is firmly in place.",
+        "zh": "确保盖子已经盖紧。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "bookstore": {
+    "word": "bookstore",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a shop where people can buy books",
+    "collocations": [
+      "a local bookstore",
+      "an independent bookstore"
+    ],
+    "examples": [
+      {
+        "en": "I found a book of poems in a little bookstore.",
+        "zh": "我在一家小书店里找到了一本诗集。"
+      },
+      {
+        "en": "The bookstore on the corner hosts a weekly reading group.",
+        "zh": "街角那家书店每周都举办读书会。"
+      },
+      {
+        "en": "The bookstore ordered a copy of the dictionary for me.",
+        "zh": "书店帮我订了那本词典。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "flashlight": {
+    "word": "flashlight",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a small electric light that you can carry in your hand",
+    "collocations": [
+      "turn on a flashlight",
+      "shine a flashlight"
+    ],
+    "examples": [
+      {
+        "en": "I used a flashlight to find my way back to the tent.",
+        "zh": "我用手电筒照着路回到了帐篷。"
+      },
+      {
+        "en": "The batteries in my flashlight ran out during the camping trip.",
+        "zh": "露营途中，我的手电筒没电了。"
+      },
+      {
+        "en": "Shine the flashlight under the sofa, please.",
+        "zh": "请用手电筒照一下沙发底下。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "cleaner": {
+    "word": "cleaner",
+    "route": "new",
+    "note": "",
+    "meaning_en": "someone whose job is to clean rooms or buildings",
+    "collocations": [
+      "an office cleaner",
+      "work as a cleaner"
+    ],
+    "examples": [
+      {
+        "en": "The school cleaner swept the hall before class.",
+        "zh": "学校的清洁工在上课前打扫了大厅。"
+      },
+      {
+        "en": "The cleaner found my lost watch under an office chair.",
+        "zh": "清洁工在一把办公椅下面找到了我丢失的手表。"
+      },
+      {
+        "en": "A window cleaner waved to us through the glass.",
+        "zh": "一位擦窗工隔着玻璃向我们挥手。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "delighted": {
+    "word": "delighted",
+    "route": "new",
+    "note": "",
+    "meaning_en": "very happy or pleased about something",
+    "collocations": [
+      "delighted with the result",
+      "delighted to hear"
+    ],
+    "examples": [
+      {
+        "en": "I was delighted to see my friend and ran to hug her.",
+        "zh": "见到朋友，我高兴地跑过去拥抱她。"
+      },
+      {
+        "en": "We were delighted with the results of our experiment.",
+        "zh": "我们对实验结果感到非常高兴。"
+      },
+      {
+        "en": "The children were delighted when the first snow fell.",
+        "zh": "第一场雪飘落时，孩子们高兴极了。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "human being": {
+    "word": "human being",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a person, as distinct from an animal or a machine",
+    "collocations": [
+      "every human being",
+      "a fellow human being"
+    ],
+    "examples": [
+      {
+        "en": "Every human being needs clean water.",
+        "zh": "每个人都需要干净的水。"
+      },
+      {
+        "en": "A robot can sound remarkably like a human being.",
+        "zh": "机器人的声音听起来可以和真人十分相似。"
+      },
+      {
+        "en": "No human being can be perfect all the time.",
+        "zh": "没有人能时时刻刻都完美无缺。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "overweight": {
+    "word": "overweight",
+    "route": "new",
+    "note": "",
+    "meaning_en": "heavier than the usual or allowed weight",
+    "collocations": [
+      "overweight luggage",
+      "an overweight bag"
+    ],
+    "examples": [
+      {
+        "en": "My suitcase was overweight, so I took out two books.",
+        "zh": "我的行李箱超重了，于是我拿出了两本书。"
+      },
+      {
+        "en": "The package was overweight and needed extra postage.",
+        "zh": "这个包裹超重了，需要加付邮费。"
+      },
+      {
+        "en": "The vet said our cat was a little overweight.",
+        "zh": "兽医说我们家的猫有点超重。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "smoker": {
+    "word": "smoker",
+    "route": "new",
+    "note": "",
+    "meaning_en": "someone who regularly smokes tobacco",
+    "collocations": [
+      "a heavy smoker",
+      "a former smoker"
+    ],
+    "examples": [
+      {
+        "en": "My grandfather used to be a heavy smoker.",
+        "zh": "我爷爷以前烟瘾很大。"
+      },
+      {
+        "en": "As a former smoker, she knows how hard it is to quit.",
+        "zh": "她以前抽过烟，知道戒烟有多难。"
+      },
+      {
+        "en": "The only smoker in our family always goes outside to smoke.",
+        "zh": "我们家唯一抽烟的人每次都到外面抽。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "paperwork": {
+    "word": "paperwork",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the work of filling in forms and dealing with documents",
+    "collocations": [
+      "do the paperwork",
+      "a lot of paperwork"
+    ],
+    "examples": [
+      {
+        "en": "It took me all morning to finish the paperwork.",
+        "zh": "我花了一上午才做完这些文书工作。"
+      },
+      {
+        "en": "Please fill out the paperwork before your first appointment.",
+        "zh": "请在第一次就诊前填好相关表格。"
+      },
+      {
+        "en": "The new system has cut down on paperwork.",
+        "zh": "新系统减少了文书工作。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "sunglasses": {
+    "word": "sunglasses",
+    "route": "new",
+    "note": "",
+    "meaning_en": "glasses with dark lenses that protect your eyes from bright sunlight",
+    "collocations": [
+      "wear sunglasses",
+      "a pair of sunglasses"
+    ],
+    "examples": [
+      {
+        "en": "The sun was so bright that I put on my sunglasses.",
+        "zh": "阳光太刺眼，我就戴上了太阳镜。"
+      },
+      {
+        "en": "I left my sunglasses on the seat of the bus.",
+        "zh": "我把太阳镜落在公交车座位上了。"
+      },
+      {
+        "en": "Are those your sunglasses on the kitchen table?",
+        "zh": "厨房桌上的那副太阳镜是你的吗？"
+      }
+    ],
+    "difficulty": 2
+  },
+  "english-speaking": {
+    "word": "English-speaking",
+    "route": "new",
+    "note": "",
+    "meaning_en": "using English as a language of communication",
+    "collocations": [
+      "an English-speaking country",
+      "an English-speaking guide"
+    ],
+    "examples": [
+      {
+        "en": "We asked for an English-speaking guide.",
+        "zh": "我们请了一位会说英语的导游。"
+      },
+      {
+        "en": "Our school welcomes students from several English-speaking countries.",
+        "zh": "我们学校接收来自多个英语国家的学生。"
+      },
+      {
+        "en": "An English-speaking volunteer helped us read the signs.",
+        "zh": "一位会说英语的志愿者帮我们读懂了指示牌。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "daytime": {
+    "word": "daytime",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the part of the day when it is light outside",
+    "collocations": [
+      "during the daytime",
+      "daytime temperatures"
+    ],
+    "examples": [
+      {
+        "en": "You can sometimes see the moon in the daytime.",
+        "zh": "有时候白天也能看见月亮。"
+      },
+      {
+        "en": "The pool is open only during the daytime.",
+        "zh": "游泳池只在白天开放。"
+      },
+      {
+        "en": "Bats often sleep during the daytime.",
+        "zh": "蝙蝠常在白天睡觉。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "franc": {
+    "word": "franc",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a unit of money used in Switzerland and some other countries",
+    "collocations": [
+      "the Swiss franc",
+      "one franc"
+    ],
+    "examples": [
+      {
+        "en": "This postcard costs one Swiss franc.",
+        "zh": "这张明信片卖一瑞士法郎。"
+      },
+      {
+        "en": "I found a Swiss franc in my old wallet.",
+        "zh": "我在旧钱包里找到了一枚面值为一瑞士法郎的硬币。"
+      },
+      {
+        "en": "The price went up by one Swiss franc.",
+        "zh": "价格上涨了一瑞士法郎。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "chick": {
+    "word": "chick",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a baby chicken or other young bird",
+    "collocations": [
+      "a baby chick",
+      "a newly hatched chick"
+    ],
+    "examples": [
+      {
+        "en": "A fluffy yellow chick followed the hen.",
+        "zh": "一只毛茸茸的黄色小鸡跟在母鸡身后。"
+      },
+      {
+        "en": "A tiny chick was starting to break through its shell.",
+        "zh": "一只小鸡正开始破壳而出。"
+      },
+      {
+        "en": "The hen tucked the chick under her wing.",
+        "zh": "母鸡把小鸡拢到翅膀底下。"
+      }
+    ],
+    "difficulty": 1
+  },
+  "ha": {
+    "word": "ha",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a sound people make when they laugh or express surprise",
+    "collocations": [
+      "Ha, I knew it!",
+      "Ha, that's funny!"
+    ],
+    "examples": [
+      {
+        "en": "Ha! I knew you were hiding behind the curtain!",
+        "zh": "哈！我就知道你躲在窗帘后面！"
+      },
+      {
+        "en": "Ha, that joke gets me every single time!",
+        "zh": "哈，那个笑话每次都能逗得我笑起来！"
+      },
+      {
+        "en": "Ha, I finally beat you at chess!",
+        "zh": "哈，下棋我终于赢了你！"
+      }
+    ],
+    "difficulty": 1
+  },
+  "puzzled": {
+    "word": "puzzled",
+    "route": "new",
+    "note": "",
+    "meaning_en": "confused because you do not understand something",
+    "collocations": [
+      "a puzzled look",
+      "look puzzled"
+    ],
+    "examples": [
+      {
+        "en": "She looked puzzled when the last piece didn't fit.",
+        "zh": "最后一块拼图怎么也拼不上，她一脸困惑。"
+      },
+      {
+        "en": "He gave me a puzzled look when I asked for directions.",
+        "zh": "我问路时，他一脸困惑地看着我。"
+      },
+      {
+        "en": "I was puzzled by the strange symbols on the map.",
+        "zh": "地图上那些奇怪的符号让我很困惑。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "fruit juice": {
+    "word": "fruit juice",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the liquid that comes from fruit",
+    "collocations": [
+      "fresh fruit juice",
+      "a glass of fruit juice"
+    ],
+    "examples": [
+      {
+        "en": "Would you like a glass of fresh fruit juice?",
+        "zh": "你想喝一杯鲜榨果汁吗？"
+      },
+      {
+        "en": "We froze some fruit juice to make ice pops.",
+        "zh": "我们把果汁冻成了冰棍。"
+      },
+      {
+        "en": "He poured fruit juice into a glass jug.",
+        "zh": "他把果汁倒进玻璃壶里。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "madame": {
+    "word": "Madame",
+    "route": "edit",
+    "note": "按语境调整大小写，写作 Madame。",
+    "meaning_en": "a French title used to address a woman politely",
+    "collocations": [
+      "Good morning, Madame",
+      "Thank you, Madame"
+    ],
+    "examples": [
+      {
+        "en": "May I take your coat, Madame?",
+        "zh": "女士，我帮您拿外套好吗？"
+      },
+      {
+        "en": "Would you like a table by the window, Madame?",
+        "zh": "女士，您想坐靠窗的位子吗？"
+      },
+      {
+        "en": "Your taxi is waiting outside, Madame.",
+        "zh": "女士，您的出租车正在外面等着。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "rewrite": {
+    "word": "rewrite",
+    "route": "new",
+    "note": "",
+    "meaning_en": "to write something again in a different or improved way",
+    "collocations": [
+      "rewrite a paragraph",
+      "rewrite the ending"
+    ],
+    "examples": [
+      {
+        "en": "I had to rewrite the ending of my story.",
+        "zh": "我不得不重写故事的结尾。"
+      },
+      {
+        "en": "Could you rewrite this paragraph in simpler English?",
+        "zh": "你能用更简单的英语重写这一段吗？"
+      },
+      {
+        "en": "Let's rewrite the rules so everyone can understand them.",
+        "zh": "我们把规则重新写一遍，让大家都能读懂吧。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "unsuccessful": {
+    "word": "unsuccessful",
+    "route": "new",
+    "note": "",
+    "meaning_en": "failing to achieve the result you wanted",
+    "collocations": [
+      "an unsuccessful attempt",
+      "an unsuccessful search"
+    ],
+    "examples": [
+      {
+        "en": "My first attempt to hit the target was unsuccessful.",
+        "zh": "我第一次尝试没能击中靶子。"
+      },
+      {
+        "en": "Our search for the missing keys was unsuccessful.",
+        "zh": "我们没能找到丢失的钥匙。"
+      },
+      {
+        "en": "She tried to repair the clock but was unsuccessful.",
+        "zh": "她试着修那座钟，却没能修好。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "explorer": {
+    "word": "explorer",
+    "route": "new",
+    "note": "",
+    "meaning_en": "someone who travels through unfamiliar places to learn about them",
+    "collocations": [
+      "a polar explorer",
+      "a famous explorer"
+    ],
+    "examples": [
+      {
+        "en": "The explorer used a compass to cross the mountains.",
+        "zh": "探险家靠指南针辨别方向，翻过了群山。"
+      },
+      {
+        "en": "The young explorer kept a diary of her journey across the desert.",
+        "zh": "这位年轻的探险家用日记记录了她穿越沙漠的旅程。"
+      },
+      {
+        "en": "An explorer showed us photos of a cave deep underground.",
+        "zh": "一位探险家给我们看了地下深处一个洞穴的照片。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "olympic games": {
+    "word": "Olympic Games",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a major international sports competition with summer and winter events",
+    "collocations": [
+      "the Summer Olympic Games",
+      "host the Olympic Games"
+    ],
+    "examples": [
+      {
+        "en": "She dreams of running in the Olympic Games.",
+        "zh": "她梦想着参加奥运会的跑步比赛。"
+      },
+      {
+        "en": "Our family watched the opening ceremony of the Olympic Games together.",
+        "zh": "我们全家一起观看了奥运会开幕式。"
+      },
+      {
+        "en": "The city hopes to host the Olympic Games one day.",
+        "zh": "这座城市希望有朝一日能举办奥运会。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "offshore": {
+    "word": "offshore",
+    "route": "new",
+    "note": "",
+    "meaning_en": "located in the sea off the coast",
+    "collocations": [
+      "an offshore island",
+      "an offshore wind farm"
+    ],
+    "examples": [
+      {
+        "en": "We watched a fishing boat near an offshore island.",
+        "zh": "我们望着一座近海小岛旁的渔船。"
+      },
+      {
+        "en": "The company plans to build an offshore wind farm.",
+        "zh": "这家公司计划建一座海上风电场。"
+      },
+      {
+        "en": "A small boat took us out to an offshore reef.",
+        "zh": "一艘小船载着我们驶向近海的一处礁石。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "fingernail": {
+    "word": "fingernail",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the hard, flat part covering the tip of a finger",
+    "collocations": [
+      "break a fingernail",
+      "a broken fingernail"
+    ],
+    "examples": [
+      {
+        "en": "She painted each fingernail a different color.",
+        "zh": "她给每片手指甲都涂上了不同的颜色。"
+      },
+      {
+        "en": "I broke a fingernail while opening the box.",
+        "zh": "我打开盒子时弄断了一片手指甲。"
+      },
+      {
+        "en": "A drop of blue ink stained my fingernail.",
+        "zh": "一滴蓝墨水染到了我的手指甲上。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "scottish": {
+    "word": "Scottish",
+    "route": "new",
+    "note": "",
+    "meaning_en": "relating to Scotland, its people or its culture",
+    "collocations": [
+      "a Scottish accent",
+      "Scottish music"
+    ],
+    "examples": [
+      {
+        "en": "I bought a scarf with a traditional Scottish pattern.",
+        "zh": "我买了一条带有苏格兰传统图案的围巾。"
+      },
+      {
+        "en": "Our teacher told us an old Scottish folk tale.",
+        "zh": "老师给我们讲了一个古老的苏格兰民间故事。"
+      },
+      {
+        "en": "We spent the weekend in a quiet Scottish village.",
+        "zh": "我们在苏格兰一个宁静的村庄度过了周末。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "softball": {
+    "word": "softball",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a game similar to baseball, or the larger ball used in it",
+    "collocations": [
+      "play softball",
+      "a softball team"
+    ],
+    "examples": [
+      {
+        "en": "We played softball on the school field after class.",
+        "zh": "放学后，我们在学校操场上打垒球。"
+      },
+      {
+        "en": "Our school softball team practices twice a week.",
+        "zh": "我们学校的垒球队每周训练两次。"
+      },
+      {
+        "en": "Would you like to play softball after school?",
+        "zh": "放学后想一起打垒球吗？"
+      }
+    ],
+    "difficulty": 2
+  },
+  "dining-room": {
+    "word": "dining room",
+    "route": "edit",
+    "note": "按本义采用常见写法 dining room。",
+    "meaning_en": "a room where people eat their meals",
+    "collocations": [
+      "a dining room table",
+      "a dining room chair"
+    ],
+    "examples": [
+      {
+        "en": "The whole family gathered around the dining room table.",
+        "zh": "全家人都围坐在餐厅的桌子旁。"
+      },
+      {
+        "en": "We carried the birthday cake into the dining room.",
+        "zh": "我们把生日蛋糕端进了餐厅。"
+      },
+      {
+        "en": "Sunlight poured through the dining room windows.",
+        "zh": "阳光从餐厅的窗户洒了进来。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "athletics": {
+    "word": "athletics",
+    "route": "new",
+    "note": "",
+    "meaning_en": "sports such as running, jumping and throwing",
+    "collocations": [
+      "an athletics club",
+      "an athletics track"
+    ],
+    "examples": [
+      {
+        "en": "Running and jumping are both part of athletics.",
+        "zh": "跑步和跳跃都属于田径运动。"
+      },
+      {
+        "en": "My sister joined an athletics club to learn the long jump.",
+        "zh": "我妹妹加入田径俱乐部学习跳远。"
+      },
+      {
+        "en": "The stadium will host an athletics competition on Saturday.",
+        "zh": "这座体育场周六将举办田径比赛。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "eyewitness": {
+    "word": "eyewitness",
+    "route": "new",
+    "note": "",
+    "meaning_en": "someone who saw an event happen in person",
+    "collocations": [
+      "an eyewitness account",
+      "an eyewitness to the accident"
+    ],
+    "examples": [
+      {
+        "en": "An eyewitness saw the blue car turn left.",
+        "zh": "一名目击者看到那辆蓝色汽车向左转了。"
+      },
+      {
+        "en": "The police asked an eyewitness to describe the driver.",
+        "zh": "警方请一位目击者描述司机的长相。"
+      },
+      {
+        "en": "An eyewitness described the moment the bridge collapsed.",
+        "zh": "一位目击者描述了大桥倒塌的那一刻。"
+      }
+    ],
+    "difficulty": 4
+  },
+  "mentally": {
+    "word": "mentally",
+    "route": "new",
+    "note": "",
+    "meaning_en": "in a way that involves the mind or thinking",
+    "collocations": [
+      "mentally prepared",
+      "mentally exhausted"
+    ],
+    "examples": [
+      {
+        "en": "I took a moment to prepare myself mentally for the race.",
+        "zh": "我花了点时间，为比赛做好心理准备。"
+      },
+      {
+        "en": "I felt mentally exhausted after solving all those puzzles.",
+        "zh": "解完那么多谜题后，我感到心力交瘁。"
+      },
+      {
+        "en": "She mentally rehearsed her speech before going on stage.",
+        "zh": "上台前，她在脑海里把演讲排练了一遍。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "woo": {
+    "word": "woo",
+    "route": "new",
+    "note": "",
+    "meaning_en": "to try to win someone's love or affection",
+    "collocations": [
+      "woo someone with flowers",
+      "try to woo someone"
+    ],
+    "examples": [
+      {
+        "en": "He sent her roses to woo her.",
+        "zh": "为了追求她，他送去了玫瑰花。"
+      },
+      {
+        "en": "He tried to woo her by writing a poem.",
+        "zh": "他试着写诗来追求她。"
+      },
+      {
+        "en": "In the play, two princes try to woo the same woman.",
+        "zh": "剧中，两位王子都想追求同一个女子。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "farmland": {
+    "word": "farmland",
+    "route": "new",
+    "note": "",
+    "meaning_en": "land used for growing crops or raising farm animals",
+    "collocations": [
+      "fertile farmland",
+      "an area of farmland"
+    ],
+    "examples": [
+      {
+        "en": "A tractor moved slowly across the farmland.",
+        "zh": "一辆拖拉机缓缓驶过农田。"
+      },
+      {
+        "en": "The river flooded a large area of farmland.",
+        "zh": "河水淹没了一大片农田。"
+      },
+      {
+        "en": "Fertile farmland stretches for miles on both sides of the road.",
+        "zh": "公路两旁的肥沃农田绵延数英里。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "pencil-box": {
+    "word": "pencil box",
+    "route": "edit",
+    "note": "按本义采用常见写法 pencil box。",
+    "meaning_en": "a small box for holding pencils and other school supplies",
+    "collocations": [
+      "a wooden pencil box",
+      "open a pencil box"
+    ],
+    "examples": [
+      {
+        "en": "I keep my colored pencils in a blue pencil box.",
+        "zh": "我把彩色铅笔放在一个蓝色铅笔盒里。"
+      },
+      {
+        "en": "There's a spare eraser in my blue pencil box.",
+        "zh": "我的蓝色铅笔盒里有一块备用橡皮。"
+      },
+      {
+        "en": "My pencil box fell off the desk and sprang open.",
+        "zh": "我的铅笔盒从书桌上掉下来，摔开了。"
+      }
+    ],
+    "difficulty": 1
+  },
+  "outspoken": {
+    "word": "outspoken",
+    "route": "new",
+    "note": "",
+    "meaning_en": "open and direct in expressing your opinions",
+    "collocations": [
+      "an outspoken critic",
+      "outspoken about an issue"
+    ],
+    "examples": [
+      {
+        "en": "While the others stayed silent, Mia was outspoken about the unfair rules.",
+        "zh": "其他人都没说话，米娅却直言这些规则不公平。"
+      },
+      {
+        "en": "The coach became an outspoken critic of the new schedule.",
+        "zh": "教练直言不讳地批评了新的赛程安排。"
+      },
+      {
+        "en": "My usually quiet friend was surprisingly outspoken at the meeting.",
+        "zh": "平时安静的朋友在会上竟然直言不讳。"
+      }
+    ],
+    "difficulty": 4
+  },
+  "popcorn": {
+    "word": "popcorn",
+    "route": "new",
+    "note": "",
+    "meaning_en": "corn that bursts into light, fluffy pieces when heated",
+    "collocations": [
+      "a bag of popcorn",
+      "make popcorn"
+    ],
+    "examples": [
+      {
+        "en": "The corn kernels burst into fluffy white popcorn.",
+        "zh": "玉米粒爆开，变成了蓬松雪白的爆米花。"
+      },
+      {
+        "en": "We shared a bag of popcorn at the movies.",
+        "zh": "看电影时，我们分着吃了一袋爆米花。"
+      },
+      {
+        "en": "The smell of warm popcorn filled the kitchen.",
+        "zh": "厨房里弥漫着热爆米花的香味。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "cocoa": {
+    "word": "cocoa",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a hot drink made with cocoa powder",
+    "collocations": [
+      "hot cocoa",
+      "a cup of cocoa"
+    ],
+    "examples": [
+      {
+        "en": "Grandma made us hot cocoa after our walk in the snow.",
+        "zh": "我们在雪地里散步回来后，奶奶给我们冲了热可可。"
+      },
+      {
+        "en": "Would you like a cup of cocoa before bed?",
+        "zh": "睡前想喝杯热可可吗？"
+      },
+      {
+        "en": "I like my cocoa with a little cinnamon on top.",
+        "zh": "我喜欢在热可可上撒一点肉桂粉。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "iceland": {
+    "word": "Iceland",
+    "route": "new",
+    "note": "",
+    "meaning_en": "an island country in the North Atlantic",
+    "collocations": [
+      "visit Iceland",
+      "the coast of Iceland"
+    ],
+    "examples": [
+      {
+        "en": "We saw glaciers and volcanoes on our trip to Iceland.",
+        "zh": "我们去冰岛旅行时看到了冰川和火山。"
+      },
+      {
+        "en": "My pen pal lives in a fishing village in Iceland.",
+        "zh": "我的笔友住在冰岛的一个渔村里。"
+      },
+      {
+        "en": "She hopes to see the northern lights in Iceland.",
+        "zh": "她希望能在冰岛看到北极光。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "swimming pool": {
+    "word": "swimming pool",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a large pool built for swimming",
+    "collocations": [
+      "an outdoor swimming pool",
+      "the edge of the swimming pool"
+    ],
+    "examples": [
+      {
+        "en": "I learned to float in the school swimming pool.",
+        "zh": "我在学校的游泳池里学会了漂浮。"
+      },
+      {
+        "en": "The indoor swimming pool opens at seven every morning.",
+        "zh": "室内游泳池每天早上七点开放。"
+      },
+      {
+        "en": "The lifeguard sat beside the swimming pool.",
+        "zh": "救生员坐在游泳池旁。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "bun": {
+    "word": "bun",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a small round bread roll",
+    "collocations": [
+      "a bread bun",
+      "a sweet bun"
+    ],
+    "examples": [
+      {
+        "en": "I cut the bun in half and spread butter on it.",
+        "zh": "我把小圆面包切成两半，抹上黄油。"
+      },
+      {
+        "en": "She bought a sweet bun for breakfast.",
+        "zh": "她买了个甜面包当早餐。"
+      },
+      {
+        "en": "He put a grilled sausage in a bun.",
+        "zh": "他把一根烤香肠夹进面包里。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "unrest": {
+    "word": "unrest",
+    "route": "new",
+    "note": "",
+    "meaning_en": "public anger and disorder in a community",
+    "collocations": [
+      "social unrest",
+      "political unrest"
+    ],
+    "examples": [
+      {
+        "en": "Many shops closed during the weeks of unrest.",
+        "zh": "在局势动荡的那几周里，许多商店都关门了。"
+      },
+      {
+        "en": "High food prices led to unrest in the capital.",
+        "zh": "高昂的食品价格导致首都局势动荡。"
+      },
+      {
+        "en": "The two sides held talks to end the unrest.",
+        "zh": "双方举行了会谈，希望平息动荡。"
+      }
+    ],
+    "difficulty": 4
+  },
+  "mailbox": {
+    "word": "mailbox",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a box where letters are delivered",
+    "collocations": [
+      "check the mailbox",
+      "an empty mailbox"
+    ],
+    "examples": [
+      {
+        "en": "A postcard from my cousin was waiting in the mailbox.",
+        "zh": "邮箱里有一张表姐寄来的明信片。"
+      },
+      {
+        "en": "I found a tiny nest inside our old mailbox.",
+        "zh": "我在旧邮箱里发现了一个小鸟窝。"
+      },
+      {
+        "en": "We painted our mailbox bright red.",
+        "zh": "我们把邮箱漆成了鲜红色。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "motto": {
+    "word": "motto",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a short phrase that expresses a guiding belief",
+    "collocations": [
+      "a personal motto",
+      "a school motto"
+    ],
+    "examples": [
+      {
+        "en": "My motto is to learn something new every day.",
+        "zh": "我的座右铭是每天学点新东西。"
+      },
+      {
+        "en": "The school motto is printed on every notebook.",
+        "zh": "每本笔记本上都印着校训。"
+      },
+      {
+        "en": "Our team chose a motto before the season began.",
+        "zh": "我们队在赛季开始前选定了一句座右铭。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "mid-autumn": {
+    "word": "Mid-Autumn",
+    "route": "edit",
+    "note": "按语境调整大小写，写作 Mid-Autumn。",
+    "meaning_en": "relating to the traditional festival in the middle of autumn",
+    "collocations": [
+      "the Mid-Autumn Festival",
+      "a Mid-Autumn gathering"
+    ],
+    "examples": [
+      {
+        "en": "We share mooncakes during the Mid-Autumn Festival.",
+        "zh": "中秋节时，我们一起吃月饼。"
+      },
+      {
+        "en": "The children made lanterns for our Mid-Autumn celebration.",
+        "zh": "孩子们为我们的中秋庆祝活动做了灯笼。"
+      },
+      {
+        "en": "We watched the full moon rise on the night of the Mid-Autumn Festival.",
+        "zh": "中秋之夜，我们看着圆月升起。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "crossroads": {
+    "word": "crossroads",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a place where two roads cross",
+    "collocations": [
+      "at the crossroads",
+      "reach a crossroads"
+    ],
+    "examples": [
+      {
+        "en": "Turn left at the traffic lights at the crossroads.",
+        "zh": "到了十字路口的红绿灯处就左转。"
+      },
+      {
+        "en": "A small café stands at the crossroads.",
+        "zh": "十字路口有一家小咖啡馆。"
+      },
+      {
+        "en": "We stopped at a crossroads to check the map.",
+        "zh": "我们在一个十字路口停下来查看地图。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "unsafe": {
+    "word": "unsafe",
+    "route": "new",
+    "note": "",
+    "meaning_en": "likely to cause harm or injury",
+    "collocations": [
+      "unsafe conditions",
+      "unsafe to use"
+    ],
+    "examples": [
+      {
+        "en": "A sign warned us that the bridge was unsafe.",
+        "zh": "一块牌子警告我们，这座桥不安全。"
+      },
+      {
+        "en": "The cracked ladder is unsafe to use.",
+        "zh": "这架有裂缝的梯子用起来不安全。"
+      },
+      {
+        "en": "The ice was too thin, so skating was unsafe.",
+        "zh": "冰层太薄，滑冰不安全。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "arabic": {
+    "word": "Arabic",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a language spoken in many parts of the Middle East and North Africa",
+    "collocations": [
+      "speak Arabic",
+      "learn Arabic"
+    ],
+    "examples": [
+      {
+        "en": "We read Arabic from right to left.",
+        "zh": "我们从右往左读阿拉伯语。"
+      },
+      {
+        "en": "My neighbour taught me how to say hello in Arabic.",
+        "zh": "邻居教我用阿拉伯语问好。"
+      },
+      {
+        "en": "Can you translate this letter into Arabic?",
+        "zh": "你能把这封信翻译成阿拉伯语吗？"
+      }
+    ],
+    "difficulty": 2
+  },
+  "rainfall": {
+    "word": "rainfall",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the amount of rain that falls in a place",
+    "collocations": [
+      "annual rainfall",
+      "heavy rainfall"
+    ],
+    "examples": [
+      {
+        "en": "Our class measured the rainfall in the school garden.",
+        "zh": "我们班在学校的花园里测量了降雨量。"
+      },
+      {
+        "en": "The valley gets very little rainfall in winter.",
+        "zh": "这座山谷冬天的降雨量很少。"
+      },
+      {
+        "en": "Heavy rainfall flooded the fields overnight.",
+        "zh": "一夜的大量降雨淹没了农田。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "good-bye": {
+    "word": "good-bye",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a word used when people part",
+    "collocations": [
+      "say good-bye",
+      "wave good-bye"
+    ],
+    "examples": [
+      {
+        "en": "We waved good-bye as the train pulled away.",
+        "zh": "火车缓缓开动时，我们挥手道别。"
+      },
+      {
+        "en": "She hugged her friends and said good-bye.",
+        "zh": "她拥抱了朋友们，向他们道别。"
+      },
+      {
+        "en": "It was hard to say good-bye to our old home.",
+        "zh": "告别老家真让人舍不得。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "paddle": {
+    "word": "paddle",
+    "route": "new",
+    "note": "",
+    "meaning_en": "to move a boat through water with a paddle",
+    "collocations": [
+      "paddle a canoe",
+      "paddle upstream"
+    ],
+    "examples": [
+      {
+        "en": "Can you help me paddle the canoe across the lake?",
+        "zh": "你能帮我一起把独木舟划到湖对岸吗？"
+      },
+      {
+        "en": "We had to paddle hard against the current.",
+        "zh": "我们得用力划桨才能逆流而上。"
+      },
+      {
+        "en": "Let's paddle back to the shore before dark.",
+        "zh": "我们趁天黑前划回岸边吧。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "punctuate": {
+    "word": "punctuate",
+    "route": "new",
+    "note": "",
+    "meaning_en": "to add marks such as commas and full stops to writing",
+    "collocations": [
+      "punctuate a sentence",
+      "punctuate a paragraph"
+    ],
+    "examples": [
+      {
+        "en": "How would you punctuate this sentence to show surprise?",
+        "zh": "你会怎样给这个句子加标点来表示惊讶？"
+      },
+      {
+        "en": "Our teacher showed us how to punctuate dialogue.",
+        "zh": "老师教我们怎样给对话加标点。"
+      },
+      {
+        "en": "Use a comma to punctuate the greeting in your letter.",
+        "zh": "在信的开头称呼后面加个逗号。"
+      }
+    ],
+    "difficulty": 4
+  },
+  "unmarried": {
+    "word": "unmarried",
+    "route": "new",
+    "note": "",
+    "meaning_en": "not married",
+    "collocations": [
+      "remain unmarried",
+      "an unmarried couple"
+    ],
+    "examples": [
+      {
+        "en": "My aunt is unmarried and lives with her two cats.",
+        "zh": "我姑姑还没结婚，和她的两只猫住在一起。"
+      },
+      {
+        "en": "Both brothers were unmarried when they opened the shop.",
+        "zh": "兄弟俩开店时都还没结婚。"
+      },
+      {
+        "en": "She chose to remain unmarried.",
+        "zh": "她选择保持单身。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "armchair": {
+    "word": "armchair",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a chair with supports for your arms",
+    "collocations": [
+      "a comfortable armchair",
+      "sit in an armchair"
+    ],
+    "examples": [
+      {
+        "en": "Dad fell asleep in the old armchair by the window.",
+        "zh": "爸爸坐在窗边的旧扶手椅上睡着了。"
+      },
+      {
+        "en": "The cat curled up in my favourite armchair.",
+        "zh": "猫蜷在我最喜欢的扶手椅上。"
+      },
+      {
+        "en": "We moved the armchair closer to the fire.",
+        "zh": "我们把扶手椅往炉火旁挪了挪。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "cd-rom": {
+    "word": "CD-ROM",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a disc that stores computer data that users can read but cannot change",
+    "collocations": [
+      "a CD-ROM drive",
+      "on a CD-ROM"
+    ],
+    "examples": [
+      {
+        "en": "The old dictionary came with a CD-ROM of pronunciation exercises.",
+        "zh": "这本老词典附带一张收录了发音练习的只读光盘。"
+      },
+      {
+        "en": "I found a map of our town on an old CD-ROM.",
+        "zh": "我在一张旧的只读光盘上找到了我们镇的地图。"
+      },
+      {
+        "en": "Insert the CD-ROM to install the game.",
+        "zh": "放入这张只读光盘来安装游戏。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "bathtub": {
+    "word": "bathtub",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a large tub that you sit in to wash yourself",
+    "collocations": [
+      "fill the bathtub",
+      "an empty bathtub"
+    ],
+    "examples": [
+      {
+        "en": "Soap bubbles spilled over the edge of the bathtub.",
+        "zh": "肥皂泡从浴缸边缘溢了出来。"
+      },
+      {
+        "en": "A yellow toy duck floated in the bathtub.",
+        "zh": "浴缸里漂着一只黄色的玩具鸭。"
+      },
+      {
+        "en": "I ran warm water into the bathtub.",
+        "zh": "我往浴缸里放了些温水。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "cheers": {
+    "word": "cheers",
+    "route": "new",
+    "note": "",
+    "meaning_en": "used when raising a glass to celebrate",
+    "collocations": [
+      "Cheers to you!",
+      "Cheers to friendship!"
+    ],
+    "examples": [
+      {
+        "en": "Cheers to our new team!",
+        "zh": "为我们的新团队干杯！"
+      },
+      {
+        "en": "“Cheers!” we shouted as we raised our glasses.",
+        "zh": "“干杯！”我们举起杯子大声喊道。"
+      },
+      {
+        "en": "Cheers to the happy couple!",
+        "zh": "为这对幸福的新人干杯！"
+      }
+    ],
+    "difficulty": 2
+  },
+  "leftover": {
+    "word": "leftover",
+    "route": "new",
+    "note": "",
+    "meaning_en": "remaining after a meal or activity",
+    "collocations": [
+      "leftover food",
+      "leftover rice"
+    ],
+    "examples": [
+      {
+        "en": "We packed the leftover rice in a box to take home.",
+        "zh": "我们把吃剩的米饭装进盒子里带回家。"
+      },
+      {
+        "en": "I used leftover chicken to make sandwiches.",
+        "zh": "我用吃剩的鸡肉做了三明治。"
+      },
+      {
+        "en": "Is there any leftover pizza in the fridge?",
+        "zh": "冰箱里还有吃剩的比萨吗？"
+      }
+    ],
+    "difficulty": 2
+  },
+  "worn": {
+    "word": "worn",
+    "route": "new",
+    "note": "",
+    "meaning_en": "damaged by long or frequent use",
+    "collocations": [
+      "worn shoes",
+      "a worn carpet"
+    ],
+    "examples": [
+      {
+        "en": "My boots were so worn that I could see my toes.",
+        "zh": "我的靴子破旧得都能看见脚趾了。"
+      },
+      {
+        "en": "The knees of these jeans are thin and worn.",
+        "zh": "这条牛仔裤的膝盖处已经磨得很薄了。"
+      },
+      {
+        "en": "The carpet was worn where people walked most.",
+        "zh": "经常有人走过的地方，地毯已经磨旧了。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "thunderstorm": {
+    "word": "thunderstorm",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a storm with thunder and lightning",
+    "collocations": [
+      "a severe thunderstorm",
+      "during a thunderstorm"
+    ],
+    "examples": [
+      {
+        "en": "A flash of lightning lit up the sky during the thunderstorm.",
+        "zh": "雷暴雨中，一道闪电照亮了天空。"
+      },
+      {
+        "en": "The picnic ended early when a thunderstorm struck.",
+        "zh": "雷暴雨来袭，野餐提前结束了。"
+      },
+      {
+        "en": "The thunderstorm woke me up at midnight.",
+        "zh": "半夜，雷暴雨把我惊醒了。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "ambassadress": {
+    "word": "ambassadress",
+    "route": "new",
+    "note": "",
+    "meaning_en": "an old-fashioned word for a woman who represents her country abroad",
+    "collocations": [
+      "serve as ambassadress",
+      "the new ambassadress"
+    ],
+    "examples": [
+      {
+        "en": "In the old novel, the ambassadress speaks for her country.",
+        "zh": "在这部老小说里，那位女大使代表她的国家发言。"
+      },
+      {
+        "en": "The story follows a young ambassadress on her first trip abroad.",
+        "zh": "故事讲述了一位年轻女大使首次出国的经历。"
+      },
+      {
+        "en": "The portrait shows the ambassadress at the royal court.",
+        "zh": "这幅肖像画描绘了那位女大使在王宫里的样子。"
+      }
+    ],
+    "difficulty": 4
+  },
+  "willingly": {
+    "word": "willingly",
+    "route": "new",
+    "note": "",
+    "meaning_en": "gladly and without being forced",
+    "collocations": [
+      "help willingly",
+      "willingly agree"
+    ],
+    "examples": [
+      {
+        "en": "She raised her hand and willingly offered to help.",
+        "zh": "她举起手，欣然表示愿意帮忙。"
+      },
+      {
+        "en": "He willingly shared his notes with a classmate who had been ill.",
+        "zh": "他很乐意把笔记分享给之前生病的同学。"
+      },
+      {
+        "en": "The children willingly helped clean up after the party.",
+        "zh": "聚会结束后，孩子们很乐意帮忙收拾。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "bungalow": {
+    "word": "bungalow",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a house usually built on one level",
+    "collocations": [
+      "a seaside bungalow",
+      "live in a bungalow"
+    ],
+    "examples": [
+      {
+        "en": "Our bungalow has all its rooms on one floor.",
+        "zh": "我们住的平房里，所有房间都在同一层。"
+      },
+      {
+        "en": "We rented a small bungalow near the beach.",
+        "zh": "我们在海滩附近租了间小平房。"
+      },
+      {
+        "en": "A white bungalow stood at the end of the lane.",
+        "zh": "小巷尽头有一座白色平房。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "headteacher": {
+    "word": "headteacher",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the person in charge of a school",
+    "collocations": [
+      "a new headteacher",
+      "the headteacher's office"
+    ],
+    "examples": [
+      {
+        "en": "The headteacher welcomed the new students at the school gate.",
+        "zh": "校长在校门口迎接新生。"
+      },
+      {
+        "en": "Our headteacher gave out the prizes on sports day.",
+        "zh": "校长在运动会上颁了奖。"
+      },
+      {
+        "en": "We asked the headteacher for a bigger playground.",
+        "zh": "我们向校长提出想要一个更大的操场。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "breathless": {
+    "word": "breathless",
+    "route": "new",
+    "note": "",
+    "meaning_en": "unable to breathe easily",
+    "collocations": [
+      "feel breathless",
+      "leave someone breathless"
+    ],
+    "examples": [
+      {
+        "en": "We were breathless after running up the hill.",
+        "zh": "我们跑上山坡后，累得上气不接下气。"
+      },
+      {
+        "en": "The long swim left me breathless.",
+        "zh": "游了那么远，我累得气喘吁吁。"
+      },
+      {
+        "en": "She was too breathless to finish the sentence.",
+        "zh": "她喘得连这句话都说不完。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "bookshelf": {
+    "word": "bookshelf",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a shelf for holding books",
+    "collocations": [
+      "a wooden bookshelf",
+      "on the bookshelf"
+    ],
+    "examples": [
+      {
+        "en": "I arranged the books on my bookshelf by colour.",
+        "zh": "我把书架上的书按颜色排好了。"
+      },
+      {
+        "en": "Can you reach the top of the bookshelf?",
+        "zh": "你够得着书架顶端吗？"
+      },
+      {
+        "en": "The new bookshelf fits neatly under the window.",
+        "zh": "新书架正好放在窗户下面。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "beancurd": {
+    "word": "bean curd",
+    "route": "redirect",
+    "note": "采用词库中已有的分写形式 bean curd。",
+    "meaning_en": "a soft food made from soya milk, also called tofu",
+    "collocations": [
+      "fried bean curd",
+      "a block of bean curd"
+    ],
+    "examples": [
+      {
+        "en": "Cut the bean curd into small cubes for the soup.",
+        "zh": "把豆腐切成小方块，用来煮汤。"
+      },
+      {
+        "en": "We ordered fried bean curd with vegetables.",
+        "zh": "我们点了炸豆腐配蔬菜。"
+      },
+      {
+        "en": "My grandmother makes bean curd from fresh soya milk.",
+        "zh": "奶奶用新鲜豆浆做豆腐。"
+      }
+    ]
+  },
+  "redirect": {
+    "word": "redirect",
+    "route": "new",
+    "note": "",
+    "meaning_en": "to send something to a different address or place",
+    "collocations": [
+      "redirect mail",
+      "redirect a parcel"
+    ],
+    "examples": [
+      {
+        "en": "Could you redirect my mail to my new address?",
+        "zh": "能把我的邮件转寄到新地址吗？"
+      },
+      {
+        "en": "The post office can redirect your parcels while you are away.",
+        "zh": "你不在家时，邮局可以帮你转寄包裹。"
+      },
+      {
+        "en": "Please redirect any letters for me to my office.",
+        "zh": "请把寄给我的信转寄到我的办公室。"
+      }
+    ],
+    "difficulty": 4
+  },
+  "birthplace": {
+    "word": "birthplace",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the place where someone was born",
+    "collocations": [
+      "the birthplace of a poet",
+      "visit your birthplace"
+    ],
+    "examples": [
+      {
+        "en": "Grandpa marked his birthplace on the map with a red pin.",
+        "zh": "爷爷用一枚红色图钉在地图上标出了他的出生地。"
+      },
+      {
+        "en": "We visited the poet's birthplace during our school trip.",
+        "zh": "学校组织郊游时，我们参观了这位诗人的出生地。"
+      },
+      {
+        "en": "The form asks for your date of birth and your birthplace.",
+        "zh": "这张表要求填写出生日期和出生地。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "unconditional": {
+    "word": "unconditional",
+    "route": "new",
+    "note": "",
+    "meaning_en": "given without requiring anything in return",
+    "collocations": [
+      "unconditional love",
+      "unconditional support"
+    ],
+    "examples": [
+      {
+        "en": "My parents' love is unconditional, even when I make mistakes.",
+        "zh": "父母对我的爱是无条件的，即使我犯了错也一样。"
+      },
+      {
+        "en": "The coach gave the injured player unconditional support.",
+        "zh": "教练给了受伤的队员无条件的支持。"
+      },
+      {
+        "en": "They offered the family unconditional help.",
+        "zh": "他们向这家人提供了无条件的帮助。"
+      }
+    ],
+    "difficulty": 4
+  },
+  "squid": {
+    "word": "squid",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a sea animal with a long body, eight arms and two longer tentacles",
+    "collocations": [
+      "a giant squid",
+      "squid ink"
+    ],
+    "examples": [
+      {
+        "en": "A cloud of dark ink hid the squid from view.",
+        "zh": "一团黑色的墨汁遮住了鱿鱼的身影。"
+      },
+      {
+        "en": "At the aquarium, we watched a squid swim backwards.",
+        "zh": "在水族馆里，我们看到一只鱿鱼倒着游。"
+      },
+      {
+        "en": "The cook sliced the squid into rings.",
+        "zh": "厨师把鱿鱼切成了圈。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "bedclothes": {
+    "word": "bedclothes",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the sheets and covers used on a bed",
+    "collocations": [
+      "change the bedclothes",
+      "clean bedclothes"
+    ],
+    "examples": [
+      {
+        "en": "We hung the clean bedclothes out to dry in the sun.",
+        "zh": "我们把洗好的床单和被套挂到外面晾晒。"
+      },
+      {
+        "en": "The child pulled the bedclothes up to her chin.",
+        "zh": "小女孩把被子拉到了下巴底下。"
+      },
+      {
+        "en": "I changed the bedclothes before our guests arrived.",
+        "zh": "客人到来之前，我换了床单和被套。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "spoken": {
+    "word": "spoken",
+    "route": "new",
+    "note": "",
+    "meaning_en": "expressed in speech rather than in writing",
+    "collocations": [
+      "spoken English",
+      "spoken language"
+    ],
+    "examples": [
+      {
+        "en": "Please follow the spoken instructions you hear through your headphones.",
+        "zh": "请按照耳机里传来的口头指示操作。"
+      },
+      {
+        "en": "Watching films helped me improve my spoken English.",
+        "zh": "看电影帮助我提高了英语口语水平。"
+      },
+      {
+        "en": "The test has a written part and a spoken part.",
+        "zh": "考试分笔试和口试两部分。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "frenchman": {
+    "word": "Frenchman",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a man from France",
+    "collocations": [
+      "a young Frenchman",
+      "a Frenchman from Paris"
+    ],
+    "examples": [
+      {
+        "en": "A Frenchman taught us how to bake a baguette.",
+        "zh": "一位法国男子教我们烤法棍面包。"
+      },
+      {
+        "en": "The Frenchman sitting next to me was from Lyon.",
+        "zh": "坐在我旁边的法国男子来自里昂。"
+      },
+      {
+        "en": "A Frenchman won the cycling race.",
+        "zh": "一位法国男子赢得了自行车比赛。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "untrue": {
+    "word": "untrue",
+    "route": "new",
+    "note": "",
+    "meaning_en": "not based on facts",
+    "collocations": [
+      "completely untrue",
+      "an untrue statement"
+    ],
+    "examples": [
+      {
+        "en": "The rumour that our school was closing turned out to be untrue.",
+        "zh": "有关我们学校要关闭的传言最终被证实是假的。"
+      },
+      {
+        "en": "The claim that I lost the keys is untrue.",
+        "zh": "说我弄丢了钥匙，这个说法不属实。"
+      },
+      {
+        "en": "What he said about my brother was completely untrue.",
+        "zh": "他关于我哥哥的那番话完全不属实。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "beddings": {
+    "word": "bedding",
+    "route": "redirect",
+    "note": "表示寝具时用不可数名词 bedding，已有对应词条。",
+    "meaning_en": "sheets, blankets and other covers used on a bed",
+    "collocations": [
+      "fresh bedding",
+      "a set of bedding"
+    ],
+    "examples": [
+      {
+        "en": "We put fresh bedding on the guest bed.",
+        "zh": "我们给客房的床换上了干净的寝具。"
+      },
+      {
+        "en": "The camp provides beds, but you must bring your own bedding.",
+        "zh": "营地提供床，但寝具得自己带。"
+      },
+      {
+        "en": "The hotel washes all its bedding on site.",
+        "zh": "这家酒店的寝具全都在店内清洗。"
+      }
+    ]
+  },
+  "battleground": {
+    "word": "battleground",
+    "route": "new",
+    "note": "",
+    "meaning_en": "an area where a battle is fought",
+    "collocations": [
+      "a former battleground",
+      "on the battleground"
+    ],
+    "examples": [
+      {
+        "en": "The field was once a battleground for two armies.",
+        "zh": "这片田野曾是两军交战的战场。"
+      },
+      {
+        "en": "An old stone wall marks the edge of the battleground.",
+        "zh": "一道古老的石墙标出了战场的边界。"
+      },
+      {
+        "en": "The guide led us across the ancient battleground.",
+        "zh": "导游带我们穿过了古战场。"
+      }
+    ],
+    "difficulty": 4
+  },
+  "bent": {
+    "word": "bent",
+    "route": "new",
+    "note": "",
+    "meaning_en": "curved or twisted out of a straight or regular shape",
+    "collocations": [
+      "a bent nail",
+      "a bent spoon"
+    ],
+    "examples": [
+      {
+        "en": "A paper clip is a piece of bent wire.",
+        "zh": "回形针是用一段弯曲的金属丝做成的。"
+      },
+      {
+        "en": "My bike has a bent wheel after the crash.",
+        "zh": "撞车后，我的自行车有个轮子变形了。"
+      },
+      {
+        "en": "One of the forks has a bent handle.",
+        "zh": "有一把叉子的柄弯了。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "coke": {
+    "word": "Coke",
+    "route": "edit",
+    "note": "按语境调整大小写，写作 Coke。",
+    "meaning_en": "a brand name for a cola drink",
+    "collocations": [
+      "a can of Coke",
+      "a bottle of Coke"
+    ],
+    "examples": [
+      {
+        "en": "I ordered a Coke with ice and a slice of lemon.",
+        "zh": "我点了一杯加冰和柠檬片的可乐。"
+      },
+      {
+        "en": "We shared a bottle of Coke at lunch.",
+        "zh": "午饭时我们分着喝了一瓶可乐。"
+      },
+      {
+        "en": "Would you like a cold can of Coke?",
+        "zh": "你想喝一罐冰可乐吗？"
+      }
+    ],
+    "difficulty": 2
+  },
+  "firewood": {
+    "word": "firewood",
+    "route": "new",
+    "note": "",
+    "meaning_en": "wood used as fuel for a fire",
+    "collocations": [
+      "chop firewood",
+      "a pile of firewood"
+    ],
+    "examples": [
+      {
+        "en": "We gathered dry branches for firewood.",
+        "zh": "我们捡了些干树枝当柴烧。"
+      },
+      {
+        "en": "Dad stacked the firewood beside the shed.",
+        "zh": "爸爸把木柴整齐地堆在棚子旁边。"
+      },
+      {
+        "en": "We ran out of firewood just before spring.",
+        "zh": "快到春天时，我们的木柴用完了。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "cance": {
+    "word": "Cance",
+    "route": "note",
+    "note": "原词典标为人名。以下只用作故事人物的姓氏，不纳入英语练习。",
+    "meaning_en": "a fictional family name used in these examples",
+    "collocations": [
+      "Ms Cance",
+      "the Cance family"
+    ],
+    "examples": [
+      {
+        "en": "In our story, Ms Cance wears a name badge.",
+        "zh": "在我们的故事中，坎斯女士戴着名牌。"
+      },
+      {
+        "en": "The Cance family lives above a little bookshop in the story.",
+        "zh": "故事里的坎斯一家住在一家小书店楼上。"
+      },
+      {
+        "en": "At the end of the story, Ms Cance opens a library.",
+        "zh": "故事结尾，坎斯女士开了一家图书馆。"
+      }
+    ]
+  },
+  "bookcase": {
+    "word": "bookcase",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a piece of furniture with shelves for books",
+    "collocations": [
+      "a tall bookcase",
+      "a wooden bookcase"
+    ],
+    "examples": [
+      {
+        "en": "She kept her favourite books in a bookcase with glass doors.",
+        "zh": "她把最喜欢的书放在一个带玻璃门的书柜里。"
+      },
+      {
+        "en": "The tall bookcase almost touches the ceiling.",
+        "zh": "那个高高的书柜几乎顶到了天花板。"
+      },
+      {
+        "en": "The children built a bookcase from old wooden boxes.",
+        "zh": "孩子们用旧木箱搭了个书柜。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "veal": {
+    "word": "veal",
+    "route": "new",
+    "note": "",
+    "meaning_en": "meat from a young calf",
+    "collocations": [
+      "roast veal",
+      "a veal chop"
+    ],
+    "examples": [
+      {
+        "en": "The chef used veal to make a rich stew.",
+        "zh": "厨师用小牛肉做了一锅浓香的炖菜。"
+      },
+      {
+        "en": "The menu lists veal with mushrooms as today's special.",
+        "zh": "菜单上写着今日特菜是蘑菇配小牛肉。"
+      },
+      {
+        "en": "He chose roast veal for his main course.",
+        "zh": "他的主菜选了烤小牛肉。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "flaming": {
+    "word": "flaming",
+    "route": "new",
+    "note": "",
+    "meaning_en": "burning with bright flames",
+    "collocations": [
+      "a flaming torch",
+      "flaming logs"
+    ],
+    "examples": [
+      {
+        "en": "Sparks rose from the flaming logs in the fireplace.",
+        "zh": "壁炉里木柴熊熊燃烧，火星向上飞舞。"
+      },
+      {
+        "en": "The performers carried flaming torches through the square.",
+        "zh": "表演者举着熊熊燃烧的火把穿过广场。"
+      },
+      {
+        "en": "In the painting, a flaming sword lights up the cave.",
+        "zh": "画里，一把燃烧的剑照亮了山洞。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "unimportant": {
+    "word": "unimportant",
+    "route": "new",
+    "note": "",
+    "meaning_en": "having little value or influence",
+    "collocations": [
+      "an unimportant detail",
+      "seem unimportant"
+    ],
+    "examples": [
+      {
+        "en": "Leave out the unimportant details when you retell the story.",
+        "zh": "复述故事时，省略那些不重要的细节。"
+      },
+      {
+        "en": "The colour of the folder is unimportant.",
+        "zh": "文件夹是什么颜色并不重要。"
+      },
+      {
+        "en": "The mistake seemed unimportant at first.",
+        "zh": "起初，这个错误似乎无关紧要。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "chips": {
+    "word": "chips",
+    "route": "new",
+    "note": "",
+    "meaning_en": "strips of potato fried in hot oil",
+    "collocations": [
+      "fish and chips",
+      "a portion of chips"
+    ],
+    "examples": [
+      {
+        "en": "We shared a bag of hot chips by the sea.",
+        "zh": "我们在海边分着吃了一袋热腾腾的炸薯条。"
+      },
+      {
+        "en": "We had fish and chips for lunch.",
+        "zh": "午饭我们吃了炸鱼薯条。"
+      },
+      {
+        "en": "Do you want salt and vinegar on your chips?",
+        "zh": "你的炸薯条要加盐和醋吗？"
+      }
+    ],
+    "difficulty": 2
+  },
+  "gale": {
+    "word": "gale",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a very strong wind",
+    "collocations": [
+      "a fierce gale",
+      "in a gale"
+    ],
+    "examples": [
+      {
+        "en": "A gale whipped up huge waves along the coast.",
+        "zh": "狂风在海岸边掀起了巨浪。"
+      },
+      {
+        "en": "The wind grew stronger until it became a gale.",
+        "zh": "风越刮越大，最后成了狂风。"
+      },
+      {
+        "en": "The old tree came down in last night's gale.",
+        "zh": "那棵老树在昨晚的狂风中倒了。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "seaweed": {
+    "word": "seaweed",
+    "route": "new",
+    "note": "",
+    "meaning_en": "plant-like growth that lives in the sea",
+    "collocations": [
+      "dried seaweed",
+      "a strand of seaweed"
+    ],
+    "examples": [
+      {
+        "en": "Long strands of green seaweed floated in the waves.",
+        "zh": "一条条长长的绿色海藻在波浪中漂浮。"
+      },
+      {
+        "en": "We wrapped the rice in dried seaweed.",
+        "zh": "我们用干海苔把米饭包了起来。"
+      },
+      {
+        "en": "The tide left piles of seaweed on the beach.",
+        "zh": "退潮后，沙滩上留下了一堆堆海藻。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "mummy": {
+    "word": "mummy",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a child's word for mother",
+    "collocations": [
+      "my mummy",
+      "Mummy and Daddy"
+    ],
+    "examples": [
+      {
+        "en": "Mummy, can I hold your hand?",
+        "zh": "妈妈，我能牵着你的手吗？"
+      },
+      {
+        "en": "The little boy drew a picture for his mummy.",
+        "zh": "小男孩给妈妈画了一幅画。"
+      },
+      {
+        "en": "My little sister wants her mummy to read her a story.",
+        "zh": "我妹妹想让妈妈给她读个故事。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "workday": {
+    "word": "workday",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a day when a person works",
+    "collocations": [
+      "a normal workday",
+      "a busy workday"
+    ],
+    "examples": [
+      {
+        "en": "Monday is my first workday after the holiday.",
+        "zh": "星期一是我假期后的第一个工作日。"
+      },
+      {
+        "en": "She goes for a short walk at the end of each workday.",
+        "zh": "每个工作日结束后，她都会出去散一会儿步。"
+      },
+      {
+        "en": "What time does your workday usually begin?",
+        "zh": "你平时工作日几点开始上班？"
+      }
+    ],
+    "difficulty": 2
+  },
+  "dept.": {
+    "word": "Dept.",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a short form of department",
+    "collocations": [
+      "the English Dept.",
+      "the Finance Dept."
+    ],
+    "examples": [
+      {
+        "en": "Please send this form to the Sales Dept. on the third floor.",
+        "zh": "请把这张表交到三楼的销售部。"
+      },
+      {
+        "en": "The History Dept. is hosting a talk on ancient cities.",
+        "zh": "历史系将举办一场有关古代城市的讲座。"
+      },
+      {
+        "en": "I sent my question to the English Dept. by email.",
+        "zh": "我用电子邮件把问题发给了英语系。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "skillfully": {
+    "word": "skillfully",
+    "route": "new",
+    "note": "",
+    "meaning_en": "with great ability and control",
+    "collocations": [
+      "skillfully made",
+      "handle something skillfully"
+    ],
+    "examples": [
+      {
+        "en": "The performer skillfully juggled five balls at once.",
+        "zh": "表演者同时抛接五个球，动作十分娴熟。"
+      },
+      {
+        "en": "She skillfully guided the boat between the rocks.",
+        "zh": "她熟练地驾船从礁石之间穿过。"
+      },
+      {
+        "en": "The tailor skillfully repaired the tear in my coat.",
+        "zh": "裁缝熟练地补好了我外套上的破口。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "bathrobe": {
+    "word": "bathrobe",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a loose robe worn before or after a bath",
+    "collocations": [
+      "a cotton bathrobe",
+      "put on a bathrobe"
+    ],
+    "examples": [
+      {
+        "en": "I put on a soft bathrobe after my shower.",
+        "zh": "淋浴后，我穿上了一件柔软的浴袍。"
+      },
+      {
+        "en": "My blue bathrobe hangs behind the door.",
+        "zh": "我的蓝色浴袍挂在门后。"
+      },
+      {
+        "en": "She tied the belt of her bathrobe.",
+        "zh": "她系好了浴袍的带子。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "snowball": {
+    "word": "snowball",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a ball made by pressing snow together",
+    "collocations": [
+      "make a snowball",
+      "a snowball fight"
+    ],
+    "examples": [
+      {
+        "en": "She rolled a handful of snow into a snowball.",
+        "zh": "她捧起一把雪，搓成一个雪球。"
+      },
+      {
+        "en": "A snowball landed right on my hat.",
+        "zh": "一个雪球正好砸在我的帽子上。"
+      },
+      {
+        "en": "The snowball melted in my hands.",
+        "zh": "雪球在我手里融化了。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "brotherhood": {
+    "word": "brotherhood",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a feeling of friendship and loyalty within a group",
+    "collocations": [
+      "a sense of brotherhood",
+      "a spirit of brotherhood"
+    ],
+    "examples": [
+      {
+        "en": "Helping each other through hard times gave the teammates a sense of brotherhood.",
+        "zh": "队友们在困难时相互扶持，彼此有了手足般的情谊。"
+      },
+      {
+        "en": "The club promotes a spirit of brotherhood among its members.",
+        "zh": "这个俱乐部提倡成员之间要有手足之情。"
+      },
+      {
+        "en": "Their years at sea created a lasting bond of brotherhood.",
+        "zh": "多年的海上生活让他们结下了深厚而持久的手足情谊。"
+      }
+    ],
+    "difficulty": 4
+  },
+  "ouch": {
+    "word": "ouch",
+    "route": "new",
+    "note": "",
+    "meaning_en": "used to show sudden pain",
+    "collocations": [
+      "Ouch, that hurts!",
+      "Ouch, my toe!"
+    ],
+    "examples": [
+      {
+        "en": "Ouch! I bumped my knee on the desk.",
+        "zh": "哎哟！我的膝盖撞到书桌上了。"
+      },
+      {
+        "en": "Ouch! That thorn pricked my finger.",
+        "zh": "哎哟！那根刺扎到我的手指了。"
+      },
+      {
+        "en": "Ouch, you just stepped on my foot!",
+        "zh": "哎哟，你踩到我的脚了！"
+      }
+    ],
+    "difficulty": 1
+  },
+  "toothbrush": {
+    "word": "toothbrush",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a small brush for cleaning teeth",
+    "collocations": [
+      "an electric toothbrush",
+      "a new toothbrush"
+    ],
+    "examples": [
+      {
+        "en": "My blue toothbrush stands in a cup by the sink.",
+        "zh": "我的蓝色牙刷插在洗手池旁的杯子里。"
+      },
+      {
+        "en": "I packed a clean toothbrush for the trip.",
+        "zh": "我为这次旅行带上了一把干净的牙刷。"
+      },
+      {
+        "en": "Where did you put my electric toothbrush?",
+        "zh": "你把我的电动牙刷放在哪儿了？"
+      }
+    ],
+    "difficulty": 1
+  },
+  "dvd": {
+    "word": "DVD",
+    "route": "edit",
+    "note": "按语境调整大小写，写作 DVD。",
+    "meaning_en": "a disc used to store films or other digital information",
+    "collocations": [
+      "a DVD player",
+      "watch a DVD"
+    ],
+    "examples": [
+      {
+        "en": "We borrowed a DVD from the library and watched the film at home.",
+        "zh": "我们从图书馆借了一张电影光盘，回家看了这部电影。"
+      },
+      {
+        "en": "My uncle gave me a DVD of his favourite concert.",
+        "zh": "叔叔送了我一张他最喜欢的音乐会的录像光盘。"
+      },
+      {
+        "en": "The film is now available on DVD.",
+        "zh": "这部电影现在出光盘版了。"
+      }
+    ],
+    "difficulty": 1
+  },
+  "stairs": {
+    "word": "stairs",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a set of steps between different levels of a building",
+    "collocations": [
+      "climb the stairs",
+      "at the foot of the stairs"
+    ],
+    "examples": [
+      {
+        "en": "I climbed the stairs to the top floor.",
+        "zh": "我沿着楼梯爬到了顶楼。"
+      },
+      {
+        "en": "She heard footsteps coming down the stairs.",
+        "zh": "她听到了下楼的脚步声。"
+      },
+      {
+        "en": "Please take the stairs to the next floor.",
+        "zh": "请走楼梯到楼上。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "toothpaste": {
+    "word": "toothpaste",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a paste used with a toothbrush to clean teeth",
+    "collocations": [
+      "a tube of toothpaste",
+      "mint toothpaste"
+    ],
+    "examples": [
+      {
+        "en": "Squeeze a little toothpaste onto your toothbrush.",
+        "zh": "往牙刷上挤一点牙膏。"
+      },
+      {
+        "en": "We bought a tube of mint toothpaste.",
+        "zh": "我们买了一管薄荷味牙膏。"
+      },
+      {
+        "en": "This toothpaste tastes like strawberries.",
+        "zh": "这款牙膏是草莓味的。"
+      }
+    ],
+    "difficulty": 1
+  },
+  "playmate": {
+    "word": "playmate",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a friend a child plays with",
+    "collocations": [
+      "a childhood playmate",
+      "a new playmate"
+    ],
+    "examples": [
+      {
+        "en": "My childhood playmate and I used to kick a ball around after school.",
+        "zh": "小时候，我常和玩伴一起在放学后踢球。"
+      },
+      {
+        "en": "Our new neighbour soon became my sister's favourite playmate.",
+        "zh": "新搬来的邻居很快就成了我妹妹最喜欢的玩伴。"
+      },
+      {
+        "en": "The little boy was looking for a playmate in the park.",
+        "zh": "小男孩在公园里找玩伴。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "westwards": {
+    "word": "westwards",
+    "route": "new",
+    "note": "",
+    "meaning_en": "towards the west",
+    "collocations": [
+      "travel westwards",
+      "move westwards"
+    ],
+    "examples": [
+      {
+        "en": "We sailed westwards towards the setting sun.",
+        "zh": "我们迎着落日向西航行。"
+      },
+      {
+        "en": "The clouds drifted westwards over the lake.",
+        "zh": "云朵从湖面上空向西飘去。"
+      },
+      {
+        "en": "The trail turns westwards at the old bridge.",
+        "zh": "小路在老桥那里折向西边。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "grandparents": {
+    "word": "grandparents",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the parents of your mother or father",
+    "collocations": [
+      "visit your grandparents",
+      "maternal grandparents"
+    ],
+    "examples": [
+      {
+        "en": "Both of my grandparents love telling stories.",
+        "zh": "我的爷爷奶奶都爱讲故事。"
+      },
+      {
+        "en": "We spent the summer at our grandparents' farm.",
+        "zh": "我们在爷爷奶奶的农场里度过了夏天。"
+      },
+      {
+        "en": "My grandparents call us every Sunday.",
+        "zh": "爷爷奶奶每个星期天都给我们打电话。"
+      }
+    ],
+    "difficulty": 1
+  },
+  "eastwards": {
+    "word": "eastwards",
+    "route": "new",
+    "note": "",
+    "meaning_en": "towards the east",
+    "collocations": [
+      "head eastwards",
+      "travel eastwards"
+    ],
+    "examples": [
+      {
+        "en": "We cycled eastwards into the morning sun.",
+        "zh": "我们迎着朝阳骑车向东行。"
+      },
+      {
+        "en": "The road runs eastwards along the river.",
+        "zh": "这条路沿着河向东延伸。"
+      },
+      {
+        "en": "The boat drifted eastwards during the night.",
+        "zh": "小船在夜里向东漂去。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "secondhand": {
+    "word": "secondhand",
+    "route": "new",
+    "note": "",
+    "meaning_en": "previously owned or used by someone else",
+    "collocations": [
+      "a secondhand car",
+      "buy secondhand furniture"
+    ],
+    "examples": [
+      {
+        "en": "I bought a secondhand bike from my neighbour.",
+        "zh": "我从邻居那里买了一辆二手自行车。"
+      },
+      {
+        "en": "This shop sells secondhand books and records.",
+        "zh": "这家店卖二手书和旧唱片。"
+      },
+      {
+        "en": "She found a secondhand desk that fit her room perfectly.",
+        "zh": "她找到了一张正适合她房间的二手书桌。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "boating": {
+    "word": "boating",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the activity of riding in a small boat for pleasure",
+    "collocations": [
+      "go boating",
+      "a boating trip"
+    ],
+    "examples": [
+      {
+        "en": "We went boating on the lake last Sunday.",
+        "zh": "上个星期天，我们去湖上划船了。"
+      },
+      {
+        "en": "Boating is my favourite summer activity.",
+        "zh": "划船是我最喜欢的夏季活动。"
+      },
+      {
+        "en": "The strong wind ruined our plans to go boating.",
+        "zh": "大风打乱了我们去划船的计划。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "bingo": {
+    "word": "bingo",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a game of matching numbers or pictures on a card as they are called out",
+    "collocations": [
+      "play bingo",
+      "a bingo card"
+    ],
+    "examples": [
+      {
+        "en": "Grandma won a game of bingo at the community centre.",
+        "zh": "奶奶在社区中心赢了一局宾戈游戏。"
+      },
+      {
+        "en": "The children played bingo with pictures of animals.",
+        "zh": "孩子们用动物图片玩宾戈游戏。"
+      },
+      {
+        "en": "Each player needs a card and a pencil for bingo.",
+        "zh": "玩宾戈游戏时，每人都需要一张卡片和一支铅笔。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "handtruck": {
+    "word": "hand truck",
+    "route": "edit",
+    "note": "按本义采用常见写法 hand truck。",
+    "meaning_en": "a small cart with two wheels for moving heavy objects",
+    "collocations": [
+      "push a hand truck",
+      "load a hand truck"
+    ],
+    "examples": [
+      {
+        "en": "We used a hand truck to move the heavy boxes.",
+        "zh": "我们用手推运货车搬运那些沉重的箱子。"
+      },
+      {
+        "en": "The delivery driver wheeled a refrigerator inside on a hand truck.",
+        "zh": "送货司机用手推运货车把冰箱运进了屋里。"
+      },
+      {
+        "en": "Can I borrow your hand truck to move this cabinet?",
+        "zh": "我能借你的手推运货车搬这个柜子吗？"
+      }
+    ],
+    "difficulty": 2
+  },
+  "disobey": {
+    "word": "disobey",
+    "route": "new",
+    "note": "",
+    "meaning_en": "to fail to follow a rule or order",
+    "collocations": [
+      "disobey an order",
+      "disobey the rules"
+    ],
+    "examples": [
+      {
+        "en": "Why did you disobey the rules of the game?",
+        "zh": "你为什么不遵守游戏规则？"
+      },
+      {
+        "en": "The puppy would often disobey a simple command.",
+        "zh": "这只小狗常常连简单的指令也不听。"
+      },
+      {
+        "en": "It was wrong to disobey the lifeguard.",
+        "zh": "不听救生员的指示是不对的。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "cordless": {
+    "word": "cordless",
+    "route": "new",
+    "note": "",
+    "meaning_en": "able to work without a connecting cord",
+    "collocations": [
+      "a cordless phone",
+      "a cordless drill"
+    ],
+    "examples": [
+      {
+        "en": "I took the cordless phone into the garden to finish the call.",
+        "zh": "我拿着无绳电话到花园里接着打电话。"
+      },
+      {
+        "en": "This cordless drill runs on a battery.",
+        "zh": "这把无绳电钻靠电池供电。"
+      },
+      {
+        "en": "Our cordless vacuum cleaner is easy to carry upstairs.",
+        "zh": "我们的无线吸尘器很容易拎上楼。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "punctuation": {
+    "word": "punctuation",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the marks used to make written sentences clear",
+    "collocations": [
+      "correct punctuation",
+      "a punctuation mark"
+    ],
+    "examples": [
+      {
+        "en": "Question marks and commas are both punctuation marks.",
+        "zh": "问号和逗号都是标点符号。"
+      },
+      {
+        "en": "Please check your spelling and punctuation before handing in your work.",
+        "zh": "交作业前请检查拼写和标点。"
+      },
+      {
+        "en": "A small change in punctuation can change the meaning of a sentence.",
+        "zh": "标点的细微变化就可能改变句意。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "schoolgirl": {
+    "word": "schoolgirl",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a girl who attends school",
+    "collocations": [
+      "a young schoolgirl",
+      "a teenage schoolgirl"
+    ],
+    "examples": [
+      {
+        "en": "A schoolgirl with a red backpack waved to us.",
+        "zh": "一个背着红书包的女学生向我们挥手。"
+      },
+      {
+        "en": "As a schoolgirl, my grandmother walked two miles to school.",
+        "zh": "奶奶还是个女学生时，每天要走两英里去上学。"
+      },
+      {
+        "en": "The young schoolgirl won first prize in the art contest.",
+        "zh": "那名女学生在美术比赛中获得了一等奖。"
+      }
+    ],
+    "difficulty": 1
+  },
+  "latest": {
+    "word": "latest",
+    "route": "new",
+    "note": "",
+    "meaning_en": "most recent",
+    "collocations": [
+      "the latest news",
+      "the latest version"
+    ],
+    "examples": [
+      {
+        "en": "The front page has the latest news from the city.",
+        "zh": "报纸头版刊登了本市的最新消息。"
+      },
+      {
+        "en": "Have you read her latest novel?",
+        "zh": "你读过她最新的小说吗？"
+      },
+      {
+        "en": "This is the latest version of the app.",
+        "zh": "这是这款应用的最新版本。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "tibet": {
+    "word": "Tibet",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a region in southwestern China",
+    "collocations": [
+      "travel to Tibet",
+      "the mountains of Tibet"
+    ],
+    "examples": [
+      {
+        "en": "We marked the mountains we visited in Tibet on a map.",
+        "zh": "我们在地图上标出了在西藏游览过的山峰。"
+      },
+      {
+        "en": "My cousin sent me a postcard from Tibet.",
+        "zh": "表哥从西藏给我寄来了一张明信片。"
+      },
+      {
+        "en": "The photographer spent a summer in Tibet.",
+        "zh": "这位摄影师在西藏度过了一个夏天。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "barbershop": {
+    "word": "barbershop",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a shop where a barber cuts hair",
+    "collocations": [
+      "a local barbershop",
+      "go to the barbershop"
+    ],
+    "examples": [
+      {
+        "en": "A striped pole stood outside the barbershop.",
+        "zh": "理发店门外立着一根彩条柱。"
+      },
+      {
+        "en": "I get my hair cut at the barbershop across the street.",
+        "zh": "我在街对面的理发店理发。"
+      },
+      {
+        "en": "My brother opened a barbershop near the station.",
+        "zh": "我哥哥在车站附近开了一家理发店。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "airspace": {
+    "word": "airspace",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the area of sky above a place or country",
+    "collocations": [
+      "enter a country's airspace",
+      "restricted airspace"
+    ],
+    "examples": [
+      {
+        "en": "The pilot asked for permission to enter the city's airspace.",
+        "zh": "飞行员请求获准进入这座城市的空域。"
+      },
+      {
+        "en": "The plane left Japanese airspace at noon.",
+        "zh": "飞机在正午飞出了日本领空。"
+      },
+      {
+        "en": "The storm forced pilots to avoid the airspace over the island.",
+        "zh": "风暴迫使飞行员绕开了岛屿上方的空域。"
+      }
+    ],
+    "difficulty": 4
+  },
+  "moustache": {
+    "word": "moustache",
+    "route": "new",
+    "note": "",
+    "meaning_en": "hair growing above the upper lip",
+    "collocations": [
+      "grow a moustache",
+      "trim a moustache"
+    ],
+    "examples": [
+      {
+        "en": "He wiped a drop of milk off his moustache.",
+        "zh": "他擦掉了上唇胡子上的一滴牛奶。"
+      },
+      {
+        "en": "My uncle grew a moustache over the summer.",
+        "zh": "叔叔夏天留起了小胡子。"
+      },
+      {
+        "en": "He trimmed his moustache with a small pair of scissors.",
+        "zh": "他用一把小剪刀修剪了小胡子。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "miss.": {
+    "word": "Miss.",
+    "route": "new",
+    "note": "这里是美国州名 Mississippi 的传统缩写。",
+    "meaning_en": "a traditional abbreviation for the US state of Mississippi",
+    "collocations": [
+      "Jackson, Miss.",
+      "Oxford, Miss."
+    ],
+    "examples": [
+      {
+        "en": "We found Jackson, Miss., on the map.",
+        "zh": "我们在地图上找到了密西西比州的杰克逊市。"
+      },
+      {
+        "en": "This postcard came from Oxford, Miss.",
+        "zh": "这张明信片寄自密西西比州的牛津市。"
+      },
+      {
+        "en": "The band played in Tupelo, Miss., last night.",
+        "zh": "乐队昨晚在密西西比州的图珀洛演出。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "goldfish": {
+    "word": "goldfish",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a small orange or gold fish often kept as a pet",
+    "collocations": [
+      "keep a goldfish",
+      "a goldfish bowl"
+    ],
+    "examples": [
+      {
+        "en": "A goldfish swam around the little castle in the tank.",
+        "zh": "一条金鱼绕着鱼缸里的小城堡游动。"
+      },
+      {
+        "en": "How often do you feed your goldfish?",
+        "zh": "你多久喂一次金鱼？"
+      },
+      {
+        "en": "My little brother named his goldfish Mango.",
+        "zh": "弟弟给他的金鱼取名叫芒果。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "schoolboy": {
+    "word": "schoolboy",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a boy who goes to school",
+    "collocations": [
+      "a young schoolboy",
+      "a schoolboy in uniform"
+    ],
+    "examples": [
+      {
+        "en": "The schoolboy waved as he swung his bag onto his back.",
+        "zh": "那个男学生一边背上书包，一边挥手。"
+      },
+      {
+        "en": "As a schoolboy, Grandpa dreamed of becoming a pilot.",
+        "zh": "爷爷上学时就梦想成为一名飞行员。"
+      },
+      {
+        "en": "A schoolboy offered his seat to an elderly man.",
+        "zh": "一名男学生给一位老人让了座。"
+      }
+    ],
+    "difficulty": 1
+  },
+  "noisily": {
+    "word": "noisily",
+    "route": "new",
+    "note": "",
+    "meaning_en": "in a way that makes a lot of noise",
+    "collocations": [
+      "eat noisily",
+      "play noisily"
+    ],
+    "examples": [
+      {
+        "en": "The loudspeaker crackled noisily before the music started.",
+        "zh": "音乐响起前，扩音器里传来刺耳的噼啪声。"
+      },
+      {
+        "en": "The children rushed noisily into the hall.",
+        "zh": "孩子们吵吵嚷嚷地冲进大厅。"
+      },
+      {
+        "en": "A helicopter flew noisily overhead.",
+        "zh": "一架直升机轰隆隆地从头顶飞过。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "necktie": {
+    "word": "necktie",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a long strip of cloth tied around a shirt collar",
+    "collocations": [
+      "tie a necktie",
+      "a silk necktie"
+    ],
+    "examples": [
+      {
+        "en": "Dad straightened his necktie in the mirror.",
+        "zh": "爸爸对着镜子把领带扶正。"
+      },
+      {
+        "en": "He wore a red necktie with his white shirt.",
+        "zh": "他穿着白衬衫，系着一条红领带。"
+      },
+      {
+        "en": "Can you show me how to tie a necktie?",
+        "zh": "你能教我怎么打领带吗？"
+      }
+    ],
+    "difficulty": 2
+  },
+  "thermos": {
+    "word": "thermos",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a container that keeps drinks hot or cold",
+    "collocations": [
+      "a thermos of coffee",
+      "fill a thermos"
+    ],
+    "examples": [
+      {
+        "en": "The tea in my thermos was still hot at noon.",
+        "zh": "到了中午，我保温瓶里的茶还是热的。"
+      },
+      {
+        "en": "I packed a thermos of soup for our hike.",
+        "zh": "我为徒步旅行带了一保温瓶的汤。"
+      },
+      {
+        "en": "She poured cold lemonade from her thermos.",
+        "zh": "她从保温瓶里倒出了冰凉的柠檬水。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "no.": {
+    "word": "No.",
+    "route": "edit",
+    "note": "编号的缩写，保留句点，注意与否定词 no 区分。",
+    "meaning_en": "an abbreviation for number used before a figure",
+    "collocations": [
+      "seat No. 5",
+      "bus No. 12"
+    ],
+    "examples": [
+      {
+        "en": "Please take a seat at table No. 6.",
+        "zh": "请在六号桌就座。"
+      },
+      {
+        "en": "Bus No. 12 stops outside our school.",
+        "zh": "十二路公交车停在我们学校门口。"
+      },
+      {
+        "en": "Our team practises on court No. 3.",
+        "zh": "我们队在三号球场训练。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "wayside": {
+    "word": "wayside",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the land along the edge of a road",
+    "collocations": [
+      "by the wayside",
+      "a wayside inn"
+    ],
+    "examples": [
+      {
+        "en": "We rested under a tree by the wayside.",
+        "zh": "我们在路旁的一棵树下歇了歇。"
+      },
+      {
+        "en": "Wildflowers grew along the wayside.",
+        "zh": "路边长满了野花。"
+      },
+      {
+        "en": "A small sign by the wayside pointed to the lake.",
+        "zh": "路旁的一块小路牌指向湖边。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "tasteless": {
+    "word": "tasteless",
+    "route": "new",
+    "note": "",
+    "meaning_en": "having little or no flavour",
+    "collocations": [
+      "tasteless food",
+      "almost tasteless"
+    ],
+    "examples": [
+      {
+        "en": "Without salt, the soup was almost tasteless.",
+        "zh": "没放盐，这汤几乎没什么味道。"
+      },
+      {
+        "en": "The strawberries looked ripe but were tasteless.",
+        "zh": "这些草莓看着熟了，吃起来却没什么味道。"
+      },
+      {
+        "en": "The rice was tasteless until I added some sauce.",
+        "zh": "我加了点酱汁，米饭才有了味道。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "beehive": {
+    "word": "beehive",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a place where bees live and make honey",
+    "collocations": [
+      "a wooden beehive",
+      "inside a beehive"
+    ],
+    "examples": [
+      {
+        "en": "Bees flew in and out of the beehive.",
+        "zh": "蜜蜂在蜂箱里飞进飞出。"
+      },
+      {
+        "en": "The beekeeper lifted the lid of the beehive.",
+        "zh": "养蜂人掀开了蜂箱的盖子。"
+      },
+      {
+        "en": "We heard a steady hum from the beehive.",
+        "zh": "我们听见蜂箱里传来连续不断的嗡嗡声。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "snowman": {
+    "word": "snowman",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a figure made of snow in the shape of a person",
+    "collocations": [
+      "build a snowman",
+      "a melting snowman"
+    ],
+    "examples": [
+      {
+        "en": "We gave our snowman a carrot for a nose.",
+        "zh": "我们用一根胡萝卜给雪人当鼻子。"
+      },
+      {
+        "en": "By noon, our snowman had begun to melt.",
+        "zh": "中午时，我们堆的雪人已经开始融化了。"
+      },
+      {
+        "en": "The twins wrapped a scarf around the snowman.",
+        "zh": "双胞胎给雪人围上了围巾。"
+      }
+    ],
+    "difficulty": 1
+  },
+  "p.c.": {
+    "word": "P.C.",
+    "route": "new",
+    "note": "这里指英国警员，注意与个人电脑 PC 区分。",
+    "meaning_en": "an abbreviation for police constable, a rank in the British police",
+    "collocations": [
+      "P.C. Jones",
+      "on duty with P.C. Brown"
+    ],
+    "examples": [
+      {
+        "en": "P.C. Jones was on patrol near the school.",
+        "zh": "琼斯警员正在学校附近巡逻。"
+      },
+      {
+        "en": "P.C. Brown took a statement from the witness.",
+        "zh": "布朗警员记录了目击者的证词。"
+      },
+      {
+        "en": "P.C. Green helped us find our missing bikes.",
+        "zh": "格林警员帮我们找到了丢失的自行车。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "furnished": {
+    "word": "furnished",
+    "route": "new",
+    "note": "",
+    "meaning_en": "provided with furniture",
+    "collocations": [
+      "a furnished flat",
+      "fully furnished"
+    ],
+    "examples": [
+      {
+        "en": "Our flat came fully furnished, right down to the lamps.",
+        "zh": "我们租的公寓家具齐全，连灯具都配好了。"
+      },
+      {
+        "en": "They rented a furnished room near the station.",
+        "zh": "他们在车站附近租了一间带家具的房间。"
+      },
+      {
+        "en": "The cottage was simply furnished with wooden chairs and a table.",
+        "zh": "小屋陈设简单，只摆了几把木椅和一张桌子。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "yummy": {
+    "word": "yummy",
+    "route": "new",
+    "note": "",
+    "meaning_en": "very good to eat, in informal speech",
+    "collocations": [
+      "a yummy snack",
+      "taste yummy"
+    ],
+    "examples": [
+      {
+        "en": "This cake is so yummy that I want another slice!",
+        "zh": "这蛋糕太好吃了，我还想再来一块！"
+      },
+      {
+        "en": "What smells so yummy in the kitchen?",
+        "zh": "厨房里什么东西闻起来这么香？"
+      },
+      {
+        "en": "Those dumplings look yummy!",
+        "zh": "那些饺子看起来真好吃！"
+      }
+    ],
+    "difficulty": 1
+  },
+  "seagull": {
+    "word": "seagull",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a bird often seen near the sea",
+    "collocations": [
+      "a flock of seagulls",
+      "a seagull on the beach"
+    ],
+    "examples": [
+      {
+        "en": "A seagull flew low over the waves.",
+        "zh": "一只海鸥低低地掠过海浪。"
+      },
+      {
+        "en": "A seagull stole a chip from my plate.",
+        "zh": "一只海鸥从我的盘子里叼走了一根薯条。"
+      },
+      {
+        "en": "We woke to the cry of a seagull.",
+        "zh": "我们被一只海鸥的叫声唤醒了。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "granny": {
+    "word": "granny",
+    "route": "new",
+    "note": "",
+    "meaning_en": "an affectionate word for a grandmother",
+    "collocations": [
+      "visit my granny",
+      "stay with Granny"
+    ],
+    "examples": [
+      {
+        "en": "I waved to my granny from the bus.",
+        "zh": "我在公交车上朝奶奶挥手。"
+      },
+      {
+        "en": "My granny taught me how to knit.",
+        "zh": "奶奶教会了我织毛线。"
+      },
+      {
+        "en": "My granny grows tomatoes on her balcony.",
+        "zh": "我奶奶在阳台上种番茄。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "refreshments": {
+    "word": "refreshments",
+    "route": "new",
+    "note": "",
+    "meaning_en": "drinks and small amounts of food served to guests",
+    "collocations": [
+      "light refreshments",
+      "serve refreshments"
+    ],
+    "examples": [
+      {
+        "en": "During the break, we had coffee and pastries for refreshments.",
+        "zh": "休息时，我们喝了咖啡，吃了些点心。"
+      },
+      {
+        "en": "Light refreshments will be served after the concert.",
+        "zh": "音乐会结束后将供应简单的茶点。"
+      },
+      {
+        "en": "Who will bring refreshments for the chess club meeting?",
+        "zh": "谁来给国际象棋社的聚会带茶点？"
+      }
+    ],
+    "difficulty": 3
+  },
+  "windbreaker": {
+    "word": "windbreaker",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a light jacket that protects you from the wind",
+    "collocations": [
+      "a light windbreaker",
+      "put on a windbreaker"
+    ],
+    "examples": [
+      {
+        "en": "I zipped up my windbreaker as the wind picked up.",
+        "zh": "风大了，我拉上了防风衣的拉链。"
+      },
+      {
+        "en": "A thin windbreaker is all I need for a cool morning run.",
+        "zh": "天气凉爽的早晨跑步时，我穿件薄防风衣就够了。"
+      },
+      {
+        "en": "She folded her windbreaker into a tiny square.",
+        "zh": "她把防风衣叠成了一个小方块。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "mm": {
+    "word": "mm",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the symbol for millimetres",
+    "collocations": [
+      "5 mm wide",
+      "10 mm long"
+    ],
+    "examples": [
+      {
+        "en": "The marks on this ruler are 1 mm apart.",
+        "zh": "这把尺子上相邻的刻度线相距一毫米。"
+      },
+      {
+        "en": "The glass is 4 mm thick.",
+        "zh": "这块玻璃有四毫米厚。"
+      },
+      {
+        "en": "We had 20 mm of rain last night.",
+        "zh": "昨晚的降雨量是二十毫米。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "schoolmate": {
+    "word": "schoolmate",
+    "route": "new",
+    "note": "",
+    "meaning_en": "someone who goes or went to the same school as you",
+    "collocations": [
+      "an old schoolmate",
+      "a former schoolmate"
+    ],
+    "examples": [
+      {
+        "en": "I walk to school with a schoolmate every morning.",
+        "zh": "每天早晨我都和一位同学一起走路上学。"
+      },
+      {
+        "en": "I ran into an old schoolmate at the market.",
+        "zh": "我在市场上碰到了一位老同学。"
+      },
+      {
+        "en": "A schoolmate lent me a spare pen during the exam.",
+        "zh": "考试时，一位同学借了我一支备用笔。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "semicircle": {
+    "word": "semicircle",
+    "route": "new",
+    "note": "",
+    "meaning_en": "half of a circle",
+    "collocations": [
+      "form a semicircle",
+      "sit in a semicircle"
+    ],
+    "examples": [
+      {
+        "en": "We arranged the chairs in a semicircle around the piano.",
+        "zh": "我们把椅子摆成半圆形，围着钢琴。"
+      },
+      {
+        "en": "Draw a semicircle above the line.",
+        "zh": "在这条线上方画一个半圆。"
+      },
+      {
+        "en": "The dancers moved in a semicircle across the stage.",
+        "zh": "舞者们沿着半圆形的路线穿过舞台。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "weatherman": {
+    "word": "weatherman",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a man who presents the weather forecast",
+    "collocations": [
+      "a TV weatherman",
+      "the local weatherman"
+    ],
+    "examples": [
+      {
+        "en": "The weatherman says it will rain tomorrow.",
+        "zh": "天气预报员说明天会下雨。"
+      },
+      {
+        "en": "The weatherman pointed to a storm on the map.",
+        "zh": "天气预报员指着地图上的一处风暴。"
+      },
+      {
+        "en": "As a child, he wanted to be a TV weatherman.",
+        "zh": "他小时候想当一名电视天气预报员。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "repairs": {
+    "word": "repairs",
+    "route": "new",
+    "note": "",
+    "meaning_en": "work done to fix damaged things",
+    "collocations": [
+      "carry out repairs",
+      "urgent repairs"
+    ],
+    "examples": [
+      {
+        "en": "She keeps a toolbox handy for small repairs.",
+        "zh": "她把工具箱放在手边，方便随时做些小修小补。"
+      },
+      {
+        "en": "The bridge is closed for repairs.",
+        "zh": "这座桥正在维修，暂停通行。"
+      },
+      {
+        "en": "How much did the car repairs cost?",
+        "zh": "修车花了多少钱？"
+      }
+    ],
+    "difficulty": 3
+  },
+  "businesswoman": {
+    "word": "businesswoman",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a woman who works in business or runs a company",
+    "collocations": [
+      "a successful businesswoman",
+      "a local businesswoman"
+    ],
+    "examples": [
+      {
+        "en": "The businesswoman opened a second shop as sales grew.",
+        "zh": "随着销量增长，这位女商人开了第二家店。"
+      },
+      {
+        "en": "My aunt is a businesswoman who runs two hotels.",
+        "zh": "我姑姑是一位经营着两家酒店的女商人。"
+      },
+      {
+        "en": "A local businesswoman donated books to our school.",
+        "zh": "当地一位女商人给我们学校捐了书。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "walkman": {
+    "word": "Walkman",
+    "route": "edit",
+    "note": "按语境调整大小写，写作 Walkman。",
+    "meaning_en": "a brand of portable music player used with headphones",
+    "collocations": [
+      "a Sony Walkman",
+      "listen to a Walkman"
+    ],
+    "examples": [
+      {
+        "en": "Dad used to play tapes on his Walkman.",
+        "zh": "爸爸以前常用随身听放磁带。"
+      },
+      {
+        "en": "I found my old Walkman in a drawer.",
+        "zh": "我在抽屉里找到了以前用的随身听。"
+      },
+      {
+        "en": "My Walkman needs new batteries.",
+        "zh": "我的随身听该换电池了。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "seashell": {
+    "word": "seashell",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the hard outer covering of a sea creature",
+    "collocations": [
+      "a spiral seashell",
+      "collect seashells"
+    ],
+    "examples": [
+      {
+        "en": "I found a pink seashell on the beach.",
+        "zh": "我在海滩上捡到了一个粉色的贝壳。"
+      },
+      {
+        "en": "She made a necklace with a single seashell.",
+        "zh": "她用一枚贝壳做了一条项链。"
+      },
+      {
+        "en": "He held a seashell to his ear.",
+        "zh": "他把一枚贝壳贴在耳边。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "superman": {
+    "word": "superman",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a man with extraordinary strength or abilities",
+    "collocations": [
+      "the strength of a superman",
+      "no superman"
+    ],
+    "examples": [
+      {
+        "en": "You'd have to be a superman to lift that rock alone.",
+        "zh": "得有超人的力气才能独自搬起那块巨石。"
+      },
+      {
+        "en": "I'm no superman, so I'll need help moving this piano.",
+        "zh": "我可不是超人，搬这架钢琴得有人帮忙。"
+      },
+      {
+        "en": "To his little sister, he was a superman who could do anything.",
+        "zh": "在妹妹眼里，他是个无所不能的超人。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "scores": {
+    "word": "scores",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a large number of people or things, usually followed by of",
+    "collocations": [
+      "scores of people",
+      "scores of letters"
+    ],
+    "examples": [
+      {
+        "en": "Scores of people gathered to watch the race.",
+        "zh": "许多人聚在一起观看比赛。"
+      },
+      {
+        "en": "The library received scores of new books last week.",
+        "zh": "图书馆上周收到了许多新书。"
+      },
+      {
+        "en": "The storm knocked down scores of trees.",
+        "zh": "暴风雨刮倒了许多树。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "rewind": {
+    "word": "rewind",
+    "route": "new",
+    "note": "",
+    "meaning_en": "to make a recording go back to an earlier point",
+    "collocations": [
+      "rewind a tape",
+      "rewind a video"
+    ],
+    "examples": [
+      {
+        "en": "Can you rewind the tape to the beginning?",
+        "zh": "你能把磁带倒回开头吗？"
+      },
+      {
+        "en": "Let's rewind the video and watch that goal again.",
+        "zh": "我们把录像倒回去，再看一遍那个进球吧。"
+      },
+      {
+        "en": "I had to rewind the recording to catch her name.",
+        "zh": "我得把录音往回倒一点，才能听清她的名字。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "miniskirt": {
+    "word": "miniskirt",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a very short skirt that ends well above the knees",
+    "collocations": [
+      "a denim miniskirt",
+      "wear a miniskirt"
+    ],
+    "examples": [
+      {
+        "en": "She cut an old skirt short to make a miniskirt.",
+        "zh": "她把一条旧裙子剪短，改成了超短裙。"
+      },
+      {
+        "en": "She wore a blue miniskirt with black boots.",
+        "zh": "她穿了一条蓝色超短裙，配了一双黑靴子。"
+      },
+      {
+        "en": "The shop had the same miniskirt in five colours.",
+        "zh": "店里同款的超短裙有五种颜色。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "traveller": {
+    "word": "traveller",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a person who goes from place to place",
+    "collocations": [
+      "an experienced traveller",
+      "a solo traveller"
+    ],
+    "examples": [
+      {
+        "en": "The traveller set down his suitcase and unfolded a map.",
+        "zh": "那位旅行者放下手提箱，展开了地图。"
+      },
+      {
+        "en": "An experienced traveller showed us how to pack light.",
+        "zh": "一位经验丰富的旅行者教我们如何轻装出行。"
+      },
+      {
+        "en": "A tired traveller asked us where to spend the night.",
+        "zh": "一位疲惫的旅行者问我们哪里可以过夜。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "undivided": {
+    "word": "undivided",
+    "route": "new",
+    "note": "",
+    "meaning_en": "given completely to one person or thing",
+    "collocations": [
+      "undivided attention",
+      "undivided loyalty"
+    ],
+    "examples": [
+      {
+        "en": "She put her phone away and gave me her undivided attention.",
+        "zh": "她收起手机，专心听我说话。"
+      },
+      {
+        "en": "The team gave its new captain undivided support.",
+        "zh": "全队一心一意地支持新队长。"
+      },
+      {
+        "en": "This tricky task needs your undivided attention.",
+        "zh": "这项棘手的任务需要你全神贯注。"
+      }
+    ],
+    "difficulty": 4
+  },
+  "sideroad": {
+    "word": "side road",
+    "route": "edit",
+    "note": "按本义采用常见写法 side road。",
+    "meaning_en": "a smaller road that branches off a main road",
+    "collocations": [
+      "a quiet side road",
+      "turn into a side road"
+    ],
+    "examples": [
+      {
+        "en": "We turned off the main road onto a quiet side road.",
+        "zh": "我们从大路拐进了一条安静的支路。"
+      },
+      {
+        "en": "There is a small café on a side road near the station.",
+        "zh": "车站附近的一条支路上有家小咖啡馆。"
+      },
+      {
+        "en": "A side road connects the village to the highway.",
+        "zh": "一条支路把村庄和公路连了起来。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "attentively": {
+    "word": "attentively",
+    "route": "new",
+    "note": "",
+    "meaning_en": "with close and careful attention",
+    "collocations": [
+      "listen attentively",
+      "watch attentively"
+    ],
+    "examples": [
+      {
+        "en": "The children listened attentively to every word of the story.",
+        "zh": "孩子们专心地听故事，生怕漏掉一个字。"
+      },
+      {
+        "en": "The students watched attentively as the artist mixed the colours.",
+        "zh": "画家调色时，学生们都在专心地看。"
+      },
+      {
+        "en": "He nodded as he listened attentively to my advice.",
+        "zh": "他专心听着我的建议，不时点头。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "playroom": {
+    "word": "playroom",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a room where children can play",
+    "collocations": [
+      "a children's playroom",
+      "tidy the playroom"
+    ],
+    "examples": [
+      {
+        "en": "We found a teddy bear and a puzzle in the playroom.",
+        "zh": "我们在游戏室里找到了一只泰迪熊和一副拼图。"
+      },
+      {
+        "en": "We turned the spare bedroom into a playroom.",
+        "zh": "我们把空着的卧室改成了游戏室。"
+      },
+      {
+        "en": "The children painted a rainbow on the playroom wall.",
+        "zh": "孩子们在游戏室的墙上画了一道彩虹。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "stopwatch": {
+    "word": "stopwatch",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a watch that measures the time between starting and stopping it",
+    "collocations": [
+      "start a stopwatch",
+      "reset a stopwatch"
+    ],
+    "examples": [
+      {
+        "en": "The coach started the stopwatch as I began to run.",
+        "zh": "我一起跑，教练就按下了秒表。"
+      },
+      {
+        "en": "She used a stopwatch to time her speech.",
+        "zh": "她用秒表给自己的演讲计时。"
+      },
+      {
+        "en": "Press the red button to reset the stopwatch.",
+        "zh": "按下红色按钮，让秒表归零。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "bookmark": {
+    "word": "bookmark",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a strip placed in a book to mark a page",
+    "collocations": [
+      "a paper bookmark",
+      "use a bookmark"
+    ],
+    "examples": [
+      {
+        "en": "I slipped a bookmark between the pages before closing the book.",
+        "zh": "合上书之前，我在书页间夹了一张书签。"
+      },
+      {
+        "en": "My sister made me a bookmark from a pressed leaf.",
+        "zh": "妹妹用一片压干的树叶给我做了张书签。"
+      },
+      {
+        "en": "I often use an old bus ticket as a bookmark.",
+        "zh": "我常用一张旧车票当书签。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "ottawa": {
+    "word": "Ottawa",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the capital city of Canada",
+    "collocations": [
+      "downtown Ottawa",
+      "a trip to Ottawa"
+    ],
+    "examples": [
+      {
+        "en": "We visited Ottawa, the capital of Canada.",
+        "zh": "我们游览了加拿大的首都渥太华。"
+      },
+      {
+        "en": "My cousin moved to Ottawa last winter.",
+        "zh": "我表姐去年冬天搬到了渥太华。"
+      },
+      {
+        "en": "We took a boat tour of Ottawa in July.",
+        "zh": "七月，我们乘船游览了渥太华。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "sideway": {
+    "word": "side path",
+    "route": "edit",
+    "note": "原释义指旁边的小路，例句采用更明确的 side path。保留原词条待复核。",
+    "meaning_en": "a small path branching off a main path",
+    "collocations": [
+      "a narrow side path",
+      "follow a side path"
+    ],
+    "examples": [
+      {
+        "en": "A narrow side path led through the tall grass.",
+        "zh": "一条从旁边分出的小径穿过了高高的草丛。"
+      },
+      {
+        "en": "We left the main trail and followed a side path to a pond.",
+        "zh": "我们离开主路，沿着一条小径走到了池塘边。"
+      },
+      {
+        "en": "A fallen branch blocked the side path beside the garden.",
+        "zh": "一根掉落的树枝挡住了花园旁的小径。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "bookshop": {
+    "word": "bookshop",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a shop that sells books",
+    "collocations": [
+      "a second-hand bookshop",
+      "browse in a bookshop"
+    ],
+    "examples": [
+      {
+        "en": "I picked out a new comic at the bookshop.",
+        "zh": "我在书店挑了一本新漫画书。"
+      },
+      {
+        "en": "The bookshop on the corner stays open late.",
+        "zh": "街角那家书店营业到很晚。"
+      },
+      {
+        "en": "The author signed books at our local bookshop.",
+        "zh": "这位作家在我们当地的书店签售。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "motorbike": {
+    "word": "motorbike",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a two-wheeled vehicle powered by a motor",
+    "collocations": [
+      "ride a motorbike",
+      "a motorbike helmet"
+    ],
+    "examples": [
+      {
+        "en": "My uncle rides his motorbike to work.",
+        "zh": "我叔叔骑摩托车上班。"
+      },
+      {
+        "en": "The sound of a motorbike woke me up.",
+        "zh": "一阵摩托车声把我吵醒了。"
+      },
+      {
+        "en": "He pushed his motorbike up the steep hill.",
+        "zh": "他推着摩托车爬上了陡坡。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "omelette": {
+    "word": "omelette",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a dish of beaten eggs cooked in a pan, often folded around a filling",
+    "collocations": [
+      "make an omelette",
+      "a mushroom omelette"
+    ],
+    "examples": [
+      {
+        "en": "She folded the omelette in half and slid it onto a plate.",
+        "zh": "她把煎蛋卷对折，轻轻滑到盘子里。"
+      },
+      {
+        "en": "Would you like a cheese omelette for breakfast?",
+        "zh": "早饭想吃个奶酪煎蛋卷吗？"
+      },
+      {
+        "en": "You only need two eggs for this omelette.",
+        "zh": "做这个煎蛋卷只要两个鸡蛋。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "postcode": {
+    "word": "postcode",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a code that identifies an area for delivering mail",
+    "collocations": [
+      "enter a postcode",
+      "a full postcode"
+    ],
+    "examples": [
+      {
+        "en": "Remember to write the postcode on the envelope.",
+        "zh": "记得在信封上写上邮政编码。"
+      },
+      {
+        "en": "Enter your postcode to find the nearest shop.",
+        "zh": "输入邮政编码就能找到最近的商店。"
+      },
+      {
+        "en": "The parcel was delayed because I got the postcode wrong.",
+        "zh": "我写错了邮政编码，包裹因此晚到了。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "socks": {
+    "word": "socks",
+    "route": "new",
+    "note": "",
+    "meaning_en": "soft coverings worn on the feet inside shoes",
+    "collocations": [
+      "a pair of socks",
+      "woollen socks"
+    ],
+    "examples": [
+      {
+        "en": "I found a pair of blue socks under the bed.",
+        "zh": "我在床底下找到了一双蓝色短袜。"
+      },
+      {
+        "en": "He took off his wet socks by the door.",
+        "zh": "他在门口脱下了湿袜子。"
+      },
+      {
+        "en": "My socks got mixed up with my brother's in the wash.",
+        "zh": "洗衣服时，我的袜子和弟弟的混在了一起。"
+      }
+    ],
+    "difficulty": 1
+  },
+  "drier": {
+    "word": "drier",
+    "route": "new",
+    "note": "此处用作烘干机的名词，常见另一种写法是 dryer。",
+    "meaning_en": "a machine that dries wet clothes or sheets",
+    "collocations": [
+      "a tumble drier",
+      "empty the drier"
+    ],
+    "examples": [
+      {
+        "en": "We put the wet towels in the tumble drier.",
+        "zh": "我们把湿毛巾放进了滚筒烘干机。"
+      },
+      {
+        "en": "The tumble drier stopped before the sheets were dry.",
+        "zh": "床单还没干，滚筒烘干机就停了。"
+      },
+      {
+        "en": "I can hear a coin rattling in the tumble drier.",
+        "zh": "我听见滚筒烘干机里有枚硬币在哐当作响。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "motherland": {
+    "word": "motherland",
+    "route": "new",
+    "note": "",
+    "meaning_en": "the country a person comes from and feels attached to",
+    "collocations": [
+      "love for one's motherland",
+      "return to one's motherland"
+    ],
+    "examples": [
+      {
+        "en": "After years abroad, she returned to her motherland.",
+        "zh": "在国外生活多年后，她回到了祖国。"
+      },
+      {
+        "en": "The poet wrote about the mountains of his motherland.",
+        "zh": "诗人写下了祖国的群山。"
+      },
+      {
+        "en": "The athletes were proud to represent their motherland.",
+        "zh": "运动员们为能代表祖国参赛而自豪。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "addicted": {
+    "word": "addicted",
+    "route": "new",
+    "note": "",
+    "meaning_en": "unable to stop doing or using something",
+    "collocations": [
+      "be addicted to",
+      "get addicted to a game"
+    ],
+    "examples": [
+      {
+        "en": "He got so addicted to the game that he played all night.",
+        "zh": "他玩这个游戏上了瘾，玩了整整一夜。"
+      },
+      {
+        "en": "She jokes that she's addicted to crossword puzzles.",
+        "zh": "她开玩笑说自己猜填字谜上了瘾。"
+      },
+      {
+        "en": "I'm so addicted to this series that I keep watching one more episode.",
+        "zh": "我看这部剧上了瘾，总想再看一集。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "ballpoint": {
+    "word": "ballpoint",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a pen with a tiny rolling ball at its tip",
+    "collocations": [
+      "a ballpoint pen",
+      "write with a ballpoint"
+    ],
+    "examples": [
+      {
+        "en": "I signed my name with a blue ballpoint.",
+        "zh": "我用一支蓝色圆珠笔签了名。"
+      },
+      {
+        "en": "Could I borrow your ballpoint to fill in this form?",
+        "zh": "我能借你的圆珠笔填一下这张表吗？"
+      },
+      {
+        "en": "My ballpoint ran out of ink halfway through the test.",
+        "zh": "考试考到一半，我的圆珠笔没墨了。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "souvenirs": {
+    "word": "souvenirs",
+    "route": "new",
+    "note": "",
+    "meaning_en": "things kept as reminders of a place or an event",
+    "collocations": [
+      "buy souvenirs",
+      "souvenirs of a trip"
+    ],
+    "examples": [
+      {
+        "en": "We brought back little shells as souvenirs of our trip.",
+        "zh": "我们带回了一些小贝壳作为旅行纪念品。"
+      },
+      {
+        "en": "The museum shop sells postcards and other souvenirs.",
+        "zh": "博物馆的商店出售明信片和其他纪念品。"
+      },
+      {
+        "en": "She keeps her travel souvenirs on a shelf.",
+        "zh": "她把旅行纪念品都摆在架子上。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "gruel": {
+    "word": "gruel",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a thin porridge made by cooking grain in water or milk",
+    "collocations": [
+      "rice gruel",
+      "a bowl of gruel"
+    ],
+    "examples": [
+      {
+        "en": "Grandma cooked the rice in plenty of water to make gruel.",
+        "zh": "奶奶往米里加了很多水，熬成了稀粥。"
+      },
+      {
+        "en": "The boy ate a bowl of thin gruel for breakfast.",
+        "zh": "男孩早饭喝了一碗稀粥。"
+      },
+      {
+        "en": "The cook stirred a pot of gruel over the fire.",
+        "zh": "厨师搅动着火上熬的一锅稀粥。"
+      }
+    ],
+    "difficulty": 4
+  },
+  "oilfield": {
+    "word": "oilfield",
+    "route": "new",
+    "note": "",
+    "meaning_en": "an area where oil is found underground",
+    "collocations": [
+      "an offshore oilfield",
+      "develop an oilfield"
+    ],
+    "examples": [
+      {
+        "en": "The workers drilled a new well in the oilfield.",
+        "zh": "工人们在油田里钻了一口新井。"
+      },
+      {
+        "en": "They discovered an oilfield beneath the desert.",
+        "zh": "他们在沙漠地下发现了一处油田。"
+      },
+      {
+        "en": "A helicopter took the crew to an offshore oilfield.",
+        "zh": "直升机把这组工人送到了海上油田。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "videophone": {
+    "word": "videophone",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a telephone that lets callers see each other",
+    "collocations": [
+      "a videophone call",
+      "use a videophone"
+    ],
+    "examples": [
+      {
+        "en": "I could see Grandpa smiling on the videophone.",
+        "zh": "我在可视电话里看到了爷爷的笑脸。"
+      },
+      {
+        "en": "The hotel lobby had a videophone for guests to use.",
+        "zh": "酒店大堂里有一台供客人使用的可视电话。"
+      },
+      {
+        "en": "She answered the videophone and waved at the screen.",
+        "zh": "她接起可视电话，朝屏幕挥了挥手。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "dustbin": {
+    "word": "dustbin",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a large container for rubbish",
+    "collocations": [
+      "empty the dustbin",
+      "a dustbin lid"
+    ],
+    "examples": [
+      {
+        "en": "Please put the empty packet in the dustbin.",
+        "zh": "请把空包装袋扔进垃圾桶。"
+      },
+      {
+        "en": "The wind blew the lid off the dustbin.",
+        "zh": "风把垃圾桶的盖子吹掉了。"
+      },
+      {
+        "en": "It's your turn to empty the dustbin.",
+        "zh": "轮到你倒垃圾了。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "stateswoman": {
+    "word": "stateswoman",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a respected woman with experience in government",
+    "collocations": [
+      "a leading stateswoman",
+      "an experienced stateswoman"
+    ],
+    "examples": [
+      {
+        "en": "The two countries asked a respected stateswoman to lead the peace talks.",
+        "zh": "两国请一位德高望重的女政治家主持和谈。"
+      },
+      {
+        "en": "She became a leading stateswoman in her country.",
+        "zh": "她成了本国杰出的女政治家。"
+      },
+      {
+        "en": "The retired stateswoman wrote a book about her years in office.",
+        "zh": "这位退休的女政治家写了一本书，回忆自己的从政岁月。"
+      }
+    ],
+    "difficulty": 4
+  },
+  "sharpener": {
+    "word": "sharpener",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a small tool that makes a pencil point sharp",
+    "collocations": [
+      "a pencil sharpener",
+      "an electric sharpener"
+    ],
+    "examples": [
+      {
+        "en": "My pencil tip broke, so I borrowed a sharpener.",
+        "zh": "我的铅笔尖断了，所以我借了一个卷笔刀。"
+      },
+      {
+        "en": "The little box under the sharpener catches the pencil shavings.",
+        "zh": "卷笔刀下面的小盒子用来接铅笔屑。"
+      },
+      {
+        "en": "Does your pencil case have a built-in sharpener?",
+        "zh": "你的铅笔盒自带卷笔刀吗？"
+      }
+    ],
+    "difficulty": 2
+  },
+  "backache": {
+    "word": "backache",
+    "route": "new",
+    "note": "",
+    "meaning_en": "pain in the back",
+    "collocations": [
+      "have a backache",
+      "suffer from backache"
+    ],
+    "examples": [
+      {
+        "en": "I had a backache after sitting at my desk all day.",
+        "zh": "在书桌前坐了一整天后，我觉得背疼。"
+      },
+      {
+        "en": "She woke up with a backache.",
+        "zh": "她一觉醒来，觉得背疼。"
+      },
+      {
+        "en": "A backache kept him awake most of the night.",
+        "zh": "他背疼得大半夜都没睡着。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "salesgirl": {
+    "word": "salesgirl",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a young woman who sells goods in a shop, an older term",
+    "collocations": [
+      "a salesgirl in a shop",
+      "ask the salesgirl"
+    ],
+    "examples": [
+      {
+        "en": "The salesgirl helped me choose a bag.",
+        "zh": "女店员帮我挑了一个包。"
+      },
+      {
+        "en": "I asked the salesgirl for a larger size.",
+        "zh": "我请女店员给我拿一件大一号的。"
+      },
+      {
+        "en": "She worked as a salesgirl in a shoe shop one summer.",
+        "zh": "有一年夏天，她在鞋店当过店员。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "hooray": {
+    "word": "hooray",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a shout of joy or approval",
+    "collocations": [
+      "shout hooray",
+      "Hip, hip, hooray!"
+    ],
+    "examples": [
+      {
+        "en": "Hooray, our team won!",
+        "zh": "太棒了，我们队赢了！"
+      },
+      {
+        "en": "The children shouted hooray when the holidays began.",
+        "zh": "假期一开始，孩子们就高喊万岁。"
+      },
+      {
+        "en": "Hooray, the missing puppy is home!",
+        "zh": "太好了，走丢的小狗回家了！"
+      }
+    ],
+    "difficulty": 2
+  },
+  "greengrocer": {
+    "word": "greengrocer",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a person who sells fresh fruit and vegetables",
+    "collocations": [
+      "a local greengrocer",
+      "the greengrocer's shop"
+    ],
+    "examples": [
+      {
+        "en": "The greengrocer weighed the apples and carrots for me.",
+        "zh": "果蔬店老板帮我称了苹果和胡萝卜。"
+      },
+      {
+        "en": "Our local greengrocer sells fresh peaches in summer.",
+        "zh": "我们这儿的果蔬商夏天卖新鲜桃子。"
+      },
+      {
+        "en": "The greengrocer stacked oranges in a neat pile.",
+        "zh": "果蔬商把橙子整齐地码成一堆。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "trolleybus": {
+    "word": "trolleybus",
+    "route": "new",
+    "note": "",
+    "meaning_en": "an electric bus powered by overhead wires",
+    "collocations": [
+      "take a trolleybus",
+      "a trolleybus route"
+    ],
+    "examples": [
+      {
+        "en": "The trolleybus draws power from wires above the street.",
+        "zh": "无轨电车从街道上方的电线取电。"
+      },
+      {
+        "en": "We took a trolleybus from the station to the park.",
+        "zh": "我们从车站坐无轨电车去了公园。"
+      },
+      {
+        "en": "A blue trolleybus pulled up at the stop.",
+        "zh": "一辆蓝色无轨电车进站停了下来。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "airmail": {
+    "word": "airmail",
+    "route": "new",
+    "note": "",
+    "meaning_en": "mail transported by plane",
+    "collocations": [
+      "by airmail",
+      "an airmail envelope"
+    ],
+    "examples": [
+      {
+        "en": "I sent my pen pal a letter by airmail.",
+        "zh": "我用航空邮件给笔友寄了一封信。"
+      },
+      {
+        "en": "How much does it cost to send this parcel by airmail?",
+        "zh": "这个包裹寄航空邮件要多少钱？"
+      },
+      {
+        "en": "The faded envelope bore a blue airmail sticker.",
+        "zh": "褪色的信封上贴着一张蓝色的航空邮件标签。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "sunburnt": {
+    "word": "sunburnt",
+    "route": "new",
+    "note": "",
+    "meaning_en": "having skin that is red and sore from too much sun",
+    "collocations": [
+      "get sunburnt",
+      "sunburnt skin"
+    ],
+    "examples": [
+      {
+        "en": "My shoulders got sunburnt at the beach.",
+        "zh": "我在海边晒伤了肩膀。"
+      },
+      {
+        "en": "His nose was red and sunburnt after the hike.",
+        "zh": "徒步回来后，他的鼻子被太阳晒得通红。"
+      },
+      {
+        "en": "Even my ears got sunburnt on the boat.",
+        "zh": "在船上，连我的耳朵都晒伤了。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "so-so": {
+    "word": "so-so",
+    "route": "new",
+    "note": "",
+    "meaning_en": "neither very good nor very bad",
+    "collocations": [
+      "a so-so meal",
+      "feel so-so"
+    ],
+    "examples": [
+      {
+        "en": "The view was lovely, but the food was just so-so.",
+        "zh": "景色很美，但饭菜只能算一般。"
+      },
+      {
+        "en": "My first attempt was so-so, but the second was much better.",
+        "zh": "我第一次试得一般，第二次就好多了。"
+      },
+      {
+        "en": "The film got so-so reviews from critics.",
+        "zh": "影评人对这部电影的评价一般。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "cd": {
+    "word": "CD",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a compact disc used to store music or data",
+    "collocations": [
+      "a CD player",
+      "play a CD"
+    ],
+    "examples": [
+      {
+        "en": "We listened to a CD on the way home.",
+        "zh": "回家路上，我们听了一张唱片。"
+      },
+      {
+        "en": "She put a CD into the player.",
+        "zh": "她把一张光盘放进了播放机。"
+      },
+      {
+        "en": "The singer signed my CD after the show.",
+        "zh": "演出结束后，歌手在我的唱片上签了名。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "birdcage": {
+    "word": "birdcage",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a cage for keeping birds in",
+    "collocations": [
+      "clean a birdcage",
+      "a birdcage door"
+    ],
+    "examples": [
+      {
+        "en": "The bird hopped onto the perch in its birdcage.",
+        "zh": "小鸟跳到了鸟笼里的横杆上。"
+      },
+      {
+        "en": "We lined the bottom of the birdcage with paper.",
+        "zh": "我们在鸟笼底部铺了纸。"
+      },
+      {
+        "en": "Did you close the door of the birdcage?",
+        "zh": "你关好鸟笼的门了吗？"
+      }
+    ],
+    "difficulty": 2
+  },
+  "u.n.": {
+    "word": "U.N.",
+    "route": "new",
+    "note": "",
+    "meaning_en": "an abbreviation for the United Nations",
+    "collocations": [
+      "a U.N. meeting",
+      "the U.N. flag"
+    ],
+    "examples": [
+      {
+        "en": "Representatives from many countries met at the U.N.",
+        "zh": "许多国家的代表在联合国会面。"
+      },
+      {
+        "en": "My aunt works as an interpreter at the U.N.",
+        "zh": "我姑姑在联合国做口译工作。"
+      },
+      {
+        "en": "The students held a mock U.N. debate.",
+        "zh": "学生们举行了一场模拟联合国辩论。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "labourer": {
+    "word": "labourer",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a person who does physical work for pay",
+    "collocations": [
+      "a farm labourer",
+      "a skilled labourer"
+    ],
+    "examples": [
+      {
+        "en": "A labourer carried bricks across the building site.",
+        "zh": "一名工人搬着砖穿过建筑工地。"
+      },
+      {
+        "en": "He worked as a farm labourer during the summer.",
+        "zh": "他夏天在农场干体力活。"
+      },
+      {
+        "en": "The labourer loaded bags of rice onto a truck.",
+        "zh": "那名工人把一袋袋大米装上卡车。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "sneaker": {
+    "word": "sneaker",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a soft shoe worn for sports or everyday use",
+    "collocations": [
+      "a running sneaker",
+      "a pair of sneakers"
+    ],
+    "examples": [
+      {
+        "en": "I stopped running to tie the lace on my left sneaker.",
+        "zh": "我停下脚步，系好左脚运动鞋的鞋带。"
+      },
+      {
+        "en": "A pebble got into my sneaker.",
+        "zh": "我的运动鞋里进了一颗小石子。"
+      },
+      {
+        "en": "The puppy hid one sneaker under the sofa.",
+        "zh": "小狗把一只运动鞋藏在了沙发底下。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "farthest": {
+    "word": "farthest",
+    "route": "new",
+    "note": "",
+    "meaning_en": "at the greatest distance",
+    "collocations": [
+      "the farthest point",
+      "farthest from home"
+    ],
+    "examples": [
+      {
+        "en": "The farthest peak was still covered in snow.",
+        "zh": "最远的那座山峰依然白雪皑皑。"
+      },
+      {
+        "en": "Which house is farthest from the school?",
+        "zh": "哪栋房子离学校最远？"
+      },
+      {
+        "en": "She chose the seat farthest from the door.",
+        "zh": "她选了离门最远的座位。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "skipping": {
+    "word": "skipping",
+    "route": "new",
+    "note": "",
+    "meaning_en": "moving with a series of light steps and hops",
+    "collocations": [
+      "skipping along",
+      "skipping rope"
+    ],
+    "examples": [
+      {
+        "en": "The little girl went skipping down the path.",
+        "zh": "小女孩沿着小路蹦蹦跳跳地走去。"
+      },
+      {
+        "en": "We spent the afternoon skipping rope in the yard.",
+        "zh": "我们在院子里跳了一下午绳。"
+      },
+      {
+        "en": "The children came skipping out of school.",
+        "zh": "孩子们蹦蹦跳跳地走出了学校。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "u.s.a.": {
+    "word": "U.S.A.",
+    "route": "new",
+    "note": "",
+    "meaning_en": "an abbreviation for the United States of America",
+    "collocations": [
+      "in the U.S.A.",
+      "made in the U.S.A."
+    ],
+    "examples": [
+      {
+        "en": "We saw the Statue of Liberty on our trip to the U.S.A.",
+        "zh": "我们去美国旅行时看到了自由女神像。"
+      },
+      {
+        "en": "Her cousins live in the U.S.A.",
+        "zh": "她的表亲们住在美国。"
+      },
+      {
+        "en": "We drove across the U.S.A. in a camper van.",
+        "zh": "我们开着房车横穿了美国。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "glasshouse": {
+    "word": "glasshouse",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a building made mainly of glass for growing plants",
+    "collocations": [
+      "a heated glasshouse",
+      "grow plants in a glasshouse"
+    ],
+    "examples": [
+      {
+        "en": "We grow tomato seedlings in a glasshouse.",
+        "zh": "我们在玻璃温室里培育番茄苗。"
+      },
+      {
+        "en": "The gardener opened the windows of the glasshouse.",
+        "zh": "园丁打开了玻璃温室的窗户。"
+      },
+      {
+        "en": "Rain tapped on the roof of the glasshouse.",
+        "zh": "雨点轻轻敲打着玻璃温室的屋顶。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "postbox": {
+    "word": "postbox",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a public box where people put letters to be sent",
+    "collocations": [
+      "a red postbox",
+      "the nearest postbox"
+    ],
+    "examples": [
+      {
+        "en": "She dropped the letter into a red postbox.",
+        "zh": "她把信投进了一个红色邮筒。"
+      },
+      {
+        "en": "There's a postbox outside the library.",
+        "zh": "图书馆外面有个邮筒。"
+      },
+      {
+        "en": "What time do they collect letters from this postbox?",
+        "zh": "邮递员几点来这个邮筒收信？"
+      }
+    ],
+    "difficulty": 2
+  },
+  "shanghai": {
+    "word": "Shanghai",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a major city on the east coast of China",
+    "collocations": [
+      "a trip to Shanghai",
+      "downtown Shanghai"
+    ],
+    "examples": [
+      {
+        "en": "We saw the Oriental Pearl Tower in Shanghai.",
+        "zh": "我们在上海看到了东方明珠塔。"
+      },
+      {
+        "en": "The train to Shanghai leaves at nine.",
+        "zh": "开往上海的火车九点发车。"
+      },
+      {
+        "en": "I grew up in a quiet neighbourhood in Shanghai.",
+        "zh": "我在上海一个安静的街区长大。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "workmate": {
+    "word": "workmate",
+    "route": "new",
+    "note": "",
+    "meaning_en": "someone you work with",
+    "collocations": [
+      "a former workmate",
+      "have lunch with a workmate"
+    ],
+    "examples": [
+      {
+        "en": "A workmate showed me around the office on my first day.",
+        "zh": "上班第一天，一位同事带我参观了办公室。"
+      },
+      {
+        "en": "I share a ride to work with a workmate.",
+        "zh": "我和一位同事拼车上班。"
+      },
+      {
+        "en": "I swapped shifts with a workmate on Friday.",
+        "zh": "星期五，我和一位同事换了班。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "vcd": {
+    "word": "VCD",
+    "route": "edit",
+    "note": "按原图采用视频光盘义，原词典为电子元件义，单独核对。",
+    "meaning_en": "a video compact disc used to store and play video",
+    "collocations": [
+      "a VCD player",
+      "watch a VCD"
+    ],
+    "examples": [
+      {
+        "en": "We watched an old film on VCD.",
+        "zh": "我们用视频光盘看了一部老电影。"
+      },
+      {
+        "en": "I found a VCD of our school concert in a box.",
+        "zh": "我在盒子里找到了一张录有学校音乐会的视频光盘。"
+      },
+      {
+        "en": "Our old player couldn't read the scratched VCD.",
+        "zh": "我们家的老播放机读不出这张有划痕的视频光盘。"
+      }
+    ],
+    "difficulty": 2
+  },
+  "organiser": {
+    "word": "organiser",
+    "route": "new",
+    "note": "",
+    "meaning_en": "a person who plans and arranges an event",
+    "collocations": [
+      "an event organiser",
+      "the race organiser"
+    ],
+    "examples": [
+      {
+        "en": "The organiser gave each volunteer a copy of the schedule.",
+        "zh": "组织者给每位志愿者发了一份日程表。"
+      },
+      {
+        "en": "Please contact the organiser if you need a seat.",
+        "zh": "如果需要座位，请联系组织者。"
+      },
+      {
+        "en": "The race organiser moved the starting line.",
+        "zh": "比赛组织者调整了起跑线的位置。"
+      }
+    ],
+    "difficulty": 3
+  },
+  "regards": {
+    "word": "regards",
+    "route": "new",
+    "note": "",
+    "meaning_en": "friendly greetings sent to someone",
+    "collocations": [
+      "send my regards",
+      "kind regards"
+    ],
+    "examples": [
+      {
+        "en": "Please give my regards to your parents.",
+        "zh": "请代我向你的父母问好。"
+      },
+      {
+        "en": "My brother sends his regards to you and your family.",
+        "zh": "我哥哥向你和你的家人问好。"
+      },
+      {
+        "en": "She ended her email with warm regards.",
+        "zh": "她在邮件结尾送上了诚挚的问候。"
+      }
+    ],
+    "difficulty": 3
+  }
+}
