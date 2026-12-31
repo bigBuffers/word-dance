@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>看图想词 · Word Dance</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#1b3040;--muted:#536a78;--green:#0b665b;--line:#d9e3e4;--soft:#e8f5ed;--paper:#fff;--warm:#fff3df}
+body{margin:0;background:#f2f6f6;color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-text-size-adjust:100%}
+.shell{width:min(100%,690px);padding:0 16px max(20px,env(safe-area-inset-bottom));margin:auto}
+header,.row,.actions,.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:16px 2px}
+.brand{font-size:16px;letter-spacing:-.2px;font-weight:760;gap:8px;white-space:nowrap}
+button,input{font:inherit;color:inherit}
+button{border:1px solid transparent;border-radius:13px;min-height:48px;background:var(--green);font-weight:680;line-height:1.3;padding:11px 16px;cursor:pointer;color:white;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #efa847;outline-offset:3px}
+button:hover{filter:brightness(.96)}
+button:disabled{opacity:.5;cursor:default;filter:none}
+.ghost{background:transparent;color:var(--green);font-size:14px;min-height:44px;padding:8px 3px;white-space:nowrap}
+.light{background:#f1f6f6;color:#314e5e;border-color:var(--line)}
+.card{background:white;border:1px solid #dce7e7;border-radius:24px;padding:clamp(16px,4.7vw,30px);box-shadow:0 7px 22px #22384407}
+h1,h2,p{margin:0}
+#prompt:focus{outline:none}
+h1{font-size:clamp(25px,6.5vw,34px);line-height:1.3;letter-spacing:-.6px}
+h2{font-size:19px;line-height:1.35}
+.subtitle,.meta,.fine,.description{color:var(--muted)}
+.subtitle{font-size:15px;margin-top:7px}
+.meta,.fine{font-size:13px}
+.eyebrow{display:inline-flex;padding:4px 10px;align-items:center;background:var(--soft);color:var(--green);font-size:13px;font-weight:650;border-radius:10px}
+.lead{background:linear-gradient(112deg,#e4f5ef,#f4faf4);border:1px solid #d4e8e0;border-radius:24px;padding:clamp(16px,4.7vw,30px)}
+.lead .eyebrow{margin-bottom:12px;background:#fff}
+.lead button{margin-top:20px;width:100%}
+.schedule{margin-top:14px;padding:2px 19px}
+.stage{display:flex;align-items:center;gap:13px;padding:17px 0}
+.stage+.stage,.answer{border-top:1px solid #e6ecec}
+.stage .index{background:#f0f3f6;width:33px;height:33px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;font-weight:700;font-size:15px;color:#687a85}
+.stage .index.ready{background:var(--soft);color:var(--green)}
+.stage b{display:block;font-size:16px;margin-bottom:2px}
+.stage .copy{flex:1}
+.stage .meta{line-height:1.45}
+.stage strong{color:var(--green);font-size:16px;white-space:nowrap}
+.notice{background:var(--warm);color:#77461e;padding:12px 15px;border-radius:14px;font-size:14px;margin:0 0 13px}
+[hidden]{display:none!important}
+.track{height:6px;border-radius:8px;background:#e4ecec;overflow:hidden;margin:12px 0 20px}
+.track span{display:block;background:var(--green);height:100%;border-radius:inherit}
+.quiz h1{font-size:clamp(21px,5vw,27px)}
+.pic{width:100%;display:block;object-fit:contain;aspect-ratio:8/5;border-radius:15px;margin-top:14px;background:#f4f6f2}
+.word{font-family:Georgia,"Times New Roman",serif;font-size:clamp(28px,10vw,48px);letter-spacing:-.035em;line-height:1.1;font-weight:700;overflow-wrap:anywhere;text-align:center}
+.word.only{min-height:clamp(136px,35vw,212px);display:grid;place-content:center;grid-template-columns:100%;color:#164e52;background:#eff7f4;border-radius:16px;margin-top:14px;padding:10px}
+.reveal{width:100%;margin-top:18px}
+.answer{margin-top:16px;padding-top:15px}
+.answer h2{color:var(--green);text-align:center;font-size:21px}
+.answer .word{display:block;margin-bottom:6px}
+.example{margin-top:15px;border-left:3px solid #bddcd4;padding-left:13px;overflow-wrap:anywhere}
+.example [lang=en]{font-size:17px;font-weight:550;line-height:1.45}
+.description{font-size:15px;margin-top:3px}
+.hint{font-size:15px;margin-top:12px;padding:11px 13px;background:#f4f8f8;border-radius:12px;overflow-wrap:anywhere}
+.hint .meta{margin-top:3px}
+label{display:block;margin-top:16px;font-size:14px;font-weight:620}
+input{display:block;width:100%;border:1px solid #b9cace;border-radius:11px;padding:10px 12px;min-height:46px;background:white;margin-top:6px;outline-offset:1px}
+input::placeholder{color:#778692}
+.actions{margin-top:15px;gap:10px}
+.actions>*{flex:1}
+.actions button+button{margin:0}
+.shortcuts{text-align:center;font-size:13px;color:var(--muted);margin-top:10px}
+.practices{margin-top:18px}
+.choice{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.choice button{flex:1;font-size:15px;padding:10px 6px}
+.choice [aria-pressed=true]{background:var(--green);color:white}
+.study .pic{max-height:min(27vh,230px);margin:9px 0;background:#eef4f3}
+.study .word{font-size:clamp(27px,8vw,40px);margin-bottom:4px}
+.study .track{margin:7px 0 13px}
+.study .example{margin:9px 0}
+.study details,.study .meta{overflow-wrap:anywhere;font-size:13px;color:var(--muted)}
+.study summary{cursor:pointer;padding:5px 0}
+.study a{color:var(--green)}
+.scores{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;text-align:center;font-size:14px}
+.scores div{padding:9px 4px;background:var(--soft);border-radius:10px}
+.scores b{display:block}
+footer{padding:15px 4px 0;line-height:1.65}
+.center{text-align:center}
+.done{font-size:18px;margin:14px 0 8px}
+.done strong{font-size:41px;letter-spacing:-1px;line-height:1.2;color:var(--green)}
+@media(max-width:370px){.shell{padding-left:11px;padding-right:11px}.stage{gap:9px}.schedule{padding:2px 13px}header{padding:8px 2px}.stage b{font-size:15px}button{padding:10px 8px}.quiz .eyebrow{font-size:12px}}
+@media(pointer:coarse){.shortcuts{display:none}}
+@media(min-width:700px){.shell{padding-top:10px}.pic{max-height:320px}.quiz.revealed .pic{max-height:216px}.quiz.revealed .only{min-height:100px}.quiz.revealed .word{font-size:36px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header>
+<div class="brand">
+<svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true"><rect x="0" y="0" width="36" height="36" rx="11" fill="#12695c"/><path d="M6 11Q12 8 17 13V27Q12 23 6 25ZM30 11Q24 8 19 13V27Q24 23 30 25Z" fill="#fff"/><circle cx="18" cy="7.5" r="3" fill="#ffc45e"/></svg>
+Word Dance
+</div>
+<button class="ghost" id="export" type="button">导出记录</button>
+</header>
+<div id="notice" class="notice" role="status" hidden></div>
+<main id="main"><noscript>请用浏览器打开文件，并允许此页运行 JavaScript。</noscript></main>
+<footer class="fine" id="footer"></footer>
+</div>
+<script type="application/json" id="deck">__CARDS_JSON__</script>
+<script>
+'use strict';
+const main=document.getElementById('main'),notice=document.getElementById('notice'),foot=document.getElementById('footer'),saveFile=document.getElementById('export');
+const get=id=>document.getElementById(id);
+const escapeText=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cards=JSON.parse(get('deck').textContent);
+get('deck').remove();
+const byWord=new Map(cards.map(c=>[c.lemma,c]));
+if(!cards.length||cards.length!==byWord.size||!cards.every(c=>c.lemma&&/^data:image\/svg\+xml;base64,/i.test(c.plain))){
+ main.textContent='卡片资料不完整，请重新打开完整文件。';saveFile.hidden=true;throw Error('Invalid deck');
+}
+const n=cards.length;
+const batch=cards[0].batch_sha256;
+const compareReady=n===20&&!!batch&&cards.every(c=>c.batch_sha256===batch&&('previous' in c));
+const exposureMs=8000;
+let comparing=false,studyTimer=null,since=null;
+const stages=[
+ {id:'first',title:'首次 · 看图想英文',mode:'picture',days:0},
+ {id:'day1',title:'次日 · 看词说义',mode:'word',days:1},
+ {id:'day7',title:'第 7 天 · 看词说义',mode:'word',days:7}
+];
+const stage=id=>stages.find(s=>s.id===id);
+const title=r=>stage(r.id)?.title||(r.mode==='word'?'练习 · 看词说义':'练习 · 看图想英文');
+const pad=x=>String(x).padStart(2,'0');
+function dateKey(at=Date.now(),add=0){const d=new Date(at);d.setDate(d.getDate()+add);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function localTime(ms){const d=new Date(ms);return dateKey(ms).slice(5).replace('-',' 月 ')+' 日 '+pad(d.getHours())+':'+pad(d.getMinutes())}
+const iso=()=>new Date().toISOString();
+const count=r=>r.answers.filter(a=>a.remembered).length;
+const seconds=ms=>(ms/1000).toFixed(1)+' 秒';
+const timeTaken=r=>seconds(r.answers.reduce((acc,a)=>acc+a.elapsedMs,0)/Math.max(1,r.answers.length));
+const normalKey='wd.recall.v1.'+(batch||cards.map(c=>c.lemma).sort().join('|'));
+let key=normalKey;
+const sessions=new Map();
+let lastSaved=null,data={version:1,runs:[]},persistent=true,run=null,started=null,ready=false,waiting=false;
+const warn=msg=>{notice.hidden=false;notice.textContent=msg};
+function temporary(){persistent=false;warn('此浏览器无法保存进度。离开前请导出记录，关闭页面后本次进度可能丢失。')}
+function valid(obj){
+ return obj?.version===1&&Array.isArray(obj.runs)&&obj.runs.every(r=>r.order.length===n&&new Set(r.order).size===n&&r.order.every(w=>byWord.has(w))&&Array.isArray(r.answers)&&r.answers.length<=n&&r.answers.every((a,i)=>a.lemma===r.order[i])&&!!r.completedAt===(r.answers.length===n));
+}
+function loadMode(compare){
+ comparing=compare;
+ stages[0].title=compare?'首次 · 看词说义':'首次 · 看图想英文';
+ stages[0].mode=compare?'word':'picture';
+ key=compare?'wd.compare.v1.'+batch:normalKey;
+ notice.hidden=true;
+ if(sessions.has(key)){
+  ({data,lastSaved,persistent}=sessions.get(key));
+  if(!persistent)temporary();
+  return;
+ }
+ data={version:1,runs:[]};lastSaved=null;persistent=true;
+ try{
+  const item=localStorage.getItem(key);lastSaved=item;
+  if(item){
+   const saved=JSON.parse(item);
+   if(!valid(saved)||(compare&&!validStudy(saved.study)))throw Error('Invalid history');
+   data=saved;
+  }
+ }catch{temporary()}
+}
+loadMode(false);
+function remember(){
+ if(!persistent)return;
+ try{
+  if(localStorage.getItem(key)!==lastSaved){
+   persistent=false;warn('另一个窗口更新了记录。这个窗口的进度只临时保留，请先导出，再刷新查看已保存的记录。');return;
+  }
+  const value=JSON.stringify(data);localStorage.setItem(key,value);lastSaved=value;
+ }catch{temporary()}
+}
+const stored=id=>data.runs.find(r=>r.id===id);
+const firstDone=()=>stored('first')?.completedAt;
+const due=s=>s.days===0?null:firstDone()?dateKey(firstDone(),s.days):null;
+const open=s=>!s.days||!!due(s)&&dateKey()>=due(s);
+const formatDate=d=>Number(d.slice(5,7))+' 月 '+Number(d.slice(-2))+' 日';
+function shuffle(){
+ const items=cards.map(c=>c.lemma);
+ for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[items[j],items[i]]=[items[i],items[j]]}
+ return items;
+}
+function validStudy(study){
+ return study?.order.length===n&&new Set(study.order).size===n&&study.order.every(w=>byWord.has(w)&&['new','control'].includes(study.groups[w]))&&study.order.filter(w=>study.groups[w]==='new').length===n/2&&study.views.length<=n;
+}
+function setupStudy(){
+ // Break ties at random, then alternate treatment within adjacent length pairs.
+ const groups={},words=shuffle();
+ let odd=Math.random()<.5;
+ for(const hadImage of [true,false]){
+  const layer=words.filter(w=>!!byWord.get(w).previous===hadImage).sort((a,b)=>a.length-b.length);
+  for(let i=0;i<layer.length;i+=2){
+   const pair=layer.slice(i,i+2),coin=pair.length===2?Math.random()<.5:odd;
+   if(pair.length===1)odd=!odd;
+   pair.forEach((word,j)=>groups[word]=(j===0)===coin?'new':'control');
+  }
+ }
+ return {order:shuffle(),groups,startedAt:iso(),views:[],elapsedMs:0,exposureMs,priorPictureRun:!!sessions.get(normalKey)?.data.runs.length};
+}
+function attribution(s){
+ if(!s)return '';
+ const link=(url,text)=>/^https?:\/\//i.test(url)?'<a target="_blank" rel="noopener noreferrer" href="'+escapeText(url)+'">'+escapeText(text)+'</a>':escapeText(text);
+ return '<details><summary>图片来源与许可</summary>'+[link(s.landing_url,s.title||s.provider||'作品原页'),escapeText(s.creator),escapeText(s.provider),link(s.license_url,s.license||'许可')].filter(Boolean).join(' · ')+'</details>';
+}
+function studyPause(){
+ if(since!==null){data.study.elapsedMs+=Math.max(0,performance.now()-since);since=null}
+}
+function studyTick(){
+ const s=data.study,img=get('studyImage');
+ if(!s||!get('study')||document.hidden||get('study').querySelector('details[open]')||img&&(!img.complete||!img.naturalWidth))return;
+ const now=performance.now();if(since===null)since=now;
+ const left=Math.max(0,exposureMs-s.elapsedMs-now+since);
+ get('remaining').textContent=Math.ceil(left/1000)+' 秒后继续';
+ if(left>0)return;
+ const word=s.order[s.views.length];
+ s.views.push({lemma:word,group:s.groups[word],hadImage:!!byWord.get(word).previous,endedAt:iso(),elapsedMs:Math.round(s.elapsedMs+now-since)});
+ since=null;s.elapsedMs=0;
+ if(s.views.length===n){s.completedAt=iso();remember();return begin('first','word')}
+ remember();study();
+}
+function study(){
+ clearInterval(studyTimer);since=null;
+ if(!data.study){data.study=setupStudy();remember()}
+ const s=data.study,i=s.views.length,w=s.order[i],c=byWord.get(w),old=s.groups[w]==='control',src=old?c.previous:c.plain;
+ frame('<section class="card study" id="study"><div class="row"><b>学习 '+(i+1)+' / '+n+'</b><span id="remaining" class="meta">加载中</span><button class="ghost" id="back">暂停</button></div>'+
+ '<div class="track"><span style="width:'+((i+1)*100/n)+'%"></span></div><h1 class="word" lang="en">'+escapeText(c.display)+'</h1><h2 class="center">'+escapeText(c.sense_zh)+'</h2>'+
+ (src?'<img id="studyImage" class="pic" alt="学习配图">':'<div class="pic center" style="display:grid;place-items:center">原卡无配图</div>')+
+ '<div class="example"><p lang="en">'+escapeText(c.first_example.en)+'</p><p class="description">'+escapeText(c.first_example.zh)+'</p></div>'+(old&&src?attribution(c.source):'')+'</section>');
+ get('back').onclick=home;
+ const details=main.querySelector('details');
+ if(details)details.ontoggle=()=>{if(details.open){studyPause();get('remaining').textContent='已暂停'}else studyTick()};
+ if(src){get('studyImage').onerror=()=>{get('remaining').textContent='配图加载失败'};get('studyImage').src=src}
+ studyTimer=setInterval(studyTick,100);studyTick();
+}
+function breakdown(r){
+ return ['new','control'].map(group=>{
+  const answers=r.answers.filter(a=>a.group===group);
+  return {group,answered:answers.length,remembered:answers.filter(a=>a.remembered).length,meanMs:answers.length?Math.round(answers.reduce((sum,a)=>sum+a.elapsedMs,0)/answers.length):null};
+ });
+}
+function scores(r){
+ if(!comparing)return '';
+ return '<div class="scores">'+breakdown(r).map(g=>'<div><b>'+(g.group==='new'?'新图':'原卡')+' '+g.remembered+' / '+g.answered+'</b>平均 '+seconds(g.meanMs)+'</div>').join('')+'</div>';
+}
+function stop(){
+ if(started===null||!run?.pending)return;
+ run.pending.elapsedMs+=Math.max(0,Math.round(performance.now()-started));started=null;
+}
+function tick(){if(ready&&!document.hidden&&run?.pending&&!run.pending.revealedAt&&started===null)started=performance.now()}
+function persist(){if(get('study')){studyPause();remember()}else if(run?.pending){stop();remember()}}
+function frame(html){
+ main.innerHTML=html;
+ saveFile.disabled=!data.runs.length&&!data.study;
+ foot.textContent=persistent?'记录只保存在当前浏览器，不计入学习进度。复测请用同一浏览器打开原文件，建议每轮完成后导出。':'当前为临时记录，不会上传或计入学习进度。';
+ window.scrollTo(0,0);
+}
+function home(){
+ persist();clearInterval(studyTimer);run=null;ready=false;waiting=false;
+ const first=firstDone();
+ const next=stages.find(s=>!stored(s.id)?.completedAt&&open(s));
+ const nextDue=stages.find(s=>!stored(s.id)?.completedAt&&!open(s));
+ let heading='看图想词',sub='先看无字图，试着说出英文。揭晓后，按自己的回忆情况评分。';
+ if(comparing){heading='新旧对照';sub='每词学习 8 秒。按原先有无配图分组，长度相近的词随机分到新图和原卡，各 10 个。原卡缺图时只看文字。随后打乱顺序，只看英文说中文。'}
+ if(first){
+  heading=next?'看词说义':nextDue?'这一轮完成了':'三轮都完成了';
+  sub=next?'只看英文，先说出中文意思，再揭晓。':nextDue?'下次在 '+formatDate(due(nextDue))+' 打开此页，看英文回忆中文。':'导出记录可查看每次答题的时间、结果和混淆笔记。';
+ }
+ const resume=next&&stored(next.id);
+ const choice=compareReady?'<nav class="choice" aria-label="自测方式"><button class="light" id="regular" aria-pressed="'+!comparing+'">看图想词</button><button class="light" id="compare" aria-pressed="'+comparing+'">新旧对照</button></nav><p class="meta" style="margin:0 3px 12px">请选择一种方式。想比较新旧卡，请先做对照。已看过全部新图时，对照成绩可能偏高。</p>':'';
+ const learning=comparing&&!data.study?.completedAt;
+ const action=learning?(data.study?'继续学习 · 第 '+(data.study.views.length+1)+' 词':'开始对照学习'):resume?'继续 · 第 '+(resume.answers.length+1)+' 题':next?.id==='first'?'开始看图':next?.days===1?'开始次日复测':'开始第 7 天复测';
+ const lead='<section class="lead"><div class="eyebrow">'+n+' 个单词 · 离线自测</div><h1>'+heading+'</h1><p class="subtitle">'+sub+'</p>'+(next?'<button id="start">'+action+'</button>':'')+'</section>';
+ const schedule=stages.map((s,i)=>{
+  const r=stored(s.id),done=r?.completedAt;
+  const stat=done?localTime(done)+' · 平均 '+timeTaken(r):r?'已答 '+r.answers.length+' / '+n:open(s)?s.days?'原定 '+formatDate(due(s))+'，现在可做':'第一次作答单独保留':first?formatDate(due(s))+' 开放':'首次完成后第 '+s.days+' 天';
+  return '<div class="stage"><span class="index '+(done||open(s)?'ready':'')+'">'+(done?'✓':i+1)+'</span><div class="copy"><b>'+s.title+'</b><div class="meta">'+stat+'</div>'+(done?scores(r):'')+'</div>'+(done&&!comparing?'<strong>'+count(r)+' / '+n+'</strong>':'')+'</div>';
+ }).join('');
+ const practices=data.runs.filter(r=>!stage(r.id));
+ const practice=first?'<div class="card practices"><h2>再练一遍</h2><p class="meta">练习单独记录，不覆盖首次和复测成绩。'+(practices.length?'已完成 '+practices.filter(r=>r.completedAt).length+' 轮练习。':'')+'</p><div class="actions">'+['picture','word'].map((mode,i)=>'<button class="light" id="try'+i+'">'+(practices.some(r=>r.mode===mode&&!r.completedAt)?'继续':'')+(mode==='picture'?'看图想词':'看词说义')+'</button>').join('')+'</div></div>':'';
+ frame(choice+lead+'<section class="card schedule">'+schedule+'</section>'+(comparing?'<p class="fine">仅供个人观察。词数少、熟悉度不同，分数差异不能证明新图更有效。</p>':practice));
+ const review=document.createElement('a');
+ review.href='配图复核.html';
+ review.style.color='var(--green)';
+ review.textContent='查看原图、新图和例句 ↗';
+ foot.append(document.createElement('br'),review);
+ if(compareReady)for(const button of [get('regular'),get('compare')])button.onclick=()=>{
+  sessions.set(key,{data,lastSaved,persistent});loadMode(button.id==='compare');home();
+ };
+ if(next)get('start').onclick=learning?study:()=>begin(next.id,next.mode);
+ if(first&&!comparing){get('try0').onclick=()=>begin('practice','picture');get('try1').onclick=()=>begin('practice','word')}
+}
+function begin(id,mode){
+ clearInterval(studyTimer);
+ const target=stage(id);
+ if(target&&(!open(target)||stored(id)?.completedAt))return home();
+ run=target?stored(id):data.runs.find(r=>!stage(r.id)&&r.mode===mode&&!r.completedAt);
+ if(!run){
+  run={id:target?id:'practice-'+(data.runs.length+1),mode,startedAt:iso(),dueOn:target?due(target):null,order:shuffle(),answers:[],completedAt:null,pending:null};
+  data.runs.push(run);
+ }
+ question();
+}
+function question(){
+ ready=false;waiting=false;
+ const index=run.answers.length,card=byWord.get(run.order[index]);
+ const picture=run.mode==='picture';
+ if(!run.pending){run.pending={startedAt:null,elapsedMs:0,revealedAt:null,confusion:''};remember()}
+ const heading=picture?'看图说出英文单词':'说出这个词的中文意思';
+ const prompt=picture?'<img class="pic" id="plain" alt="无字提示图">':'<div class="word only" lang="en">'+escapeText(card.display)+'</div>';
+ frame('<section class="card quiz" id="quiz"><div class="row"><span class="eyebrow">'+title(run)+'</span><button id="back" class="ghost">返回进度</button></div><div class="row"><strong>第 '+(index+1)+' / '+n+' 题</strong><span class="meta" id="elapsed">先想，再揭晓</span></div><div class="track"><span style="display:block;width:'+((index+1)/n*100)+'%"></span></div><h1 tabindex="-1" id="prompt">'+heading+'</h1>'+prompt+'<div id="response"><button id="reveal" class="reveal" disabled>揭晓答案</button><p class="shortcuts">空格或回车揭晓 · Esc 返回</p></div></section>');
+ get('back').onclick=home;
+ get('reveal').onclick=reveal;
+ get('prompt').focus({preventScroll:true});
+ const current=run.pending;
+ const active=get('quiz');
+ function show(){
+  if(current!==run?.pending||get('quiz')!==active)return;
+  ready=true;get('reveal').disabled=false;
+  if(!current.startedAt){current.startedAt=iso();remember()}
+  if(current.revealedAt)answer();else tick();
+ }
+ if(picture){
+  const img=get('plain');img.onload=show;
+  img.onerror=()=>{if(current===run?.pending)get('elapsed').textContent='图片无法打开，请返回重试'};
+  img.src=card.plain;
+ }else show();
+}
+function reveal(){
+ if(!run?.pending||run.pending.revealedAt||!ready)return;
+ stop();run.pending.revealedAt=iso();remember();answer();
+}
+function answer(){
+ const a=run.pending,c=byWord.get(run.order[run.answers.length]),ex=c.first_example||{};
+ const word=run.mode==='picture'?'<span class="word" lang="en">'+escapeText(c.display)+'</span>':'';
+ get('quiz').classList.add('revealed');get('elapsed').textContent='回想用时 '+seconds(a.elapsedMs);
+ get('response').innerHTML='<section class="answer" aria-live="polite" id="answer"><h2>'+word+'<span>'+escapeText(c.sense_zh)+'</span></h2>'+
+ (ex.en?'<div class="example"><p lang="en">'+escapeText(ex.en)+'</p><p class="description">'+escapeText(ex.zh)+'</p></div>':'')+
+ (!comparing&&(c.hook_zh||c.note_zh)?'<div class="hint">'+escapeText(c.hook_zh)+(c.note_zh?'<div class="meta">'+escapeText(c.note_zh)+'</div>':'')+'</div>':'')+
+ '<label for="confusion">混淆的词或原因 <span class="meta">（选填）</span></label><input id="confusion" maxlength="100" autocomplete="off" placeholder="例如，想成了另一个词"><div class="actions"><button class="light" id="miss">没想起</button><button id="got">想起了</button></div><p class="shortcuts">1 没想起 · 2 想起了 · Esc 返回</p></section>';
+ const box=get('confusion');box.value=a.confusion;
+ box.oninput=()=>{a.confusion=box.value;remember()};
+ get('miss').onclick=()=>grade(false);get('got').onclick=()=>grade(true);
+ const rect=get('answer').getBoundingClientRect();
+ if(rect.bottom>innerHeight-12)window.scrollBy(0,Math.min(rect.top-12,rect.bottom-innerHeight+18));
+}
+function grade(remembered){
+ if(waiting||!run?.pending?.revealedAt)return;
+ waiting=true;const a=run.pending,c=byWord.get(run.order[run.answers.length]);
+ if(comparing){a.group=data.study.groups[c.lemma];a.hadImage=!!c.previous}
+ run.answers.push({lemma:c.lemma,display:c.display,remembered,...a,answeredAt:iso()});
+ run.pending=null;ready=false;
+ if(run.answers.length<n){remember();question();return}
+ run.completedAt=iso();remember();const finished=run;run=null;
+ frame('<div class="card center"><div class="eyebrow">'+title(finished)+'</div><p class="done">想起了 <strong>'+count(finished)+'</strong> / '+n+'</p><p class="subtitle">平均回想用时 '+timeTaken(finished)+'</p><p class="meta">'+localTime(finished.completedAt)+' 完成 · 本人自评</p><div class="actions"><button class="light" id="goHome">返回进度</button><button id="doneSave">导出记录</button></div></div>');
+ if(comparing)main.querySelector('.done').insertAdjacentHTML('afterend',scores(finished)+'<p class="fine">仅供个人观察，不能证明新图更有效。</p>');
+ get('goHome').onclick=home;get('doneSave').onclick=download;
+}
+function download(){
+ persist();tick();
+ const log={version:1,exportedAt:iso(),cardCount:n,timing:'题目显示至揭晓的可见用时，单位为毫秒。',timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,rounds:data.runs.map(({order,pending,...r})=>({...r,round:title(r),practice:!stage(r.id),pending:pending?{...pending,position:r.answers.length+1}:null}))};
+ log.batch_sha256=batch;
+ if(comparing){
+  log.mode='comparison';log.study=data.study;
+  log.rounds.forEach((r,i)=>r.scores=breakdown(data.runs[i]));
+ }
+ const link=document.createElement('a');
+ const url=URL.createObjectURL(new Blob([JSON.stringify(log,null,2)],{type:'application/json;charset=utf-8'}));
+ link.href=url;link.download=(comparing?'新旧对照-':'看图想词-')+dateKey()+'.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),45000);
+}
+saveFile.onclick=download;
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)persist();else if(run)tick();else if(get('start')||document.querySelector('.schedule'))home();
+});
+window.addEventListener('pagehide',persist);
+window.addEventListener('pageshow',tick);
+document.addEventListener('keydown',e=>{
+ if(e.isComposing||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key==='Escape'&&(run||get('study'))){e.preventDefault();home();return}
+ if(e.target.closest?.('input,textarea')||!run)return;
+ if(!run.pending?.revealedAt&&['Enter',' '].includes(e.key)&&!e.target.closest?.('button')){e.preventDefault();reveal()}
+ else if(run.pending?.revealedAt&&['1','2'].includes(e.key)){e.preventDefault();grade(e.key==='2')}
+});
+home();
+</script>
+</body>
+</html>

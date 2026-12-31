@@ -1,0 +1,167 @@
+{
+  "release_id": "basic-local-01",
+  "prompt_version": "memo-1",
+  "model": "codex-studio-kit",
+  "cards": {
+    "whole": {
+      "display": "whole",
+      "first_example": {
+        "en": "I ate the whole pizza by myself.",
+        "zh": "我一个人吃完了整个披萨。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "cad1e9fb3cdaf451c3c53ab7005a833936fe728690d0996b04cb46204ba667a0",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "整个的",
+      "alt_zh": "盘子里是一张完整的圆披萨，没有切口。",
+      "hook_zh": "一刀没切，一块没少，整个披萨都在。",
+      "note_zh": "",
+      "approved": false
+    },
+    "quarter": {
+      "display": "quarter",
+      "first_example": {
+        "en": "Cut the pizza into quarters.",
+        "zh": "把披萨切成四块。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "b7b4b512d836c096159824b821783789500d93d6ee53c61e89cfe38e2e89bb24",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "四分之一",
+      "alt_zh": "披萨切成四等份，箭头指向移开的一份。",
+      "hook_zh": "四块一样大，只拿走其中的一块。",
+      "note_zh": "",
+      "approved": false
+    },
+    "divide": {
+      "display": "divide",
+      "first_example": {
+        "en": "Let's divide the pizza into eight equal slices.",
+        "zh": "我们把披萨平分成八块吧。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "862a57566a510933b2a03d34f4bec7cd914379f8727648a89f13d67b521511cd",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "分开，分成",
+      "alt_zh": "八块披萨从圆心向外分开，两侧有向外的箭头。",
+      "hook_zh": "沿着切口向外拉，把整张披萨分成八份。",
+      "note_zh": "",
+      "approved": false
+    },
+    "single": {
+      "display": "single",
+      "first_example": {
+        "en": "There is a single apple on the table.",
+        "zh": "桌上只有一个苹果。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "37dba2ce4e3e0fbff6c7650190dc72c8741ae4fc2772d2f93477f7fa2df88a85",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "单独的，只有一个的",
+      "alt_zh": "空旷的木桌上只有一个红苹果。",
+      "hook_zh": "扫一遍整张桌子，只有这一个苹果。",
+      "note_zh": "",
+      "approved": false
+    },
+    "plus": {
+      "display": "plus",
+      "first_example": {
+        "en": "Two plus three is five.",
+        "zh": "二加三等于五。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "562456ac405796dc52eec646b23be6ed117af20968bd09a1657ce3206df26159",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "加上",
+      "alt_zh": "两个苹果加上三个苹果，一共五个。",
+      "hook_zh": "把左右两组苹果合起来，二加三是五。",
+      "note_zh": "",
+      "approved": false
+    },
+    "minus": {
+      "display": "minus",
+      "first_example": {
+        "en": "Ten minus four is six.",
+        "zh": "十减四等于六。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "9146f5a663306aadf0febaf32c3c92f2a0e77a28196c65b5956943439a8d62cc",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "减去",
+      "alt_zh": "十个苹果减去四个，剩下六个。",
+      "hook_zh": "从十个里拿走四个，数一数剩下的六个。",
+      "note_zh": "",
+      "approved": false
+    },
+    "rise": {
+      "display": "rise",
+      "first_example": {
+        "en": "The sun rises in the east.",
+        "zh": "太阳从东方升起。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "b79b11c52df9aadc2d259e765a7385bc5426c0212eeee468837f80633d808011",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "升起",
+      "alt_zh": "金色的太阳刚刚升出海面，箭头向上。",
+      "hook_zh": "从海面往上看，太阳一点点升起来。",
+      "note_zh": "",
+      "approved": false
+    },
+    "sunset": {
+      "display": "sunset",
+      "first_example": {
+        "en": "We watched the sunset from the beach.",
+        "zh": "我们在海滩上看日落。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "fc00e3da01e24ccacd4a4d15132ac2d157fef8467bef9b2361e8f2191667ba87",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "日落",
+      "alt_zh": "红日一半沉入海中，余晖洒在沙滩上。",
+      "hook_zh": "太阳沉进海里，沙滩上只剩橘红的晚霞。",
+      "note_zh": "",
+      "approved": false
+    },
+    "horizon": {
+      "display": "horizon",
+      "first_example": {
+        "en": "The sun slowly sank below the horizon.",
+        "zh": "太阳慢慢沉到地平线以下。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "44dc7916ff8835948455026f6726ff57bd7c205afdb8033160c6a5f1f6374eb4",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "地平线",
+      "alt_zh": "两侧箭头指着远处海天相接的一条直线。",
+      "hook_zh": "海的尽头和天的下沿，在远处连成一条线。",
+      "note_zh": "",
+      "approved": false
+    },
+    "cloud": {
+      "display": "cloud",
+      "first_example": {
+        "en": "A big white cloud floats in the sky.",
+        "zh": "一朵白色的大云在天空中飘着。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "327682e48d28c184f1f27ddb6b65548b446f34461869518cefb379448e5cb56b",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "云",
+      "alt_zh": "蓝天上一朵蓬松的大白云，下面是起伏的青山。",
+      "hook_zh": "蓝天里飘着一团蓬松的白棉花。",
+      "note_zh": "",
+      "approved": false
+    }
+  }
+}

@@ -1,0 +1,1930 @@
+{
+  "peach": {
+    "category": "food",
+    "first_example": {
+      "en": "I eat a peach after lunch every day.",
+      "zh": "我每天午饭后吃一个桃子。"
+    },
+    "display": "peach",
+    "dance": {
+      "chunks": [
+        "peach"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 4
+  },
+  "pineapple": {
+    "category": "food",
+    "first_example": {
+      "en": "I like fresh pineapple after lunch.",
+      "zh": "我喜欢午饭后吃新鲜菠萝。"
+    },
+    "display": "pineapple",
+    "dance": {
+      "chunks": [
+        "pine",
+        "ap",
+        "ple"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": [
+        [
+          5,
+          6
+        ]
+      ]
+    },
+    "stage": 2
+  },
+  "pea": {
+    "category": "food",
+    "first_example": {
+      "en": "She picked fresh peas from the garden for dinner.",
+      "zh": "她从花园里摘了新鲜的豌豆做晚饭。"
+    },
+    "display": "pea",
+    "dance": {
+      "chunks": [
+        "pea"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 4
+  },
+  "coconut": {
+    "category": "food",
+    "first_example": {
+      "en": "We drank fresh coconut water on the beach.",
+      "zh": "我们在海滩上喝了新鲜的椰子水。"
+    },
+    "display": "coconut",
+    "dance": {
+      "chunks": [
+        "co",
+        "co",
+        "nut"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 5
+  },
+  "pumpkin": {
+    "category": "food",
+    "first_example": {
+      "en": "We carved a pumpkin for Halloween.",
+      "zh": "我们为万圣节雕了一个南瓜。"
+    },
+    "display": "pumpkin",
+    "dance": {
+      "chunks": [
+        "pump",
+        "kin"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 5
+  },
+  "cucumber": {
+    "category": "food",
+    "first_example": {
+      "en": "I like cucumber in my sandwich.",
+      "zh": "我喜欢在三明治里放黄瓜。"
+    },
+    "display": "cucumber",
+    "dance": {
+      "chunks": [
+        "cu",
+        "cum",
+        "ber"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "corn": {
+    "category": "food",
+    "first_example": {
+      "en": "We grilled fresh corn on the cob at the barbecue.",
+      "zh": "我们在烧烤时烤了新鲜的玉米棒。"
+    },
+    "display": "corn",
+    "dance": {
+      "chunks": [
+        "corn"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "wheat": {
+    "category": "food",
+    "first_example": {
+      "en": "Farmers harvest wheat in early summer.",
+      "zh": "农民在初夏收割小麦。"
+    },
+    "display": "wheat",
+    "dance": {
+      "chunks": [
+        "wheat"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 3
+  },
+  "slice": {
+    "category": "food",
+    "first_example": {
+      "en": "Can I have a slice of bread, please?",
+      "zh": "请给我一片面包好吗？"
+    },
+    "display": "slice",
+    "dance": {
+      "chunks": [
+        "slice"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        4
+      ],
+      "double_letter_index_pairs": []
+    },
+    "stage": 3
+  },
+  "piece": {
+    "category": "food",
+    "first_example": {
+      "en": "Can I have another piece of cake, please?",
+      "zh": "我可以再来一块蛋糕吗？"
+    },
+    "display": "piece",
+    "dance": {
+      "chunks": [
+        "piece"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        4
+      ],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "pie": {
+    "category": "food",
+    "first_example": {
+      "en": "My mom bakes an apple pie every Sunday.",
+      "zh": "我妈妈每个星期天都烤苹果派。"
+    },
+    "display": "pie",
+    "dance": {
+      "chunks": [
+        "pie"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "spice": {
+    "category": "food",
+    "first_example": {
+      "en": "Cinnamon is my favorite spice for baking apple pie.",
+      "zh": "肉桂是我烤苹果派时最喜欢的香料。"
+    },
+    "display": "spice",
+    "dance": {
+      "chunks": [
+        "spice"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        4
+      ],
+      "double_letter_index_pairs": []
+    },
+    "stage": 5
+  },
+  "toast": {
+    "category": "food",
+    "first_example": {
+      "en": "I usually have toast and eggs for breakfast.",
+      "zh": "我早餐通常吃吐司和鸡蛋。"
+    },
+    "display": "toast",
+    "dance": {
+      "chunks": [
+        "toast"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 3
+  },
+  "chocolate": {
+    "category": "food",
+    "first_example": {
+      "en": "She gave me a box of chocolates for my birthday.",
+      "zh": "她送了我一盒巧克力当生日礼物。"
+    },
+    "display": "chocolate",
+    "dance": {
+      "chunks": [
+        "choc",
+        "o",
+        "late"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        8
+      ],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "pot": {
+    "category": "food",
+    "first_example": {
+      "en": "She put a pot of water on the stove.",
+      "zh": "她把一锅水放在炉子上。"
+    },
+    "display": "pot",
+    "dance": {
+      "chunks": [
+        "pot"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "berry": {
+    "category": "food",
+    "first_example": {
+      "en": "I put a handful of berries on my breakfast cereal.",
+      "zh": "我在早餐麦片上放了一把浆果。"
+    },
+    "display": "berry",
+    "dance": {
+      "chunks": [
+        "ber",
+        "ry"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": [
+        [
+          2,
+          3
+        ]
+      ]
+    },
+    "stage": 4
+  },
+  "sandwich": {
+    "category": "food",
+    "first_example": {
+      "en": "I eat a cheese sandwich for lunch.",
+      "zh": "我午饭吃一个奶酪三明治。"
+    },
+    "display": "sandwich",
+    "dance": {
+      "chunks": [
+        "sand",
+        "wich"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "jam": {
+    "category": "food",
+    "first_example": {
+      "en": "I like jam on my toast.",
+      "zh": "我喜欢在吐司上抹果酱。"
+    },
+    "display": "jam",
+    "dance": {
+      "chunks": [
+        "jam"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "steak": {
+    "category": "food",
+    "first_example": {
+      "en": "I'd like my steak medium, please.",
+      "zh": "请把我的牛排煎到五分熟。"
+    },
+    "display": "steak",
+    "dance": {
+      "chunks": [
+        "steak"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "sausage": {
+    "category": "food",
+    "first_example": {
+      "en": "He fried some sausages for breakfast on Sunday.",
+      "zh": "周日他煎了几根香肠当早餐。"
+    },
+    "display": "sausage",
+    "dance": {
+      "chunks": [
+        "saus",
+        "age"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        6
+      ],
+      "double_letter_index_pairs": []
+    },
+    "stage": 3
+  },
+  "fridge": {
+    "category": "food",
+    "first_example": {
+      "en": "Put the milk back in the fridge.",
+      "zh": "把牛奶放回冰箱。"
+    },
+    "display": "fridge",
+    "dance": {
+      "chunks": [
+        "fridge"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        5
+      ],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "mix": {
+    "category": "food",
+    "first_example": {
+      "en": "Mix the eggs and flour in a bowl.",
+      "zh": "把鸡蛋和面粉在碗里搅拌均匀。"
+    },
+    "display": "mix",
+    "dance": {
+      "chunks": [
+        "mix"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "jar": {
+    "category": "food",
+    "first_example": {
+      "en": "She put the homemade jam in a glass jar.",
+      "zh": "她把自制果酱装进玻璃罐里。"
+    },
+    "display": "jar",
+    "dance": {
+      "chunks": [
+        "jar"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 4
+  },
+  "seed": {
+    "category": "food",
+    "first_example": {
+      "en": "I plant a seed in the soil.",
+      "zh": "我把一粒种子种进土里。"
+    },
+    "display": "seed",
+    "dance": {
+      "chunks": [
+        "seed"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": [
+        [
+          1,
+          2
+        ]
+      ]
+    },
+    "stage": 2
+  },
+  "sweet": {
+    "category": "food",
+    "first_example": {
+      "en": "This apple is very sweet.",
+      "zh": "这个苹果很甜。"
+    },
+    "display": "sweet",
+    "dance": {
+      "chunks": [
+        "sweet"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": [
+        [
+          2,
+          3
+        ]
+      ]
+    },
+    "stage": 2
+  },
+  "forest": {
+    "category": "nature",
+    "first_example": {
+      "en": "We walk in the forest on Sunday.",
+      "zh": "我们周日在森林里散步。"
+    },
+    "display": "forest",
+    "dance": {
+      "chunks": [
+        "for",
+        "est"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "deep": {
+    "category": "nature",
+    "first_example": {
+      "en": "The lake is very deep here.",
+      "zh": "这里的湖水很深。"
+    },
+    "display": "deep",
+    "dance": {
+      "chunks": [
+        "deep"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": [
+        [
+          1,
+          2
+        ]
+      ]
+    },
+    "stage": 2
+  },
+  "wide": {
+    "category": "nature",
+    "first_example": {
+      "en": "The river is very wide here, so we need a boat.",
+      "zh": "这里的河很宽，所以我们需要一条船。"
+    },
+    "display": "wide",
+    "dance": {
+      "chunks": [
+        "wide"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        3
+      ],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "rock": {
+    "category": "nature",
+    "first_example": {
+      "en": "He sat on a large rock beside the river.",
+      "zh": "他坐在河边的一块大石头上。"
+    },
+    "display": "rock",
+    "dance": {
+      "chunks": [
+        "rock"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "valley": {
+    "category": "nature",
+    "first_example": {
+      "en": "A small river runs through the green valley below our hotel.",
+      "zh": "一条小河穿过我们酒店下方的绿色山谷。"
+    },
+    "display": "valley",
+    "dance": {
+      "chunks": [
+        "val",
+        "ley"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": [
+        [
+          2,
+          3
+        ]
+      ]
+    },
+    "stage": 3
+  },
+  "sunshine": {
+    "category": "nature",
+    "first_example": {
+      "en": "We sat in the garden and enjoyed the warm sunshine.",
+      "zh": "我们坐在花园里享受温暖的阳光。"
+    },
+    "display": "sunshine",
+    "dance": {
+      "chunks": [
+        "sun",
+        "shine"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        7
+      ],
+      "double_letter_index_pairs": []
+    },
+    "stage": 4
+  },
+  "rainy": {
+    "category": "nature",
+    "first_example": {
+      "en": "It is a rainy day today.",
+      "zh": "今天是个雨天。"
+    },
+    "display": "rainy",
+    "dance": {
+      "chunks": [
+        "rain",
+        "y"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "stormy": {
+    "category": "nature",
+    "first_example": {
+      "en": "It was a dark, stormy night, so we stayed inside.",
+      "zh": "那是个漆黑的暴风雨之夜，所以我们待在屋里。"
+    },
+    "display": "stormy",
+    "dance": {
+      "chunks": [
+        "stor",
+        "my"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 4
+  },
+  "hurricane": {
+    "category": "nature",
+    "first_example": {
+      "en": "The hurricane forced thousands of families to leave the coast.",
+      "zh": "飓风迫使数千个家庭撤离海岸。"
+    },
+    "display": "hurricane",
+    "dance": {
+      "chunks": [
+        "hur",
+        "ri",
+        "cane"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        8
+      ],
+      "double_letter_index_pairs": [
+        [
+          2,
+          3
+        ]
+      ]
+    },
+    "stage": 3
+  },
+  "wind": {
+    "category": "nature",
+    "first_example": {
+      "en": "A cold wind blew across the empty field.",
+      "zh": "一阵冷风吹过空旷的田野。"
+    },
+    "display": "wind",
+    "dance": {
+      "chunks": [
+        "wind"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "desert": {
+    "category": "nature",
+    "first_example": {
+      "en": "Camels can walk across the desert for days.",
+      "zh": "骆驼能在沙漠里走好几天。"
+    },
+    "display": "desert",
+    "dance": {
+      "chunks": [
+        "des",
+        "ert"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "volcano": {
+    "category": "nature",
+    "first_example": {
+      "en": "The volcano erupted and sent a cloud of ash into the sky.",
+      "zh": "火山喷发，把一团火山灰送入天空。"
+    },
+    "display": "volcano",
+    "dance": {
+      "chunks": [
+        "vol",
+        "ca",
+        "no"
+      ],
+      "stress_chunk_index": 1,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 3
+  },
+  "flood": {
+    "category": "nature",
+    "first_example": {
+      "en": "The flood covered the whole village.",
+      "zh": "洪水淹没了整个村庄。"
+    },
+    "display": "flood",
+    "dance": {
+      "chunks": [
+        "flood"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": [
+        [
+          2,
+          3
+        ]
+      ]
+    },
+    "stage": 2
+  },
+  "wave": {
+    "category": "nature",
+    "first_example": {
+      "en": "A big wave hit the beach.",
+      "zh": "一个大浪拍到沙滩上。"
+    },
+    "display": "wave",
+    "dance": {
+      "chunks": [
+        "wave"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        3
+      ],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "cliff": {
+    "category": "nature",
+    "first_example": {
+      "en": "We stood at the edge of the cliff and watched the waves.",
+      "zh": "我们站在悬崖边看海浪。"
+    },
+    "display": "cliff",
+    "dance": {
+      "chunks": [
+        "cliff"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": [
+        [
+          3,
+          4
+        ]
+      ]
+    },
+    "stage": 4
+  },
+  "iceberg": {
+    "category": "nature",
+    "first_example": {
+      "en": "A huge iceberg floated near the ship.",
+      "zh": "一座巨大的冰山漂在船附近。"
+    },
+    "display": "iceberg",
+    "dance": {
+      "chunks": [
+        "ice",
+        "berg"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        2
+      ],
+      "double_letter_index_pairs": []
+    },
+    "stage": 5
+  },
+  "sand": {
+    "category": "nature",
+    "first_example": {
+      "en": "The kids play in the sand.",
+      "zh": "孩子们在沙子里玩。"
+    },
+    "display": "sand",
+    "dance": {
+      "chunks": [
+        "sand"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "mud": {
+    "category": "nature",
+    "first_example": {
+      "en": "My boots are covered in mud.",
+      "zh": "我的靴子上全是泥。"
+    },
+    "display": "mud",
+    "dance": {
+      "chunks": [
+        "mud"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 3
+  },
+  "branch": {
+    "category": "nature",
+    "first_example": {
+      "en": "A bird landed on the branch outside my window.",
+      "zh": "一只鸟落在我窗外的树枝上。"
+    },
+    "display": "branch",
+    "dance": {
+      "chunks": [
+        "branch"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 3
+  },
+  "shadow": {
+    "category": "nature",
+    "first_example": {
+      "en": "The tall tree cast a long shadow across the yard.",
+      "zh": "那棵高大的树在院子里投下长长的影子。"
+    },
+    "display": "shadow",
+    "dance": {
+      "chunks": [
+        "shad",
+        "ow"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 3
+  },
+  "tiny": {
+    "category": "nature",
+    "first_example": {
+      "en": "A tiny bird sat on the window.",
+      "zh": "一只小小的鸟停在窗台上。"
+    },
+    "display": "tiny",
+    "dance": {
+      "chunks": [
+        "ti",
+        "ny"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "bud": {
+    "category": "nature",
+    "first_example": {
+      "en": "The cherry tree is covered in pink buds this week.",
+      "zh": "这周樱桃树上长满了粉色的花苞。"
+    },
+    "display": "bud",
+    "dance": {
+      "chunks": [
+        "bud"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 4
+  },
+  "dawn": {
+    "category": "nature",
+    "first_example": {
+      "en": "We got up at dawn to watch the sun rise.",
+      "zh": "我们黎明时起床看日出。"
+    },
+    "display": "dawn",
+    "dance": {
+      "chunks": [
+        "dawn"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 3
+  },
+  "dusk": {
+    "category": "nature",
+    "first_example": {
+      "en": "We walked home at dusk, just as the streetlights came on.",
+      "zh": "我们在黄昏时分走回家，路灯刚好亮起。"
+    },
+    "display": "dusk",
+    "dance": {
+      "chunks": [
+        "dusk"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 4
+  },
+  "sail": {
+    "category": "nature",
+    "first_example": {
+      "en": "The boat has a large white sail.",
+      "zh": "这条船有一面白色的大帆。"
+    },
+    "display": "sail",
+    "dance": {
+      "chunks": [
+        "sail"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 3
+  },
+  "bedroom": {
+    "category": "indoor",
+    "first_example": {
+      "en": "My bedroom is small but very cozy.",
+      "zh": "我的卧室很小，但很温馨。"
+    },
+    "display": "bedroom",
+    "dance": {
+      "chunks": [
+        "bed",
+        "room"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": [
+        [
+          4,
+          5
+        ]
+      ]
+    },
+    "stage": 2
+  },
+  "bench": {
+    "category": "indoor",
+    "first_example": {
+      "en": "We sat on a bench in the park and ate lunch.",
+      "zh": "我们坐在公园的长椅上吃午饭。"
+    },
+    "display": "bench",
+    "dance": {
+      "chunks": [
+        "bench"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 4
+  },
+  "blanket": {
+    "category": "indoor",
+    "first_example": {
+      "en": "I need an extra blanket because it's cold tonight.",
+      "zh": "今晚很冷，我需要多一条毯子。"
+    },
+    "display": "blanket",
+    "dance": {
+      "chunks": [
+        "blan",
+        "ket"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "camera": {
+    "category": "indoor",
+    "first_example": {
+      "en": "I got a new camera for my birthday.",
+      "zh": "我生日时得到了一台新相机。"
+    },
+    "display": "camera",
+    "dance": {
+      "chunks": [
+        "cam",
+        "er",
+        "a"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "ceiling": {
+    "category": "indoor",
+    "first_example": {
+      "en": "There is a large fan hanging from the ceiling.",
+      "zh": "天花板上挂着一个大风扇。"
+    },
+    "display": "ceiling",
+    "dance": {
+      "chunks": [
+        "ceil",
+        "ing"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 3
+  },
+  "closet": {
+    "category": "indoor",
+    "first_example": {
+      "en": "She hung her coat in the hall closet.",
+      "zh": "她把外套挂在门厅的壁橱里。"
+    },
+    "display": "closet",
+    "dance": {
+      "chunks": [
+        "clos",
+        "et"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 5
+  },
+  "couch": {
+    "category": "indoor",
+    "first_example": {
+      "en": "We sat on the couch and watched a movie.",
+      "zh": "我们坐在沙发上看了场电影。"
+    },
+    "display": "couch",
+    "dance": {
+      "chunks": [
+        "couch"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 5
+  },
+  "cupboard": {
+    "category": "indoor",
+    "first_example": {
+      "en": "The cups are in the cupboard above the sink.",
+      "zh": "杯子在水槽上方的橱柜里。"
+    },
+    "display": "cupboard",
+    "dance": {
+      "chunks": [
+        "cup",
+        "board"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 3
+  },
+  "cushion": {
+    "category": "indoor",
+    "first_example": {
+      "en": "She put a soft cushion behind her back on the sofa.",
+      "zh": "她在沙发上把一个软垫放在背后。"
+    },
+    "display": "cushion",
+    "dance": {
+      "chunks": [
+        "cush",
+        "ion"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 4
+  },
+  "diamond": {
+    "category": "indoor",
+    "first_example": {
+      "en": "He gave her a diamond ring on her birthday.",
+      "zh": "他在她生日那天送了她一枚钻戒。"
+    },
+    "display": "diamond",
+    "dance": {
+      "chunks": [
+        "di",
+        "a",
+        "mond"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 3
+  },
+  "diary": {
+    "category": "indoor",
+    "first_example": {
+      "en": "I write in my diary every night.",
+      "zh": "我每天晚上都写日记。"
+    },
+    "display": "diary",
+    "dance": {
+      "chunks": [
+        "di",
+        "a",
+        "ry"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "hammer": {
+    "category": "indoor",
+    "first_example": {
+      "en": "He grabbed a hammer and nailed the board to the wall.",
+      "zh": "他拿起锤子，把木板钉在墙上。"
+    },
+    "display": "hammer",
+    "dance": {
+      "chunks": [
+        "ham",
+        "mer"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": [
+        [
+          2,
+          3
+        ]
+      ]
+    },
+    "stage": 4
+  },
+  "kettle": {
+    "category": "indoor",
+    "first_example": {
+      "en": "I put the kettle on to make some tea.",
+      "zh": "我把水壶放上烧水泡茶。"
+    },
+    "display": "kettle",
+    "dance": {
+      "chunks": [
+        "ket",
+        "tle"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": [
+        [
+          2,
+          3
+        ]
+      ]
+    },
+    "stage": 3
+  },
+  "key": {
+    "category": "indoor",
+    "first_example": {
+      "en": "I left my house key on the kitchen table.",
+      "zh": "我把家门钥匙落在厨房桌子上了。"
+    },
+    "display": "key",
+    "dance": {
+      "chunks": [
+        "key"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "ladder": {
+    "category": "indoor",
+    "first_example": {
+      "en": "He climbed the ladder to fix the roof.",
+      "zh": "他爬上梯子去修屋顶。"
+    },
+    "display": "ladder",
+    "dance": {
+      "chunks": [
+        "lad",
+        "der"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": [
+        [
+          2,
+          3
+        ]
+      ]
+    },
+    "stage": 4
+  },
+  "mirror": {
+    "category": "indoor",
+    "first_example": {
+      "en": "She looked at herself in the mirror.",
+      "zh": "她照了照镜子。"
+    },
+    "display": "mirror",
+    "dance": {
+      "chunks": [
+        "mir",
+        "ror"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": [
+        [
+          2,
+          3
+        ]
+      ]
+    },
+    "stage": 2
+  },
+  "mobile": {
+    "category": "indoor",
+    "first_example": {
+      "en": "My mobile is on the kitchen table.",
+      "zh": "我的手机在厨房桌子上。"
+    },
+    "display": "mobile",
+    "dance": {
+      "chunks": [
+        "mo",
+        "bile"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        5
+      ],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "needle": {
+    "category": "indoor",
+    "first_example": {
+      "en": "Grandma threaded the needle and began to sew the button.",
+      "zh": "奶奶穿好针，开始缝纽扣。"
+    },
+    "display": "needle",
+    "dance": {
+      "chunks": [
+        "nee",
+        "dle"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": [
+        [
+          1,
+          2
+        ]
+      ]
+    },
+    "stage": 3
+  },
+  "note": {
+    "category": "indoor",
+    "first_example": {
+      "en": "I left a note on the kitchen table.",
+      "zh": "我在厨房桌上留了张便条。"
+    },
+    "display": "note",
+    "dance": {
+      "chunks": [
+        "note"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        3
+      ],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "notebook": {
+    "category": "indoor",
+    "first_example": {
+      "en": "Please write the new words in your notebook.",
+      "zh": "请把生词写在你的笔记本上。"
+    },
+    "display": "notebook",
+    "dance": {
+      "chunks": [
+        "note",
+        "book"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        3
+      ],
+      "double_letter_index_pairs": [
+        [
+          5,
+          6
+        ]
+      ]
+    },
+    "stage": 2
+  },
+  "pillow": {
+    "category": "indoor",
+    "first_example": {
+      "en": "I need a softer pillow to sleep well.",
+      "zh": "我需要一个更软的枕头才能睡好。"
+    },
+    "display": "pillow",
+    "dance": {
+      "chunks": [
+        "pil",
+        "low"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": [
+        [
+          2,
+          3
+        ]
+      ]
+    },
+    "stage": 4
+  },
+  "pocket": {
+    "category": "indoor",
+    "first_example": {
+      "en": "I put my keys in my coat pocket and left the house.",
+      "zh": "我把钥匙放进外套口袋，然后出了门。"
+    },
+    "display": "pocket",
+    "dance": {
+      "chunks": [
+        "pock",
+        "et"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "soap": {
+    "category": "indoor",
+    "first_example": {
+      "en": "Wash your hands with soap and warm water.",
+      "zh": "用肥皂和温水洗手。"
+    },
+    "display": "soap",
+    "dance": {
+      "chunks": [
+        "soap"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 4
+  },
+  "stamp": {
+    "category": "indoor",
+    "first_example": {
+      "en": "I need a stamp to send this letter to my friend.",
+      "zh": "我需要一张邮票把这封信寄给朋友。"
+    },
+    "display": "stamp",
+    "dance": {
+      "chunks": [
+        "stamp"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "vase": {
+    "category": "indoor",
+    "first_example": {
+      "en": "She put the roses in a glass vase.",
+      "zh": "她把玫瑰花插进玻璃花瓶里。"
+    },
+    "display": "vase",
+    "dance": {
+      "chunks": [
+        "vase"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        3
+      ],
+      "double_letter_index_pairs": []
+    },
+    "stage": 3
+  },
+  "planet": {
+    "category": "concepts",
+    "first_example": {
+      "en": "Earth is our home planet.",
+      "zh": "地球是我们的家园星球。"
+    },
+    "display": "planet",
+    "dance": {
+      "chunks": [
+        "plan",
+        "et"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "globe": {
+    "category": "concepts",
+    "first_example": {
+      "en": "The teacher spun the globe and pointed to Brazil.",
+      "zh": "老师转动地球仪，指向巴西。"
+    },
+    "display": "globe",
+    "dance": {
+      "chunks": [
+        "globe"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        4
+      ],
+      "double_letter_index_pairs": []
+    },
+    "stage": 3
+  },
+  "satellite": {
+    "category": "concepts",
+    "first_example": {
+      "en": "The satellite sends weather data back to Earth every hour.",
+      "zh": "这颗卫星每小时向地球回传一次天气数据。"
+    },
+    "display": "satellite",
+    "dance": {
+      "chunks": [
+        "sat",
+        "el",
+        "lite"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        3,
+        8
+      ],
+      "double_letter_index_pairs": [
+        [
+          4,
+          5
+        ]
+      ]
+    },
+    "stage": 3
+  },
+  "aircraft": {
+    "category": "concepts",
+    "first_example": {
+      "en": "The aircraft landed safely despite the strong wind.",
+      "zh": "尽管风很大，飞机还是安全降落了。"
+    },
+    "display": "aircraft",
+    "dance": {
+      "chunks": [
+        "air",
+        "craft"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 4
+  },
+  "flight": {
+    "category": "concepts",
+    "first_example": {
+      "en": "My flight to Beijing leaves at nine tomorrow morning.",
+      "zh": "我飞北京的航班明天上午九点起飞。"
+    },
+    "display": "flight",
+    "dance": {
+      "chunks": [
+        "flight"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        3,
+        4
+      ],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "land": {
+    "category": "concepts",
+    "first_example": {
+      "en": "The plane will land in about twenty minutes.",
+      "zh": "飞机大约二十分钟后降落。"
+    },
+    "display": "land",
+    "dance": {
+      "chunks": [
+        "land"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "noon": {
+    "category": "concepts",
+    "first_example": {
+      "en": "We eat lunch at noon.",
+      "zh": "我们中午吃午饭。"
+    },
+    "display": "noon",
+    "dance": {
+      "chunks": [
+        "noon"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": [
+        [
+          1,
+          2
+        ]
+      ]
+    },
+    "stage": 2
+  },
+  "chart": {
+    "category": "concepts",
+    "first_example": {
+      "en": "The teacher drew a chart to show our test scores.",
+      "zh": "老师画了一张图表来展示我们的考试成绩。"
+    },
+    "display": "chart",
+    "dance": {
+      "chunks": [
+        "chart"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 3
+  },
+  "sharply": {
+    "category": "concepts",
+    "first_example": {
+      "en": "Housing prices rose sharply last year, surprising many buyers.",
+      "zh": "去年房价急剧上涨，让许多购房者感到意外。"
+    },
+    "display": "sharply",
+    "dance": {
+      "chunks": [
+        "sharp",
+        "ly"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 4
+  },
+  "decrease": {
+    "category": "concepts",
+    "first_example": {
+      "en": "The number of students in our class will decrease next year.",
+      "zh": "明年我们班的学生人数会减少。"
+    },
+    "display": "decrease",
+    "dance": {
+      "chunks": [
+        "de",
+        "crease"
+      ],
+      "stress_chunk_index": 1,
+      "silent_letter_indexes": [
+        7
+      ],
+      "double_letter_index_pairs": []
+    },
+    "stage": 3
+  },
+  "triple": {
+    "category": "concepts",
+    "first_example": {
+      "en": "The price of oil has tripled in two years.",
+      "zh": "两年来油价涨到了原来的三倍。"
+    },
+    "display": "triple",
+    "dance": {
+      "chunks": [
+        "tri",
+        "ple"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 5
+  },
+  "dozen": {
+    "category": "concepts",
+    "first_example": {
+      "en": "I bought a dozen eggs at the market this morning.",
+      "zh": "我今早在市场买了一打鸡蛋。"
+    },
+    "display": "dozen",
+    "dance": {
+      "chunks": [
+        "doz",
+        "en"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 3
+  },
+  "twice": {
+    "category": "concepts",
+    "first_example": {
+      "en": "I brush my teeth twice a day.",
+      "zh": "我一天刷两次牙。"
+    },
+    "display": "twice",
+    "dance": {
+      "chunks": [
+        "twice"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        4
+      ],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "arrow": {
+    "category": "concepts",
+    "first_example": {
+      "en": "He pulled back the bow and shot an arrow at the target.",
+      "zh": "他拉开弓，朝靶子射出一支箭。"
+    },
+    "display": "arrow",
+    "dance": {
+      "chunks": [
+        "ar",
+        "row"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": [
+        [
+          1,
+          2
+        ]
+      ]
+    },
+    "stage": 3
+  },
+  "target": {
+    "category": "concepts",
+    "first_example": {
+      "en": "She hit the target with her first arrow.",
+      "zh": "她第一箭就射中了靶子。"
+    },
+    "display": "target",
+    "dance": {
+      "chunks": [
+        "tar",
+        "get"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 3
+  },
+  "line": {
+    "category": "concepts",
+    "first_example": {
+      "en": "Draw a straight line with your ruler.",
+      "zh": "用尺子画一条直线。"
+    },
+    "display": "line",
+    "dance": {
+      "chunks": [
+        "line"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        3
+      ],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "measure": {
+    "category": "concepts",
+    "first_example": {
+      "en": "Can you measure the width of this table?",
+      "zh": "你能量一下这张桌子的宽度吗？"
+    },
+    "display": "measure",
+    "dance": {
+      "chunks": [
+        "meas",
+        "ure"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        6
+      ],
+      "double_letter_index_pairs": []
+    },
+    "stage": 3
+  },
+  "thermometer": {
+    "category": "concepts",
+    "first_example": {
+      "en": "The nurse put a thermometer under my tongue.",
+      "zh": "护士把体温计放在我的舌头下面。"
+    },
+    "display": "thermometer",
+    "dance": {
+      "chunks": [
+        "ther",
+        "mom",
+        "e",
+        "ter"
+      ],
+      "stress_chunk_index": 1,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 4
+  },
+  "temperature": {
+    "category": "concepts",
+    "first_example": {
+      "en": "The temperature drops a lot at night.",
+      "zh": "夜里气温下降很多。"
+    },
+    "display": "temperature",
+    "dance": {
+      "chunks": [
+        "tem",
+        "per",
+        "a",
+        "ture"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        4,
+        10
+      ],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "pyramid": {
+    "category": "concepts",
+    "first_example": {
+      "en": "Thousands of tourists visit the pyramids in Egypt every year.",
+      "zh": "每年有成千上万的游客参观埃及的金字塔。"
+    },
+    "display": "pyramid",
+    "dance": {
+      "chunks": [
+        "pyr",
+        "a",
+        "mid"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 3
+  },
+  "tent": {
+    "category": "concepts",
+    "first_example": {
+      "en": "We put up a tent by the lake.",
+      "zh": "我们在湖边搭了一顶帐篷。"
+    },
+    "display": "tent",
+    "dance": {
+      "chunks": [
+        "tent"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "shape": {
+    "category": "concepts",
+    "first_example": {
+      "en": "The cake is in the shape of a heart.",
+      "zh": "这个蛋糕是心形的。"
+    },
+    "display": "shape",
+    "dance": {
+      "chunks": [
+        "shape"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        4
+      ],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "signal": {
+    "category": "concepts",
+    "first_example": {
+      "en": "The traffic signal turned green.",
+      "zh": "交通信号灯变绿了。"
+    },
+    "display": "signal",
+    "dance": {
+      "chunks": [
+        "sig",
+        "nal"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    },
+    "stage": 2
+  },
+  "crossing": {
+    "category": "concepts",
+    "first_example": {
+      "en": "Please use the crossing when you walk over the road.",
+      "zh": "过马路时请走人行横道。"
+    },
+    "display": "crossing",
+    "dance": {
+      "chunks": [
+        "cross",
+        "ing"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": [
+        [
+          3,
+          4
+        ]
+      ]
+    },
+    "stage": 5
+  },
+  "speed": {
+    "category": "concepts",
+    "first_example": {
+      "en": "The car was traveling at high speed on the highway.",
+      "zh": "那辆车在高速公路上高速行驶。"
+    },
+    "display": "speed",
+    "dance": {
+      "chunks": [
+        "speed"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": [
+        [
+          2,
+          3
+        ]
+      ]
+    },
+    "stage": 2
+  }
+}

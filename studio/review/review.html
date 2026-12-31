@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>配图复核 · Word Dance</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#1b3040;--muted:#526974;--deep:#0b665b;--mint:#e2f4ec;--line:#d6e2e1}
+body{margin:0;font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:#f2f6f6;-webkit-text-size-adjust:100%}
+header{background:white;border-bottom:1px solid var(--line)}
+.wrap{width:min(100%,1060px);margin:auto;padding:0 22px}
+.flex{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.bar{min-height:68px;justify-content:space-between;padding-block:12px}
+.brand{font-weight:800;font-size:18px;letter-spacing:-.3px}
+.brand i{font:800 21px/34px Georgia;text-align:center;background:var(--deep);color:white;border-radius:12px;width:34px}
+.muted,footer,figcaption{color:var(--muted);font-size:14px}
+a{color:var(--deep);text-underline-offset:3px}
+button,input,select,.link{font:inherit;color:inherit;border:1px solid #cbd9da;border-radius:12px;background:white;padding:8px 14px;max-width:100%;min-height:43px}
+button,.link,select{cursor:pointer;font-weight:600}
+.link{text-decoration:none;color:var(--deep)}
+.primary,button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:white}
+button:hover,.link:hover{border-color:var(--deep);box-shadow:0 2px 4px #12433318}
+:focus-visible{outline:3px solid #327ee0;outline-offset:3px}
+button:disabled{opacity:.55;cursor:default}
+.nav{padding:18px 0 10px}
+.nav input{width:200px}
+.pager{margin-left:auto;flex-wrap:nowrap}
+#counter{min-width:66px;text-align:center;font-variant-numeric:tabular-nums}
+.heading{gap:10px 16px;margin:12px 0 5px}
+h1{font-size:clamp(34px,6.2vw,52px);line-height:1.12;letter-spacing:-1.5px;margin:0;overflow-wrap:anywhere}
+#sense{font-size:19px;font-weight:650}
+.pill{font-size:14px;padding:4px 10px;border-radius:10px;background:#fff0d9;color:#82431a;font-weight:600}
+.pill.keep{background:var(--mint);color:var(--deep)}
+#example{font-size:19px;margin:0 0 16px}
+#zh{margin-left:12px;font-size:16px;color:var(--muted)}
+.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+figure,section{background:white;border:1px solid var(--line);border-radius:20px;overflow:hidden;margin:0;box-shadow:0 3px 9px #193c4605;overflow-wrap:anywhere}
+figure>div.flex{height:54px;padding:0 16px;justify-content:space-between}
+figure.new{border-color:#a3ccc0}
+.new b{color:var(--deep)}
+#toggle{background:var(--mint);padding:6px 12px;min-height:36px;border:0;color:var(--deep);font-size:14px}
+.picture{aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;background:#f1f4f5;color:var(--muted);text-align:center}
+.picture img{display:block;width:100%;height:100%;object-fit:contain}
+.new .picture{background:#f8f6ee}
+.idea{padding:20px;color:var(--ink);font-size:clamp(17px,2vw,22px);text-align:left}
+figcaption{padding:12px 16px;font-size:15px;color:var(--ink)}
+#credit,#note{display:block;font-size:13px;line-height:1.5;color:var(--muted);margin-top:5px}
+#credit:empty,#note:empty{display:none}
+#score{margin-left:auto;font-size:14px;color:var(--deep)}
+#take{margin-top:16px;padding:16px}
+#actions{flex:1 1 auto}
+#memo{flex:1 1 200px;min-width:0}
+#clear{font-size:14px;background:transparent;border:0;text-decoration:underline;text-underline-offset:4px;color:var(--muted)}
+footer{padding:14px 0 30px}
+[hidden]{display:none!important}
+@media(max-width:720px){
+.wrap{padding-inline:14px}.bar{gap:9px}.brand{font-size:17px}.bar>.flex:last-child{width:100%;justify-content:space-between}
+.nav{padding:12px 0 0;gap:8px}.nav select,.nav input{flex:1 1 42%;min-width:0}.pager{width:100%;justify-content:space-between}
+#zh{display:block;margin:3px 0 0}.compare{grid-template-columns:1fr;gap:12px}.heading{gap:8px}
+#example{font-size:17px;margin-bottom:12px}#sense{font-size:17px}
+.compare .new{grid-row:1}
+.bar button,.link,#actions button{font-size:14px;padding:8px 10px}
+#take{padding:12px}#actions{gap:6px;width:100%}#actions button{flex:1;padding:8px 3px}
+#score{margin-left:0}#clear{padding:6px}#memo{flex-basis:100%}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap bar flex">
+<div class="brand flex"><i>W</i> Word Dance <span class="muted">配图复核</span></div>
+<div class="flex"><a class="link" href="看图想词.html">看图想词 ↗</a><button id="download" class="primary">导出审核决定</button></div>
+</div></header>
+<main class="wrap">
+<nav class="nav flex" aria-label="浏览图卡">
+<select id="filter" aria-label="按复核结果筛选"></select>
+<input type="search" id="search" placeholder="查找全部单词" aria-label="查找全部单词">
+<div class="pager flex"><button id="prev">← 上一个</button><span id="counter" aria-live="polite"></span><button id="next">下一个 →</button></div>
+</nav>
+<div id="entry">
+<div class="flex heading"><h1 id="word" lang="en"></h1><span id="sense"></span><span id="verdict" class="pill"></span><span id="score"></span></div>
+<p id="example"><span id="en" lang="en"></span><span id="zh"></span></p>
+<div class="compare">
+<figure>
+<div class="flex"><b id="originalTitle">当前配图</b><span id="reason" class="muted"></span></div>
+<div class="picture" id="before"></div>
+<figcaption><span id="old"></span><small id="credit"></small></figcaption>
+</figure>
+<figure class="new">
+<div class="flex"><b id="afterTitle"></b><button id="toggle">隐藏图上英文</button></div>
+<div class="picture" id="after"></div>
+<figcaption><strong id="hook"></strong><small id="note"></small></figcaption>
+</figure>
+</div>
+<section id="take" class="flex" aria-label="审核候选图">
+<div class="flex" id="actions"><button data-action="approve">采用新图</button><button data-action="revise">退回修改</button><button data-action="skip">暂不采用</button></div>
+<input id="memo" placeholder="可选，写下修改建议" maxlength="320" aria-label="修改建议">
+<button id="clear">撤销选择</button><button id="advance">下一张 →</button>
+</section>
+</div>
+<p id="empty" hidden>没有匹配的单词。请换个拼写，或清空搜索框。</p>
+<footer><div id="saved" role="status"></div>仅在本机复核。导出文件只包含已选择的候选词和备注，不会改动学习数据或发布到网站。</footer>
+</main>
+<script type="application/json" id="packet">__REVIEW_JSON__</script>
+<script>
+'use strict'
+const $ = id => document.getElementById(id)
+const packet = JSON.parse($('packet').textContent)
+const items = packet.items, candidates = items.filter(it => it.full)
+const key = 'wd:review:v1:' + packet.manifest_sha256
+const drafts = new Map()
+const actions = Array.from(document.querySelectorAll('[data-action]'))
+let rows, index = 0, plain = false
+const groups = new Map()
+function group(label, list) {
+  if (!list.length) return
+  groups.set(label, list)
+  $('filter').add(new Option(label + ' · ' + list.length, label))
+}
+group('候选新图', candidates)
+const base = items.filter(it => !it.audit.extra)
+group('原清单', base)
+for (const label of ['替换','缺图','需重构图','保留']) group(label, base.filter(it => it.audit.verdict === label))
+group('新增复核', items.filter(it => it.audit.extra))
+const warning = '当前浏览器无法保存进度，请在关闭前导出。'
+try {
+  const stored = JSON.parse(localStorage.getItem(key) || '{}')
+  for (const it of candidates) {
+    const d = stored[it.lemma]
+    if (d && it.sha256 === d.sha256 && typeof d.note === 'string' &&
+        (!d.action || actions.some(b => b.dataset.action === d.action))) drafts.set(it.lemma, d)
+  }
+  localStorage.setItem(key, JSON.stringify(Object.fromEntries(drafts)))
+} catch { $('saved').textContent = warning }
+function decisions() {
+  return Object.fromEntries([...drafts].filter(([,d]) => d.action))
+}
+function status() {
+  const all = Object.values(decisions())
+  const d = drafts.get(rows[index]?.lemma)
+  $('score').textContent = '已审 ' + all.length + ' / ' + candidates.length + '　采用 ' + all.filter(r => r.action === 'approve').length
+  $('download').disabled = !all.length
+  for (const btn of actions) btn.setAttribute('aria-pressed', String(d?.action === btn.dataset.action))
+  $('clear').disabled = !d?.action
+}
+function save(action) {
+  const it = rows[index]
+  if (!it?.full) return
+  const current = drafts.get(it.lemma)
+  drafts.set(it.lemma, {sha256:it.sha256, action:action ?? current?.action ?? '', note:$('memo').value})
+  try { localStorage.setItem(key, JSON.stringify(Object.fromEntries(drafts))) }
+  catch { $('saved').textContent = warning }
+  status()
+}
+function link(label, url) {
+  if (!label) return
+  if ($('credit').childNodes.length) $('credit').append(' · ')
+  if (!/^https?:\/\//i.test(url)) { $('credit').append(label); return }
+  const a = document.createElement('a')
+  a.href = url
+  a.rel = 'noopener noreferrer'
+  a.target = '_blank'
+  a.textContent = label
+  $('credit').append(a)
+}
+function image(frame, src, alt) {
+  const img = new Image()
+  img.src = src
+  img.alt = alt
+  $(frame).replaceChildren(img)
+}
+function showCard(it) {
+  if (!it.full) return
+  image('after', plain ? it.plain : it.full, it.alt_zh)
+  $('toggle').textContent = plain ? '显示图上英文' : '隐藏图上英文'
+}
+function draw() {
+  const it = rows[index]
+  $('empty').hidden = !!it
+  $('entry').hidden = !it
+  $('next').disabled = $('prev').disabled = rows.length < 2
+  $('advance').hidden = rows.length < 2
+  $('counter').textContent = (it ? index + 1 : 0) + ' / ' + rows.length
+  status()
+  if (!it) return
+  const a = it.audit
+  $('word').textContent = it.display
+  $('sense').textContent = it.sense_zh || a.sense_zh || it.meaning
+  $('en').textContent = it.first_example.en
+  $('zh').textContent = it.first_example.zh
+  $('verdict').textContent = (a.extra ? '新增 · ' : '') + (a.verdict || (it.original ? '替换' : '缺图'))
+  $('verdict').classList.toggle('keep', a.verdict === '保留')
+  $('originalTitle').textContent = it.original ? '原图' : '原状态'
+  $('reason').textContent = a.reason || ''
+  $('credit').replaceChildren()
+  if (it.original) {
+    image('before', packet.originals[it.original], a.alt || it.source.title || it.display)
+    link(it.source.title || it.source.provider || '图片来源', it.source.landing_url)
+    link(it.source.creator)
+    link(it.source.license, it.source.license_url)
+  } else $('before').textContent = '暂无配图'
+  $('old').textContent = a.alt || (it.original ? '' : '学习时使用默认词卡。')
+  $('take').hidden = $('toggle').hidden = !it.full
+  if (it.full) {
+    $('afterTitle').textContent = '候选记忆图'
+    $('hook').textContent = it.hook_zh
+    $('note').textContent = it.note_zh
+    $('memo').value = drafts.get(it.lemma)?.note || ''
+    showCard(it)
+  } else {
+    $('afterTitle').textContent = '复核建议'
+    const idea = document.createElement('div')
+    idea.className = 'idea'
+    idea.textContent = a.scene
+    $('after').replaceChildren(idea)
+    $('hook').textContent = a.verdict === '保留' ? '建议保留现图' : '画面构想，待制图'
+    $('note').textContent = ''
+  }
+}
+function filter() {
+  const q = $('search').value.trim().toLowerCase()
+  rows = q ? items.filter(it => it.lemma.toLowerCase().includes(q) || it.display.toLowerCase().includes(q))
+    .sort((x,y) => Number(y.lemma === q) - Number(x.lemma === q)) : groups.get($('filter').value)
+  index = 0
+  draw()
+}
+function move(n) {
+  if (!rows.length) return
+  index = (index + n + rows.length) % rows.length
+  draw()
+}
+$('prev').onclick = () => move(-1)
+$('next').onclick = () => move(1)
+$('advance').onclick = () => { move(1); if ($('entry').getBoundingClientRect().top < 0) $('entry').scrollIntoView() }
+$('toggle').onclick = () => { plain = !plain; showCard(rows[index]) }
+$('search').oninput = filter
+$('filter').onchange = () => { $('search').value = ''; filter() }
+$('memo').oninput = () => save()
+$('clear').onclick = () => save('')
+for (const btn of actions) btn.onclick = () => save(btn.dataset.action)
+document.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault()
+    move(e.key === 'ArrowLeft' ? -1 : 1)
+  }
+})
+$('download').onclick = () => {
+  const payload = {manifest_sha256:packet.manifest_sha256, decisions:decisions()}
+  const a = document.createElement('a')
+  a.download = '审核决定.json'
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)], {type:'application/json'}))
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+}
+filter()
+</script>
+</body>
+</html>

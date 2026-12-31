@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+<title>corn</title>
+<defs>
+<linearGradient id="basicBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A8E5FC"/><stop offset="1" stop-color="#FFFAED"/></linearGradient>
+<linearGradient id="wl-coral" gradientUnits="userSpaceOnUse" x1="0" y1="354.2" x2="0" y2="445.6"><stop offset="0" stop-color="#F26A48"/><stop offset="1" stop-color="#D23C24"/></linearGradient>
+<filter id="ws" x="-10%" y="-15%" width="125%" height="140%"><feDropShadow dx="3" dy="5" stdDeviation="4" flood-color="#8A5A2A" flood-opacity="0.3"/></filter>
+</defs>
+<g id="scene">
+<rect width="800" height="500" fill="url(#basicBg)"/>
+<ellipse cx="408" cy="282" rx="145" ry="16" fill="#674073" opacity="0.15"/>
+<g transform="translate(400 155) rotate(-18)">
+<rect x="-187" y="-66" width="374" height="132" rx="65" fill="#C2652F"/>
+<defs><radialGradient id="food" cx="33%" cy="24%" r="79%"><stop offset="0" stop-color="#FFFFA1"/><stop offset="1" stop-color="#FF9D0B"/></radialGradient></defs>
+<rect x="-143" y="-63" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="-111" y="-63" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="-79" y="-63" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="-47" y="-63" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="-15" y="-63" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="17" y="-63" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="49" y="-63" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="81" y="-63" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="113" y="-63" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="-175" y="-31" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="-143" y="-31" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="-111" y="-31" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="-79" y="-31" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="-47" y="-31" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="-15" y="-31" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="17" y="-31" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="49" y="-31" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="81" y="-31" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="113" y="-31" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="145" y="-31" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="-175" y="1" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="-143" y="1" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="-111" y="1" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="-79" y="1" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="-47" y="1" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="-15" y="1" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="17" y="1" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="49" y="1" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="81" y="1" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="113" y="1" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="145" y="1" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="-143" y="33" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="-111" y="33" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="-79" y="33" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="-47" y="33" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="-15" y="33" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="17" y="33" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="49" y="33" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="81" y="33" width="30" height="30" rx="9" fill="url(#food)"/>
+<rect x="113" y="33" width="30" height="30" rx="9" fill="url(#food)"/>
+<path d="M-204 0Q-70 90 110 66Q-162 162 -204 0" fill="#248952"/>
+<path d="M-204 0Q-156 -105 36 -92Q-110 -60 -204 0" fill="#72C73F"/>
+</g>
+</g>
+<g id="word-art"><g filter="url(#ws)" stroke="#FFF8E7" stroke-width="7" stroke-linejoin="round" paint-order="stroke"><g fill="url(#wl-coral)"><path id="wa-0-c" d="M278.4 381.7 282.3 360.4Q277.5 357.9 270.6 356Q263.8 354.2 255.1 354.2Q241.2 354.2 230.8 360.6Q220.5 366.9 214.9 377.9Q209.2 388.8 209.2 402.5Q209.2 416.9 215 427.1Q220.8 437.3 230.5 442.5Q240.3 447.8 252.1 447.8Q261.9 447.8 269.6 445.6Q277.2 443.5 283.2 439.4L280.6 418.4Q274.8 422.9 269.1 425.5Q263.4 428 255.5 428Q245 428 239.4 420.6Q233.8 413.3 233.8 401.7Q233.8 388.8 239.7 381.2Q245.7 373.5 255.5 373.5Q263 373.5 268.4 375.6Q273.9 377.6 278.4 381.7Z"/><path id="wa-1-o" d="M309 375.5Q303 385.9 303 401Q303 416.2 308.4 426.6Q313.8 437 323.3 442.4Q332.8 447.8 345.2 447.8Q357.1 447.8 367.1 442.4Q377.1 437 383.1 426.6Q389.1 416.2 389.1 401Q389.1 385.9 383.8 375.5Q378.4 365 368.9 359.6Q359.4 354.2 347 354.2Q335.1 354.2 325.1 359.6Q315 365 309 375.5ZM332.3 420.8Q327.6 413.6 327.6 401Q327.6 388.4 332.6 381.2Q337.5 374 346.1 374Q355.1 374 359.8 381.2Q364.5 388.4 364.5 401Q364.5 413.6 359.6 420.8Q354.6 428 346.1 428Q337 428 332.3 420.8Z"/><path id="wa-2-r" d="M413.8 445.6H438.4V399Q440 393.6 443.3 388.5Q446.6 383.5 450.4 380.2Q454.1 377 457 377Q462.7 377 465.1 380.6Q467.6 384.3 468 390.2L487.6 387.2Q487.6 378.2 485.3 370.7Q483.1 363.2 478 358.7Q473 354.2 464.8 354.2Q458.8 354.2 451.1 359.1Q443.5 363.9 437.1 373.1Q436.8 371 436.2 367.6Q435.6 364.3 434.9 361Q434.3 357.8 433.6 356H409.4Q410.9 360.5 412.3 369.6Q413.8 378.6 413.8 391.5V445.6Z"/><path id="wa-3-n" d="M566.3 445.6H590.9V390.7Q590.9 372.6 583.3 363.4Q575.7 354.2 562.4 354.2Q553.1 354.2 545 358.4Q536.9 362.6 528.5 372.2Q528.3 370.2 527.7 367Q527 363.9 526.4 360.8Q525.7 357.7 525 356H500.9Q502.3 360.5 503.8 369.6Q505.2 378.6 505.2 391.5V445.6H529.9V394.6Q531.4 390.1 534.9 385.7Q538.4 381.4 543 378.6Q547.7 375.7 552.7 375.7Q559.7 375.7 563 380.4Q566.3 385.1 566.3 397.3V445.6Z"/></g></g></g>
+</svg>

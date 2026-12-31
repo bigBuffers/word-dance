@@ -1,0 +1,1547 @@
+{
+  "fat": {
+    "lemma": "fat",
+    "sense_zh": "胖的",
+    "display": "fat",
+    "extra": false,
+    "first_example": {
+      "en": "The fat cat sleeps on the sofa.",
+      "zh": "那只胖猫睡在沙发上。"
+    },
+    "verdict": "替换",
+    "alt": "手写日记的一页，画面中没有猫或沙发。",
+    "reason": "图文无关",
+    "scene": "一只胖橘猫蜷在青绿色沙发上熟睡，圆滚滚的身体把坐垫压出一个大窝。",
+    "expected_old_sha256": "2de2da4a8692e5294c94ff851abd71d18554b58a90ca9a0907a4ff283f9d3ed5"
+  },
+  "equal": {
+    "lemma": "equal",
+    "sense_zh": "相等的，等大的",
+    "display": "equal",
+    "extra": false,
+    "first_example": {
+      "en": "Cut the cake into four equal pieces.",
+      "zh": "把蛋糕切成四等份。"
+    },
+    "verdict": "替换",
+    "alt": "白盘上只有一块巧克力蛋糕，看不出四等份。",
+    "reason": "缺少等分关系",
+    "scene": "从上往下看，圆蛋糕沿十字切开，四块一样大，每块都有一颗草莓。",
+    "expected_old_sha256": "abd3620fd912011aa83b0464183e2195ac45cff46df23b2b485069bfbe8c558e"
+  },
+  "change": {
+    "lemma": "change",
+    "sense_zh": "更换，换掉",
+    "display": "change",
+    "extra": false,
+    "first_example": {
+      "en": "I need to change my shirt before dinner.",
+      "zh": "晚饭前我得换件衬衫。"
+    },
+    "verdict": "替换",
+    "alt": "灰色背景上的古币正反面，首句讲换衬衫。",
+    "reason": "误用零钱义",
+    "scene": "晚饭前，乐乐把沾上酱汁的蓝上衣换成了干净的绿衬衫，桌上已经盛好了米饭。",
+    "expected_old_sha256": "e5bcf8cf4beabf037a372bbe4ea26c110203ad641741d6047842682492b5be8f"
+  },
+  "almost": {
+    "lemma": "almost",
+    "sense_zh": "差一点就，几乎",
+    "display": "almost",
+    "extra": false,
+    "first_example": {
+      "en": "It is almost six o'clock.",
+      "zh": "差不多六点了。"
+    },
+    "verdict": "替换",
+    "alt": "展柜里陈列红色玻璃器皿，无法表现快六点。",
+    "reason": "缺少时间关系",
+    "scene": "朵朵指着快到六点的钟，分针只差一小格就到正上方，圆框放大了这段距离。",
+    "expected_old_sha256": "cdbb35e1863a8654f817ea9ae06fa094bd6ca3287156efb460188130e62af408"
+  },
+  "issue": {
+    "lemma": "issue",
+    "sense_zh": "大家关注和讨论的议题",
+    "display": "issue",
+    "extra": false,
+    "first_example": {
+      "en": "Climate change is a major issue for young voters.",
+      "zh": "气候变化是年轻选民关注的重大议题。"
+    },
+    "verdict": "替换",
+    "alt": "旧样本页上有两块印花布样和手写说明。",
+    "reason": "图文无关",
+    "scene": "两个人正在讨论气候变化。一人指着升温曲线和干裂的土地，另一人看着图表，伸手回应。",
+    "expected_old_sha256": "d7d8913f5cd7d5f1844d64e596e27d20cce70b0bcc5573743be01c5534eba4d7"
+  },
+  "eager": {
+    "lemma": "eager",
+    "sense_zh": "渴望的，急切的",
+    "display": "eager",
+    "extra": false,
+    "first_example": {
+      "en": "The students are eager to start the trip.",
+      "zh": "学生们急切地想开始这次旅行。"
+    },
+    "verdict": "需重构图",
+    "alt": "户外讲解时，几个孩子争着举手。",
+    "reason": "举手能表现积极参与，也容易让人先想到提问。画面缺少急着出发的线索。",
+    "scene": "学生已背好旅行包，踮脚向刚驶来的校车张望，前排孩子兴奋地向同伴招手。",
+    "expected_old_sha256": "62a16fdaed42208a64efd8e2e19d3728eb84720e0eff4ad55ff041668ee2713a"
+  },
+  "concert": {
+    "lemma": "concert",
+    "sense_zh": "音乐会",
+    "display": "concert",
+    "extra": false,
+    "first_example": {
+      "en": "We go to a concert tonight.",
+      "zh": "我们今晚去听音乐会。"
+    },
+    "verdict": "保留",
+    "alt": "从舞台望向坐满观众的音乐厅，前景有钢琴和乐谱架。",
+    "reason": "舞台、乐器和观众共同指向音乐会。",
+    "scene": "保留钢琴和多层观众席，若重拍可让演奏者也入镜。",
+    "expected_old_sha256": "66df6b7209506bcc0382dc189f64979a6ebcf050e0ec67765f304ccecda357fb"
+  },
+  "strike": {
+    "lemma": "strike",
+    "sense_zh": "罢工",
+    "display": "strike",
+    "extra": false,
+    "first_example": {
+      "en": "Workers at the factory went on strike yesterday.",
+      "zh": "工厂的工人昨天罢工了。"
+    },
+    "verdict": "替换",
+    "alt": "乌云下数道闪电落向海面，栈桥伸向远方。",
+    "reason": "画面对应雷击，首句说工厂工人罢工。",
+    "scene": "工厂门外，几名工人放下工具，举牌并肩站在停工的车间前。",
+    "expected_old_sha256": "7d4086bc9be1546428cd7966d9a7a6e5f23e61cb26a2ba8ffe5aa132ba71ddee"
+  },
+  "lightning": {
+    "lemma": "lightning",
+    "sense_zh": "闪电",
+    "display": "lightning",
+    "extra": false,
+    "first_example": {
+      "en": "We saw lightning over the hills last night.",
+      "zh": "昨晚我们看见山上空闪电。"
+    },
+    "verdict": "保留",
+    "alt": "紫色雷云下，数道亮白闪电照亮水面和栈桥。",
+    "reason": "闪电清楚可辨。海面与首句山景略有差别，不影响识别。",
+    "scene": "保留分叉闪电，若换景可用夜色中闪电照亮山脊。",
+    "expected_old_sha256": "7d4086bc9be1546428cd7966d9a7a6e5f23e61cb26a2ba8ffe5aa132ba71ddee"
+  },
+  "pepper": {
+    "lemma": "pepper",
+    "sense_zh": "胡椒粉",
+    "display": "pepper",
+    "extra": false,
+    "first_example": {
+      "en": "Please pass me the salt and pepper.",
+      "zh": "请把盐和胡椒粉递给我。"
+    },
+    "verdict": "保留",
+    "alt": "木桌中央并排放着一深一浅两瓶调味料。",
+    "reason": "胡椒和盐成对出现，符合餐桌上传递调料的语境，但瓶子偏小。",
+    "scene": "把两瓶调料移到近景，深色胡椒粒朝前，一只手正把它们递给邻座。",
+    "expected_old_sha256": "f0c32784c6a3f29d554a2bbc03673900ea724219ee95db708dbe61762a95379d"
+  },
+  "volunteer": {
+    "lemma": "volunteer",
+    "sense_zh": "志愿者",
+    "display": "volunteer",
+    "extra": false,
+    "first_example": {
+      "en": "She works as a volunteer at the local library.",
+      "zh": "她在当地图书馆做志愿者。"
+    },
+    "verdict": "保留",
+    "alt": "一群人在海滩上举着拾物夹合影，前方堆着垃圾袋。",
+    "reason": "集体清滩能表现志愿者身份，地点与首句图书馆不同。",
+    "scene": "若配合首句，可画一位佩戴志愿者胸牌的女士在图书馆帮读者找书。",
+    "expected_old_sha256": "28b4fcf266db4023d196cb29c22062bbb0bbc83853e8cc0d6e25650617a79821"
+  },
+  "in favour of": {
+    "lemma": "in favour of",
+    "sense_zh": "赞成，支持",
+    "display": "in favour of",
+    "extra": false,
+    "first_example": {
+      "en": "Most of us are in favour of the plan.",
+      "zh": "我们大多数人赞成这个计划。"
+    },
+    "verdict": "需重构图",
+    "alt": "一群孩子在户外讲解时举手。",
+    "reason": "看不出举手是在表决，缺少大家支持同一方案的依据。",
+    "scene": "一人展示计划草图，围桌六人中有五人举手赞成，一人仍在考虑。",
+    "expected_old_sha256": "62a16fdaed42208a64efd8e2e19d3728eb84720e0eff4ad55ff041668ee2713a"
+  },
+  "get on with": {
+    "lemma": "get on with",
+    "sense_zh": "继续做",
+    "display": "get on with",
+    "extra": false,
+    "first_example": {
+      "en": "Please be quiet and get on with your homework.",
+      "zh": "请安静，继续做你的作业。"
+    },
+    "verdict": "保留",
+    "alt": "一名学生俯身在台灯下写字，旁边放着笔记本电脑。",
+    "reason": "专心写作业符合首句，重新动笔的过程较弱。",
+    "scene": "保留书桌和作业本，可加一部刚扣到桌面的手机，学生接着写未完成的题。",
+    "expected_old_sha256": "50b4a2f07a9e04fef4eacdd524c467422e3da7d89f91372bc4732312e10a6ff5"
+  },
+  "voluntary": {
+    "lemma": "voluntary",
+    "sense_zh": "自愿的",
+    "display": "voluntary",
+    "extra": false,
+    "first_example": {
+      "en": "Joining the club is voluntary, so nobody has to come.",
+      "zh": "加入俱乐部是自愿的，没人必须来。"
+    },
+    "verdict": "需重构图",
+    "alt": "一群人举着工具站在海滩清理出的垃圾旁。",
+    "reason": "能看出清滩活动，无法看出参加与否可以自己决定。",
+    "scene": "社团招募桌前，有人主动填表，也有人挥手离开，招募者都微笑回应。",
+    "expected_old_sha256": "28b4fcf266db4023d196cb29c22062bbb0bbc83853e8cc0d6e25650617a79821"
+  },
+  "religion": {
+    "lemma": "religion",
+    "sense_zh": "宗教",
+    "display": "religion",
+    "extra": false,
+    "first_example": {
+      "en": "Religion plays an important role in many people's lives.",
+      "zh": "宗教在许多人的生活中扮演重要角色。"
+    },
+    "verdict": "需重构图",
+    "alt": "树木掩映的石砌教堂旁立着多块墓碑。",
+    "reason": "宗教建筑只是间接线索，墓碑容易让人联想到葬礼。",
+    "scene": "用几幅并列的生活小景，表现不同家庭在各自的宗教场所祈祷或礼拜。",
+    "expected_old_sha256": "11f27cdc3e92ac077bc08f431126040c0247b20325e9b4d22606841222fe1048"
+  },
+  "purchase": {
+    "lemma": "purchase",
+    "sense_zh": "购买",
+    "display": "purchase",
+    "extra": false,
+    "first_example": {
+      "en": "I kept the receipt as proof of purchase.",
+      "zh": "我留着收据作为购买凭证。"
+    },
+    "verdict": "需重构图",
+    "alt": "穿迷彩服的人在窗口前拿着钞票。",
+    "reason": "能看出现金往来，缺少商品和证明购买的小票。",
+    "scene": "顾客在收银台接过商品，把收据摊平后收入钱包。",
+    "expected_old_sha256": "985596e1ba2f8e70fe566e06d692af179c8cf4a663a358ea08099a49ca03fa31"
+  },
+  "anxiety": {
+    "lemma": "anxiety",
+    "sense_zh": "焦虑",
+    "display": "anxiety",
+    "extra": false,
+    "first_example": {
+      "en": "Many students feel anxiety before big exams.",
+      "zh": "许多学生在大考前会感到焦虑。"
+    },
+    "verdict": "替换",
+    "alt": "一幅画里，大人和孩子在柳荫下的小船上睡着了。",
+    "reason": "画面安静放松，与学生考前持续担忧的情绪相反。",
+    "scene": "考试日渐近，学生夜里对着复习资料反复想象答不出题的场景。",
+    "expected_old_sha256": "1333604968b237237d37f225dcf9e07b410433ed3c4bb10317f615b7b60b4658"
+  },
+  "fortune": {
+    "lemma": "fortune",
+    "sense_zh": "一大笔钱，巨额财富",
+    "display": "fortune",
+    "extra": false,
+    "first_example": {
+      "en": "He made a fortune selling used cars online.",
+      "zh": "他靠在网上卖二手车发了大财。"
+    },
+    "verdict": "替换",
+    "alt": "一枚金色古币上有戴头盔的人物侧像。",
+    "reason": "一枚古币容易被理解为钱币，无法表现卖车赚到大笔财富。",
+    "scene": "电脑屏幕上多辆二手车成交，卖家面前的收入柱状图快速上升。",
+    "expected_old_sha256": "5b8826dc528ccc0e25175c9dbefdc57e78bb134c13e47a575763602c41659f4a"
+  },
+  "idiom": {
+    "lemma": "idiom",
+    "sense_zh": "习语",
+    "display": "idiom",
+    "extra": false,
+    "first_example": {
+      "en": "\"Break the ice\" is a common English idiom.",
+      "zh": "“break the ice”是常见的英语习语。"
+    },
+    "verdict": "替换",
+    "alt": "一本红色封面的英普什图语词典。",
+    "reason": "普通双语词典无法说明习语的非字面含义。",
+    "scene": "两位陌生人原本尴尬沉默，一人开口后两人笑起来，中间象征隔阂的冰层裂开。",
+    "expected_old_sha256": "9ef1c36f4127c3e198daa7eada7047286152a307ca75c1a2dc277430255f8f56"
+  },
+  "nervous": {
+    "lemma": "nervous",
+    "sense_zh": "紧张的",
+    "display": "nervous",
+    "extra": false,
+    "first_example": {
+      "en": "I always feel nervous before an exam.",
+      "zh": "考试前我总是觉得紧张。"
+    },
+    "verdict": "替换",
+    "alt": "大人和孩子躺在柳树下的小船里安睡。",
+    "reason": "睡姿看不出临考时的紧张反应，也无法和焦虑区分。",
+    "scene": "试卷即将发到桌前，学生盯着递来的卷子，紧握铅笔，额角冒汗。",
+    "expected_old_sha256": "1333604968b237237d37f225dcf9e07b410433ed3c4bb10317f615b7b60b4658"
+  },
+  "fable": {
+    "lemma": "fable",
+    "sense_zh": "寓言",
+    "display": "fable",
+    "extra": false,
+    "first_example": {
+      "en": "We read a fable about a fox and some grapes.",
+      "zh": "我们读了一则关于狐狸和葡萄的寓言。"
+    },
+    "verdict": "替换",
+    "alt": "黑白植物插图中画着葡萄藤、叶子和果实。",
+    "reason": "只见葡萄，缺少狐狸、故事冲突和寓意。",
+    "scene": "摊开一本故事书，画中狐狸跳起来够不到高处的葡萄，随后扭头走开。",
+    "expected_old_sha256": "5b9b7145c77d02f0151fb3d6d1977d8c84947a99d23fd3f1b4355b46819bd9bf"
+  },
+  "scissors": {
+    "lemma": "scissors",
+    "sense_zh": "剪刀",
+    "display": "scissors",
+    "extra": false,
+    "first_example": {
+      "en": "I need scissors to cut the paper.",
+      "zh": "我需要剪刀来剪纸。"
+    },
+    "verdict": "保留",
+    "alt": "一双手正用小剪刀沿黑色人物剪影修边。",
+    "reason": "剪纸动作与首句吻合，剪刀靠近画面下沿。",
+    "scene": "把张开的双刃和两个指环完整放进画面，纸边正被剪开。",
+    "expected_old_sha256": "743eb923535f5f96ff1a44446bb00e9c0bd22016ede3f9ef14deb837fc862dc3"
+  },
+  "penguin": {
+    "lemma": "penguin",
+    "sense_zh": "企鹅",
+    "display": "penguin",
+    "extra": false,
+    "first_example": {
+      "en": "The penguin walks slowly on the ice.",
+      "zh": "企鹅在冰上慢慢地走。"
+    },
+    "verdict": "保留",
+    "alt": "一只黑白企鹅站在开阔的冰雪地上。",
+    "reason": "企鹅和冰面均清楚，符合首句。",
+    "scene": "略微拉近，让企鹅迈步的姿势和身后的脚印更清楚。",
+    "expected_old_sha256": "f749e4c328dce3fe0293b8d3555a74fdf2cf6cdfddc8029b5bc029812345e90a"
+  },
+  "hostess": {
+    "lemma": "hostess",
+    "sense_zh": "女主人",
+    "display": "hostess",
+    "extra": false,
+    "first_example": {
+      "en": "The hostess welcomed us at the door with a warm smile.",
+      "zh": "女主人在门口微笑着热情地迎接我们。"
+    },
+    "verdict": "替换",
+    "alt": "泛黄的纸页上写满了英文手稿。",
+    "reason": "画面没有女主人或迎客动作。",
+    "scene": "女主人在敞开的家门内微笑侧身，伸手邀请客人进屋。",
+    "expected_old_sha256": "dd18b29f50d973b4c2dab6ca23a5845eaf6fddc1799cea5978e4845947a049c2"
+  },
+  "over and over": {
+    "lemma": "over and over",
+    "sense_zh": "一遍又一遍",
+    "display": "over and over",
+    "extra": false,
+    "first_example": {
+      "en": "I read the story over and over.",
+      "zh": "我把这个故事读了一遍又一遍。"
+    },
+    "verdict": "替换",
+    "alt": "一张黑白旧照中，几个人坐在钢琴旁。",
+    "reason": "没有读故事或反复做同一件事的线索。",
+    "scene": "用三格连续画面表现同一个孩子读完同一本书，又翻回第一页重读。",
+    "expected_old_sha256": "9647a02dccd4a31665b35b0b1d04aa2d0c5416a87c8a2707bdea453a0f22e5e1"
+  },
+  "degree": {
+    "lemma": "degree",
+    "sense_zh": "度（温度单位）",
+    "display": "degree",
+    "extra": false,
+    "first_example": {
+      "en": "It's thirty degrees outside, so wear a hat.",
+      "zh": "外面三十度，戴上帽子吧。"
+    },
+    "verdict": "替换",
+    "alt": "黑白照片中一顶学位帽压在学位证书上。",
+    "reason": "图示学位义，首句中的度是温度单位。",
+    "scene": "户外温度计清楚指向 30°C，阳光下的孩子戴上遮阳帽。",
+    "expected_old_sha256": "6b674957efbc111742f2af62fdd28db9f0b4aeb78a3d6053b95313b8feb8f24f"
+  },
+  "cabbage": {
+    "lemma": "cabbage",
+    "sense_zh": "卷心菜",
+    "display": "cabbage",
+    "extra": false,
+    "first_example": {
+      "en": "We bought a big cabbage at the market for soup.",
+      "zh": "我们在市场买了一棵大卷心菜用来煮汤。"
+    },
+    "verdict": "保留",
+    "alt": "一棵卷心菜长在土里，淡绿色菜心包在宽大的叶片中。",
+    "reason": "菜心和外叶特征鲜明，能直接认出卷心菜。",
+    "scene": "保留叶球特写，也可画市场摊位上有人双手捧起一棵大卷心菜。",
+    "expected_old_sha256": "a207ba514044aed00a01d5abe64e254f22cb817c63ac956aa7a80c4ad91b22cf"
+  },
+  "pour": {
+    "lemma": "pour",
+    "sense_zh": "倒，倾注",
+    "display": "pour",
+    "extra": false,
+    "first_example": {
+      "en": "Can you pour some water for me?",
+      "zh": "你能给我倒点水吗？"
+    },
+    "verdict": "替换",
+    "alt": "一盏金属壁灯固定在浅黄色建筑外墙上。",
+    "reason": "缺少容器、水流和倾倒动作。",
+    "scene": "一只手倾斜透明水壶，连续水流从壶嘴注入另一人手中的杯子。",
+    "expected_old_sha256": "8519e30ed25fd823397e31d7639b3c8083724a86e71708b08389a49b4a973f8d"
+  },
+  "actress": {
+    "lemma": "actress",
+    "sense_zh": "女演员",
+    "display": "actress",
+    "extra": false,
+    "first_example": {
+      "en": "My sister wants to become an actress one day.",
+      "zh": "我妹妹想有一天成为女演员。"
+    },
+    "verdict": "需重构图",
+    "alt": "一张黑白旧照中，身穿戏服的女子举起双臂摆姿势。",
+    "reason": "戏服暗示表演，单人造型也可能被理解为舞者。",
+    "scene": "舞台追光下，一位女演员正与搭档对戏，台侧露出幕布和剧本。",
+    "expected_old_sha256": "b48595cd29426d36e4aba48743eca995f5d62caf5520b16d617e64576d5eee0e"
+  },
+  "silly": {
+    "lemma": "silly",
+    "sense_zh": "傻的，愚蠢的",
+    "display": "silly",
+    "extra": false,
+    "first_example": {
+      "en": "Don't be silly, it's just a small mistake.",
+      "zh": "别傻了，这只是个小错误。"
+    },
+    "verdict": "替换",
+    "alt": "一名身着制服、头戴帽子的男子站着拍肖像照。",
+    "reason": "端正的制服肖像与为小错误大惊小怪的语境无关。",
+    "scene": "孩子因擦错一笔就要丢掉整本作业，同伴笑着递来橡皮，示意小错很容易改。",
+    "expected_old_sha256": "ed0501f4ffe295c07a769c6a7b821b52c596d06e2a9aa8d6283959967b48edbf"
+  },
+  "make a noise": {
+    "lemma": "make a noise",
+    "sense_zh": "发出声响",
+    "display": "make a noise",
+    "extra": false,
+    "first_example": {
+      "en": "Please don't make a noise. The baby is sleeping.",
+      "zh": "请别出声，宝宝在睡觉。"
+    },
+    "verdict": "替换",
+    "alt": "一张泛黄的纸页上写满了手写文字。",
+    "reason": "没有发出声响或怕吵醒婴儿的情境。",
+    "scene": "婴儿在摇篮里睡觉，孩子正要摇响铃，一旁的大人把食指放在唇前。",
+    "expected_old_sha256": "185710397e36a1e5914417a75d4e7627c4a660814eebabef9fd2b1b4bf6f12d7"
+  },
+  "liquid": {
+    "lemma": "liquid",
+    "sense_zh": "液体",
+    "display": "liquid",
+    "extra": false,
+    "first_example": {
+      "en": "Water is a liquid.",
+      "zh": "水是一种液体。"
+    },
+    "verdict": "保留",
+    "alt": "一股水流注入透明高脚杯，杯中溅起水花。",
+    "reason": "水会流动并随杯子成形，能表现液体的性质。",
+    "scene": "保留水流和容器轮廓，也可将水倒入两个不同形状的透明杯中。",
+    "expected_old_sha256": "805974b25467e8a32a2e549650e88a7663c732c5dddb1e3631fbfd620d1f59a7"
+  },
+  "artificial intelligence": {
+    "lemma": "artificial intelligence",
+    "sense_zh": "人工智能",
+    "display": "artificial intelligence",
+    "extra": false,
+    "first_example": {
+      "en": "Artificial intelligence can translate languages quickly.",
+      "zh": "人工智能可以快速翻译语言。"
+    },
+    "verdict": "需重构图",
+    "alt": "两台橙色双足机器人站在工厂通道里。",
+    "reason": "容易把人工智能等同于机器人，缺少语言翻译这一用途。",
+    "scene": "手机收到一句中文，翻译界面随即显示对应英文，两位使用不同语言的人顺利交流。",
+    "expected_old_sha256": "58d7f93e77247efbeda1f9d471b04a00b93f4bca51056b31d82882af3ac8388d"
+  },
+  "goods": {
+    "lemma": "goods",
+    "sense_zh": "商品，货物",
+    "display": "goods",
+    "extra": false,
+    "first_example": {
+      "en": "The store sells a wide range of household goods.",
+      "zh": "这家店出售各种各样的家居用品。"
+    },
+    "verdict": "保留",
+    "alt": "仓库高架堆放着成箱货物，过道旁停着多辆手推车。",
+    "reason": "成批货品支持商品义，纸箱遮住了家用品的具体种类。",
+    "scene": "把部分箱子换成开架陈列的锅碗、毛巾、扫帚和洗涤用品。",
+    "expected_old_sha256": "2a896c90e3a5eaa7fc4c5e031db0165df3e57122cd28853e595a9fa7157cb1a2"
+  },
+  "roll": {
+    "lemma": "roll",
+    "sense_zh": "滚动",
+    "display": "roll",
+    "extra": false,
+    "first_example": {
+      "en": "The ball rolled under the sofa.",
+      "zh": "球滚到了沙发下面。"
+    },
+    "verdict": "替换",
+    "alt": "黑白老照片里有庭院、拱门和盆栽。",
+    "reason": "没有球、沙发或滚动轨迹。",
+    "scene": "小球沿地板滚向沙发底下，用间隔渐近的残影表现滚动路径。",
+    "expected_old_sha256": "3c22d939acece5902e279c9625d3fd7e6d16377e80df20c4c80db9ef133eba4a"
+  },
+  "muscle": {
+    "lemma": "muscle",
+    "sense_zh": "肌肉",
+    "display": "muscle",
+    "extra": false,
+    "first_example": {
+      "en": "I pulled a muscle while running yesterday.",
+      "zh": "我昨天跑步时拉伤了肌肉。"
+    },
+    "verdict": "需重构图",
+    "alt": "穿运动服的人俯身从器械架上拿哑铃。",
+    "reason": "运动场景有关联，但袖子遮住肌肉，也看不出跑步时拉伤。",
+    "scene": "跑者停在跑道边，俯身按住小腿，用局部示意标出疼痛的肌肉。",
+    "expected_old_sha256": "02a07a85434cd5142c828fc2bcaeea2b609a965940261aa7a2a3fce7bc66bed4"
+  },
+  "content": {
+    "lemma": "content",
+    "sense_zh": "内容",
+    "display": "content",
+    "extra": false,
+    "first_example": {
+      "en": "The content of the book is easy to follow.",
+      "zh": "这本书的内容很容易理解。"
+    },
+    "verdict": "需重构图",
+    "alt": "一页带彩绘大写字母和花纹边饰的古书手稿。",
+    "reason": "书页与内容相关，但繁复的装饰和文字难以传达内容易懂。",
+    "scene": "摊开的科普书用三幅小图说明种子怎样发芽，读者沿图逐步理解。",
+    "expected_old_sha256": "004b6a093980bcc02e003b7b4b620fff09a14ccfe0872aeed002491b6a6692da"
+  },
+  "resolution": {
+    "lemma": "resolution",
+    "sense_zh": "决心，决意要做的事",
+    "display": "resolution",
+    "extra": false,
+    "first_example": {
+      "en": "My New Year's resolution is to exercise three times a week.",
+      "zh": "我的新年决心是每周锻炼三次。"
+    },
+    "verdict": "需重构图",
+    "alt": "一位穿运动服的人坐在门口系运动鞋带。",
+    "reason": "能看出准备运动，缺少新年立下目标并按周坚持的线索。",
+    "scene": "一月日历上每周一、三、五圈出运动图标，旁边的人穿好跑鞋准备出门。",
+    "expected_old_sha256": "8fd64dbb334cfc0ce81b06e435baf16c9bc67bda3ee17a72d339e95bfbfbc3c6"
+  },
+  "reject": {
+    "lemma": "reject",
+    "sense_zh": "拒绝，不接受",
+    "display": "reject",
+    "extra": false,
+    "first_example": {
+      "en": "The university rejected her application despite her good grades.",
+      "zh": "尽管她成绩不错，大学还是拒绝了她的申请。"
+    },
+    "verdict": "替换",
+    "alt": "一张美国各州地图用不同颜色标注缺席选票核验规则。",
+    "reason": "选票规则与大学拒绝入学申请无关，图中文字也过密。",
+    "scene": "学生拿着高分成绩单，电脑上大学申请旁出现红叉和未录取通知。",
+    "expected_old_sha256": "f579854a635aaa226069b776b3312ae7204ef0a08355fe54b9017b8c68f7b08e"
+  },
+  "convince": {
+    "lemma": "convince",
+    "sense_zh": "说服",
+    "display": "convince",
+    "extra": false,
+    "first_example": {
+      "en": "I couldn't convince him to try the new restaurant.",
+      "zh": "我没能说服他去试试那家新餐厅。"
+    },
+    "verdict": "需重构图",
+    "alt": "几个人围坐在摆有食物和饮料的小桌旁。",
+    "reason": "像是已经到店用餐，看不出劝说没有成功。",
+    "scene": "一人指着新餐厅的菜单热情介绍，同伴摇头摆手，仍站在门外。",
+    "expected_old_sha256": "5a31e6e6fb9720dce83cc19618ef9906735ea017ba62d9ef83556bd1699ad843"
+  },
+  "fond": {
+    "lemma": "fond",
+    "sense_zh": "喜爱的",
+    "display": "fond",
+    "extra": false,
+    "first_example": {
+      "en": "I am fond of apples.",
+      "zh": "我喜欢苹果。"
+    },
+    "verdict": "替换",
+    "alt": "画中的女子抱着熟睡的孩子，周围有小天使。",
+    "reason": "亲子关爱容易引向亲情，首句说喜欢吃苹果。",
+    "scene": "面对多种水果，孩子笑着选中苹果，咬了一口又捧在手里。",
+    "expected_old_sha256": "090eea724cf67d994e7a0e6ef2e474dc8de7b87895f3251e31268be86933c5ba"
+  },
+  "balloon": {
+    "lemma": "balloon",
+    "sense_zh": "气球",
+    "display": "balloon",
+    "extra": false,
+    "first_example": {
+      "en": "I have a red balloon.",
+      "zh": "我有一个红气球。"
+    },
+    "verdict": "替换",
+    "alt": "一只红橙相间、带吊篮的热气球悬在蓝天中。",
+    "reason": "热气球容易引向飞行器，首句指手里有一只红气球。",
+    "scene": "孩子握着一根细绳，绳端系一只鲜红的充气气球。",
+    "expected_old_sha256": "92137cf5bbb9ce6e92a21f3e883306f673abf92a4d2b3eef3ee08f63b12cd60a"
+  },
+  "keen": {
+    "lemma": "keen",
+    "sense_zh": "热衷的，喜爱的",
+    "display": "keen",
+    "extra": false,
+    "first_example": {
+      "en": "My sister is keen on playing tennis after school.",
+      "zh": "我妹妹很喜欢放学后打网球。"
+    },
+    "verdict": "替换",
+    "alt": "一名穿蓝色上衣的人在乒乓球桌旁挥拍。",
+    "reason": "画面是乒乓球，首句指热衷于打网球，也缺少热爱的线索。",
+    "scene": "放学铃响，女孩背着书包兴奋地带着网球拍和黄绿色网球奔向球场。",
+    "expected_old_sha256": "626f0ecadfa1215f06dda0270a072572b742f55d76958c4264353002dfa2b077"
+  },
+  "badminton": {
+    "lemma": "badminton",
+    "sense_zh": "羽毛球运动",
+    "display": "badminton",
+    "extra": false,
+    "first_example": {
+      "en": "I play badminton with my friends after school.",
+      "zh": "放学后我和朋友们打羽毛球。"
+    },
+    "verdict": "需重构图",
+    "alt": "户外空球场上竖着几张球网，远处有楼房。",
+    "reason": "球网本身难以区分球类，没有羽毛球、球拍或对打动作。",
+    "scene": "两名学生放学后隔网挥拍，白色羽毛球在网前清晰可见。",
+    "expected_old_sha256": "6dd855e6775309b84ef4a85f3383233c4aa72104e068ea846e61cd0aa037d6ba"
+  },
+  "amusing": {
+    "lemma": "amusing",
+    "sense_zh": "有趣的，逗人笑的",
+    "display": "amusing",
+    "extra": false,
+    "first_example": {
+      "en": "My dog's tricks are very amusing.",
+      "zh": "我的狗的把戏很有趣。"
+    },
+    "verdict": "保留",
+    "alt": "一只黑白狗在草地上方腾空伸展身体。",
+    "reason": "狗的夸张腾跃与有趣的花招相符。",
+    "scene": "突出狗腾空接飞盘的姿态，旁边的观众忍不住笑起来。",
+    "expected_old_sha256": "dcd89735f66e7748a1d4fbfd9d93e1178c265d77aad67a48e7fe5f60483d69b7"
+  },
+  "pale": {
+    "lemma": "pale",
+    "sense_zh": "脸色苍白的",
+    "display": "pale",
+    "extra": false,
+    "first_example": {
+      "en": "She looked pale and tired after the long flight.",
+      "zh": "长途飞行后，她看上去脸色苍白，十分疲惫。"
+    },
+    "verdict": "替换",
+    "alt": "蓝天下开着一丛浅色小花。",
+    "reason": "浅色花朵对应颜色浅，首句形容长途飞行后脸色苍白。",
+    "scene": "刚下飞机的旅客面色苍白，疲倦地倚着行李箱坐在到达大厅。",
+    "expected_old_sha256": "010e39a201fc5973a034ba316d06a46b053e5f4abd0004e3f6cddff81bbf9ff0"
+  },
+  "insect": {
+    "lemma": "insect",
+    "sense_zh": "昆虫",
+    "display": "insect",
+    "extra": false,
+    "first_example": {
+      "en": "An insect landed on my arm.",
+      "zh": "一只虫子落在我胳膊上。"
+    },
+    "verdict": "保留",
+    "alt": "一根细枝上停着几只粉红色昆虫和带白色细丝的小虫。",
+    "reason": "主体确实是昆虫，陌生的外形容易被误认成花苞。",
+    "scene": "近景画一只六条腿和触角清晰可见的小虫停在前臂上。",
+    "expected_old_sha256": "8dd8279e5fbe6d7ef9e9392479367dae3f672aef72da21ed7ae56cf16fe638b5"
+  },
+  "century": {
+    "lemma": "century",
+    "sense_zh": "世纪，一百年",
+    "display": "century",
+    "extra": false,
+    "first_example": {
+      "en": "This old bridge was built almost a century ago.",
+      "zh": "这座老桥建于将近一个世纪前。"
+    },
+    "verdict": "替换",
+    "alt": "一条窄土路穿过灌木和树林。",
+    "reason": "没有桥或可比较的时间标志，无法看出近百年。",
+    "scene": "将同一座石桥的落成旧照和近百年后的现貌并排放置，标出相距约一百年的年份。",
+    "expected_old_sha256": "74a846c96a7b443b8b80a410523e1f09adadd90db6a9ac8dbd1cd9a39908a71b"
+  },
+  "put off": {
+    "lemma": "put off",
+    "sense_zh": "推迟，拖延",
+    "display": "put off",
+    "extra": false,
+    "first_example": {
+      "en": "Don't put off your homework until tomorrow.",
+      "zh": "别把作业拖到明天再做。"
+    },
+    "verdict": "保留",
+    "alt": "日历上用红笔圈出了活动延期的英文通知。",
+    "reason": "延期义正确，但主要靠读懂英文提示，未直接表现推迟作业。",
+    "scene": "作业本从今天的日历格被推到明天，旁边画出阻止拖延的手势。",
+    "expected_old_sha256": "a73d7933af3a75ec2150ce44c1e471bbb524b6ce7e622f5a13819e3cfa1946c0"
+  },
+  "debate": {
+    "lemma": "debate",
+    "sense_zh": "辩论",
+    "display": "debate",
+    "extra": false,
+    "first_example": {
+      "en": "Our class had a debate about school uniforms.",
+      "zh": "我们班就校服问题进行了一场辩论。"
+    },
+    "verdict": "需重构图",
+    "alt": "黑白教室照片中，一人站在桌前发言，其他人坐着听。",
+    "reason": "看得到发言，仍像普通课堂，正反双方和校服议题不明确。",
+    "scene": "两组学生隔桌相对，一人展示校服，另一组同学举手提出反对意见。",
+    "expected_old_sha256": "06f981ef5a9e8c66bc3fc6c9bc6a37d4cb0b9b8ff9ff8c01b440b9e777f5df36"
+  },
+  "elementary": {
+    "lemma": "elementary",
+    "sense_zh": "初等的，小学的",
+    "display": "elementary",
+    "extra": false,
+    "first_example": {
+      "en": "My brother is in elementary school.",
+      "zh": "我弟弟上小学。"
+    },
+    "verdict": "保留",
+    "alt": "教室里有小课桌、分格储物柜和孩子们的墙报。",
+    "reason": "桌椅和儿童作品能让人辨认出小学教室。",
+    "scene": "保留儿童作品和小课桌，加入背书包的小学生进教室的情景。",
+    "expected_old_sha256": "6e7ac0b8712f84989e8d83600e5db3a4bcc81ca625a8c363c4238fccb053923e"
+  },
+  "flu": {
+    "lemma": "flu",
+    "sense_zh": "流感",
+    "display": "flu",
+    "extra": false,
+    "first_example": {
+      "en": "I have the flu, so I stay in bed.",
+      "zh": "我得了流感，所以躺在床上。"
+    },
+    "verdict": "需重构图",
+    "alt": "一幅旧画中，病人躺在床上，几人围在床边照看。",
+    "reason": "卧床提示生病，缺少能联系到流感的日常细节。",
+    "scene": "孩子裹着被子在家卧床休息，床头摆着体温计、纸巾和水杯。",
+    "expected_old_sha256": "bf4a7e95ffdad0800014aba9adc013b90730c10c9685bba0e805b5852f7ee146"
+  },
+  "prize": {
+    "lemma": "prize",
+    "sense_zh": "奖品，奖项",
+    "display": "prize",
+    "extra": false,
+    "first_example": {
+      "en": "She won first prize in the school art contest.",
+      "zh": "她在学校美术比赛中获得了一等奖。"
+    },
+    "verdict": "保留",
+    "alt": "几名孩子手拿小奖杯，和两名成年人在户外合影。",
+    "reason": "奖杯明确表达获奖，没表现美术比赛和第一名。",
+    "scene": "女孩在校园画展领奖，身边展示获奖画作和金色一等奖章。",
+    "expected_old_sha256": "57db6e1f6d59c1284357e6c77e52abb626f24e44a0247c99a53a598c14077f6e"
+  },
+  "awful": {
+    "lemma": "awful",
+    "sense_zh": "糟糕的",
+    "display": "awful",
+    "extra": false,
+    "first_example": {
+      "en": "The weather was awful, so we stayed home.",
+      "zh": "天气很糟，所以我们待在家里。"
+    },
+    "verdict": "需重构图",
+    "alt": "山谷中的小镇上空笼罩着灰云。",
+    "reason": "天气略阴，缺少恶劣到只能留在家的迹象。",
+    "scene": "屋外大雨斜打窗户，树枝被风吹弯，孩子在屋里放下出门用的背包。",
+    "expected_old_sha256": "81b088a3bfeacd5671f0e7215bd89d43094a0e03f7536930dcad64e6eb2e8cbc"
+  },
+  "fountain": {
+    "lemma": "fountain",
+    "sense_zh": "喷泉",
+    "display": "fountain",
+    "extra": false,
+    "first_example": {
+      "en": "Children are playing near the fountain.",
+      "zh": "孩子们在喷泉旁玩耍。"
+    },
+    "verdict": "替换",
+    "alt": "公园的水泥地上立着一座高低两层的直饮水台。",
+    "reason": "画面对应饮水台，首句讲孩子们在景观喷泉旁玩耍。",
+    "scene": "广场中央圆形水池喷起多股弧形水柱，孩子们沿池边追逐玩耍。",
+    "expected_old_sha256": "9b3ecd7e9f0c20b6bda7db29955a6aec6454fcf2e08e42bbaeb7f7a79b047bc9"
+  },
+  "envelope": {
+    "lemma": "envelope",
+    "sense_zh": "信封",
+    "display": "envelope",
+    "extra": false,
+    "first_example": {
+      "en": "She put the letter in an envelope.",
+      "zh": "她把信放进了信封。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "桌上的黄色信封敞着口，一张画有小红心的信纸已经插进去一半。",
+    "expected_old_sha256": null
+  },
+  "palace": {
+    "lemma": "palace",
+    "sense_zh": "宫殿（Summer Palace 指颐和园）",
+    "display": "palace",
+    "extra": false,
+    "first_example": {
+      "en": "We visited the Summer Palace on our school trip.",
+      "zh": "我们学校旅行时参观了颐和园。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "颐和园昆明湖边，一队学生仰望万寿山上金顶朱廊、层层升起的佛香阁。",
+    "expected_old_sha256": null
+  },
+  "scarf": {
+    "lemma": "scarf",
+    "sense_zh": "围巾",
+    "display": "scarf",
+    "extra": false,
+    "first_example": {
+      "en": "I wear a warm scarf in winter.",
+      "zh": "冬天我戴一条暖和的围巾。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "雪花飘落，朵朵脖子上围着一条红围巾，带流苏的一头被风吹得高高扬起。",
+    "expected_old_sha256": null
+  },
+  "ferry": {
+    "lemma": "ferry",
+    "sense_zh": "渡船，渡轮",
+    "display": "ferry",
+    "extra": false,
+    "first_example": {
+      "en": "We took the ferry across the river to the island.",
+      "zh": "我们坐渡船过河去岛上。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "晴天里，一艘载着汽车的渡轮拖着白色水花，驶向有灯塔的小岛。",
+    "expected_old_sha256": null
+  },
+  "gymnasium": {
+    "lemma": "gymnasium",
+    "sense_zh": "体育馆",
+    "display": "gymnasium",
+    "extra": false,
+    "first_example": {
+      "en": "Our basketball game is in the school gymnasium.",
+      "zh": "我们的篮球赛在学校体育馆举行。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "带高屋顶、看台和篮球架的室内球馆里，两队学生正跳球开赛。",
+    "expected_old_sha256": null
+  },
+  "cough": {
+    "lemma": "cough",
+    "sense_zh": "咳嗽",
+    "display": "cough",
+    "extra": false,
+    "first_example": {
+      "en": "I have a bad cough.",
+      "zh": "我咳嗽得很厉害。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "孩子用手肘内侧遮住口鼻，身体随咳嗽微微前倾，旁边放着水杯。",
+    "expected_old_sha256": null
+  },
+  "lecture": {
+    "lemma": "lecture",
+    "sense_zh": "讲课，讲授课",
+    "display": "lecture",
+    "extra": false,
+    "first_example": {
+      "en": "I have a biology lecture at nine tomorrow morning.",
+      "zh": "我明天早上九点有一节生物课。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "阶梯教室里，讲台上的老师对着细胞模型讲解，学生边听边记，壁钟指向九点。",
+    "expected_old_sha256": null
+  },
+  "proverb": {
+    "lemma": "proverb",
+    "sense_zh": "谚语",
+    "display": "proverb",
+    "extra": false,
+    "first_example": {
+      "en": "There is an old proverb: practice makes perfect.",
+      "zh": "有句古老的谚语：熟能生巧。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "同一双手从歪歪扭扭的泥碗练到圆整的泥碗，长辈指着这排作品向孩子传授经验。",
+    "expected_old_sha256": null
+  },
+  "exhibition": {
+    "lemma": "exhibition",
+    "sense_zh": "展览",
+    "display": "exhibition",
+    "extra": false,
+    "first_example": {
+      "en": "We went to an art exhibition on Sunday.",
+      "zh": "我们周日去看了一场艺术展。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "画廊里一排有框画作依次被射灯照亮，观众边走边欣赏。",
+    "expected_old_sha256": null
+  },
+  "drama": {
+    "lemma": "drama",
+    "sense_zh": "戏剧",
+    "display": "drama",
+    "extra": false,
+    "first_example": {
+      "en": "I joined the school drama club this year.",
+      "zh": "我今年加入了学校的戏剧社。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "学校剧社排练时，两个同学在舞台中央对戏，旁边的导演举着剧本提示动作。",
+    "expected_old_sha256": null
+  },
+  "boil": {
+    "lemma": "boil",
+    "sense_zh": "烧开，煮沸",
+    "display": "boil",
+    "extra": false,
+    "first_example": {
+      "en": "Boil the water before you drink it.",
+      "zh": "水煮沸后再喝。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "炉子亮着红光，透明锅里一串串大气泡从锅底冲到水面，锅口不断冒出白汽。",
+    "expected_old_sha256": null
+  },
+  "poet": {
+    "lemma": "poet",
+    "sense_zh": "诗人",
+    "display": "poet",
+    "extra": false,
+    "first_example": {
+      "en": "My uncle is a poet and writes about nature.",
+      "zh": "我叔叔是诗人，写关于自然的诗。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "叔叔望着窗外的远山，笔尖停在纸上几行长短不齐的短诗旁。",
+    "expected_old_sha256": null
+  },
+  "clerk": {
+    "lemma": "clerk",
+    "sense_zh": "职员，前台接待员",
+    "display": "clerk",
+    "extra": false,
+    "first_example": {
+      "en": "The clerk at the hotel gave me my room key.",
+      "zh": "酒店的前台职员把房间钥匙给了我。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "酒店大堂里，佩戴胸牌的前台职员隔着柜台把房卡交给提行李的旅客。",
+    "expected_old_sha256": null
+  },
+  "glue": {
+    "lemma": "glue",
+    "sense_zh": "胶水",
+    "display": "glue",
+    "extra": false,
+    "first_example": {
+      "en": "I need some glue to fix this broken cup handle.",
+      "zh": "我需要点胶水来修这个断了的杯把。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "胶水瓶的尖嘴朝下，一滴白胶正落向断开的蓝杯把，旁边是等着修补的杯子。",
+    "expected_old_sha256": null
+  },
+  "chalk": {
+    "lemma": "chalk",
+    "sense_zh": "粉笔",
+    "display": "chalk",
+    "extra": false,
+    "first_example": {
+      "en": "The teacher wrote the answer on the board with chalk.",
+      "zh": "老师用粉笔把答案写在黑板上。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "老师捏着一小截白粉笔在黑板上写出答案，笔尖下落着粉末，板槽里还有彩色粉笔。",
+    "expected_old_sha256": null
+  },
+  "go sailing": {
+    "lemma": "go sailing",
+    "sense_zh": "驾帆船航行",
+    "display": "go sailing",
+    "extra": false,
+    "first_example": {
+      "en": "We go sailing on the lake every summer.",
+      "zh": "每年夏天我们都去湖上划帆船。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "夏日湖面上，两人拉紧帆绳，鼓起的三角白帆带着小船乘风前进。",
+    "expected_old_sha256": null
+  },
+  "pot": {
+    "lemma": "pot",
+    "sense_zh": "锅",
+    "display": "pot",
+    "extra": false,
+    "first_example": {
+      "en": "She put a pot of water on the stove.",
+      "zh": "她把一锅水放在炉子上。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "炉灶上放着一口两边带耳、装了清水的深锅，盖子斜靠在旁边。",
+    "expected_old_sha256": null
+  },
+  "contest": {
+    "lemma": "contest",
+    "sense_zh": "比赛",
+    "display": "contest",
+    "extra": false,
+    "first_example": {
+      "en": "She won the singing contest at school.",
+      "zh": "她在学校的歌唱比赛中获胜。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "唱歌比赛的舞台上，歌手拿着话筒和奖杯，台下评委和其他选手鼓掌。",
+    "expected_old_sha256": null
+  },
+  "strict": {
+    "lemma": "strict",
+    "sense_zh": "严格的",
+    "display": "strict",
+    "extra": false,
+    "first_example": {
+      "en": "Our teacher is strict but very kind.",
+      "zh": "我们老师很严格，但人很好。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "老师示意大家站到同一条线后，同时耐心帮落后的同学把鞋带系好。",
+    "expected_old_sha256": null
+  },
+  "cave": {
+    "lemma": "cave",
+    "sense_zh": "山洞，洞穴",
+    "display": "cave",
+    "extra": false,
+    "first_example": {
+      "en": "Bats sleep in the dark cave.",
+      "zh": "蝙蝠在黑暗的山洞里睡觉。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "山洞里两只蝙蝠倒挂着，裹紧翅膀闭眼熟睡，洞口外的树林映着阳光。",
+    "expected_old_sha256": null
+  },
+  "examine": {
+    "lemma": "examine",
+    "sense_zh": "检查",
+    "display": "examine",
+    "extra": false,
+    "first_example": {
+      "en": "The doctor will examine your knee and take an X-ray.",
+      "zh": "医生会检查你的膝盖并拍X光片。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "医生蹲在椅子旁仔细查看膝盖，灯箱上可以看到膝关节的影像。",
+    "expected_old_sha256": null
+  },
+  "express": {
+    "lemma": "express",
+    "sense_zh": "表达",
+    "display": "express",
+    "extra": false,
+    "first_example": {
+      "en": "It is hard to express my feelings in English.",
+      "zh": "我很难用英语表达自己的感受。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "孩子先把手放在心口，随后尝试用手势和话语告诉朋友自己的心情。",
+    "expected_old_sha256": null
+  },
+  "landscape": {
+    "lemma": "landscape",
+    "sense_zh": "风景，山间景色",
+    "display": "landscape",
+    "extra": false,
+    "first_example": {
+      "en": "The mountain landscape looked beautiful in the morning light.",
+      "zh": "山区风景在晨光中显得很美。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "朝阳照亮层层山峰，薄雾飘过松林，山脚下的小村庄和湖水沐浴在金色晨光里。",
+    "expected_old_sha256": null
+  },
+  "saying": {
+    "lemma": "saying",
+    "sense_zh": "俗语，格言",
+    "display": "saying",
+    "extra": false,
+    "first_example": {
+      "en": "There is an old saying about hard work.",
+      "zh": "有一句关于努力工作的古话。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "长辈一边说着代代相传的话，一边指向辛勤耕作后收获的稻谷。与 proverb 同组辨析。",
+    "expected_old_sha256": null
+  },
+  "dial": {
+    "lemma": "dial",
+    "sense_zh": "旋钮",
+    "display": "dial",
+    "extra": false,
+    "first_example": {
+      "en": "Turn the dial to set the oven temperature.",
+      "zh": "转动旋钮来设置烤箱温度。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "特写手指转动烤箱上的圆形旋钮，指示线从稀疏的小刻度移到密集的大刻度。",
+    "expected_old_sha256": null
+  },
+  "sore": {
+    "lemma": "sore",
+    "sense_zh": "酸痛的",
+    "display": "sore",
+    "extra": false,
+    "first_example": {
+      "en": "My legs are sore after yesterday's long run.",
+      "zh": "昨天跑了很长的路，我的腿现在酸痛。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "跑完长跑第二天，学生坐在台阶上揉着小腿，旁边是昨天穿的跑鞋。",
+    "expected_old_sha256": null
+  },
+  "campaign": {
+    "lemma": "campaign",
+    "sense_zh": "有组织的活动，运动",
+    "display": "campaign",
+    "extra": false,
+    "first_example": {
+      "en": "The city launched a campaign to plant more trees.",
+      "zh": "这座城市发起了一场多植树的运动。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "社区居民分组领树苗、挖坑、浇水，一场植树活动沿街展开。",
+    "expected_old_sha256": null
+  },
+  "firm": {
+    "lemma": "firm",
+    "sense_zh": "公司，事务所",
+    "display": "firm",
+    "extra": false,
+    "first_example": {
+      "en": "She works for a small law firm downtown.",
+      "zh": "她在市中心一家小律师事务所工作。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "写字楼里几位律师共用一间办公室，桌边有人为来访者讲解合同，突出公司义。",
+    "expected_old_sha256": null
+  },
+  "emperor": {
+    "lemma": "emperor",
+    "sense_zh": "皇帝",
+    "display": "emperor",
+    "extra": false,
+    "first_example": {
+      "en": "The emperor lived in a huge palace in the capital.",
+      "zh": "皇帝住在都城的一座巨大宫殿里。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "宫殿内，戴冕旒、穿礼服的古代君主端坐在主位，两侧官员向他行礼。",
+    "expected_old_sha256": null
+  },
+  "energetic": {
+    "lemma": "energetic",
+    "sense_zh": "精力充沛的",
+    "display": "energetic",
+    "extra": false,
+    "first_example": {
+      "en": "My little brother is very energetic and runs around all day.",
+      "zh": "我弟弟精力十足，整天跑来跑去。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "大人已坐下休息，小弟弟仍然兴致勃勃地绕着公园跑圈。",
+    "expected_old_sha256": null
+  },
+  "socialism": {
+    "lemma": "socialism",
+    "sense_zh": "社会主义",
+    "display": "socialism",
+    "extra": false,
+    "first_example": {
+      "en": "In history class, we learned how socialism developed in the nineteenth century.",
+      "zh": "历史课上我们学习了社会主义在十九世纪是如何发展起来的。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "历史课上沿时间线展示十九世纪工厂与工人合作社，义项需结合课文说明，单图不作唯一答案。",
+    "expected_old_sha256": null
+  },
+  "put out": {
+    "lemma": "put out",
+    "sense_zh": "扑灭",
+    "display": "put out",
+    "extra": false,
+    "first_example": {
+      "en": "Firefighters quickly put out the fire in the kitchen.",
+      "zh": "消防员很快扑灭了厨房的火。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "消防员对准灶台灭火，前后两个小场景显示火焰从燃烧到熄灭。",
+    "expected_old_sha256": null
+  },
+  "artist": {
+    "lemma": "artist",
+    "sense_zh": "画家，艺术家",
+    "display": "artist",
+    "extra": false,
+    "first_example": {
+      "en": "The artist painted a big tree on the wall.",
+      "zh": "这位画家在墙上画了一棵大树。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "创作者手持调色板和长画笔，站在墙边给一棵巨大的树添上树叶。",
+    "expected_old_sha256": null
+  },
+  "keep off": {
+    "lemma": "keep off",
+    "sense_zh": "远离，不踏上",
+    "display": "keep off",
+    "extra": false,
+    "first_example": {
+      "en": "Please keep off the grass in the park.",
+      "zh": "请勿践踏公园里的草坪。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "草坪边的脚印标记被斜线划过，孩子停下脚步，转向石板路。",
+    "expected_old_sha256": null
+  },
+  "politics": {
+    "lemma": "politics",
+    "sense_zh": "政治学",
+    "display": "politics",
+    "extra": false,
+    "first_example": {
+      "en": "My brother studies politics at university.",
+      "zh": "我哥哥在大学里学政治学。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "大学课堂上，学生观察不同代表在议会里发言、投票的画面，结合例句辨义。",
+    "expected_old_sha256": null
+  },
+  "theatre": {
+    "lemma": "theatre",
+    "sense_zh": "剧院",
+    "display": "theatre",
+    "extra": false,
+    "first_example": {
+      "en": "We saw a funny play at the theatre.",
+      "zh": "我们在剧院看了一出搞笑的戏。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "从观众席看向有包厢、帷幕和脚灯的舞台，观众被喜剧逗笑。",
+    "expected_old_sha256": null
+  },
+  "actor": {
+    "lemma": "actor",
+    "sense_zh": "男演员",
+    "display": "actor",
+    "extra": false,
+    "first_example": {
+      "en": "My uncle is an actor.",
+      "zh": "我叔叔是一名演员。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "舞台侧边，同一位叔叔在镜前化妆，随后穿着戏服走上舞台表演。",
+    "expected_old_sha256": null
+  },
+  "make up one's mind": {
+    "lemma": "make up one's mind",
+    "sense_zh": "下定决心，作出决定",
+    "display": "make up one's mind",
+    "extra": false,
+    "first_example": {
+      "en": "I can't make up my mind what to eat.",
+      "zh": "我拿不定主意吃什么。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "孩子在两道食物之间来回看，最后点向其中一盘，另一只手收回。",
+    "expected_old_sha256": null
+  },
+  "mixture": {
+    "lemma": "mixture",
+    "sense_zh": "混合物",
+    "display": "mixture",
+    "extra": false,
+    "first_example": {
+      "en": "Stir the mixture until it becomes smooth.",
+      "zh": "把混合物搅拌到顺滑为止。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "玻璃碗里两种不同颜色的原料被搅拌成均匀的面糊，保留少量渐变轨迹。",
+    "expected_old_sha256": null
+  },
+  "bath": {
+    "lemma": "bath",
+    "sense_zh": "洗澡，泡澡",
+    "display": "bath",
+    "extra": false,
+    "first_example": {
+      "en": "I take a bath every night.",
+      "zh": "我每天晚上洗澡。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "夜晚浴室，浴缸里铺满泡沫，浴巾、拖鞋和小黄鸭就在伸手可及的地方。",
+    "expected_old_sha256": null
+  },
+  "bamboo": {
+    "lemma": "bamboo",
+    "sense_zh": "竹子",
+    "display": "bamboo",
+    "extra": false,
+    "first_example": {
+      "en": "Pandas eat bamboo.",
+      "zh": "熊猫吃竹子。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "熊猫坐在一片竹林里，抱着一根青竹啃，竹竿上有一圈圈突起的竹节。",
+    "expected_old_sha256": null
+  },
+  "take out": {
+    "lemma": "take out",
+    "sense_zh": "拿出",
+    "display": "take out",
+    "extra": false,
+    "first_example": {
+      "en": "Please take out your books.",
+      "zh": "请把书拿出来。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "孩子一手撑开书包，另一手把书从包里抽出来，书的一半还在包中。",
+    "expected_old_sha256": null
+  },
+  "thick": {
+    "lemma": "thick",
+    "sense_zh": "厚的",
+    "display": "thick",
+    "extra": false,
+    "first_example": {
+      "en": "She wore a thick coat in the cold winter.",
+      "zh": "寒冷的冬天她穿着厚外套。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "同样大小的薄外套和蓬松棉衣挂在一起，孩子捏起棉衣袖口，突出填充层厚度。",
+    "expected_old_sha256": null
+  },
+  "museum": {
+    "lemma": "museum",
+    "sense_zh": "博物馆",
+    "display": "museum",
+    "extra": false,
+    "first_example": {
+      "en": "We visited the science museum on Saturday.",
+      "zh": "我们周六参观了科学博物馆。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "科学博物馆里，参观者围着行星模型和恐龙骨架，讲解员指向展柜。",
+    "expected_old_sha256": null
+  },
+  "adventure": {
+    "lemma": "adventure",
+    "sense_zh": "冒险，探险经历",
+    "display": "adventure",
+    "extra": false,
+    "first_example": {
+      "en": "Our camping trip felt like a real adventure.",
+      "zh": "我们的露营之旅就像一次真正的冒险。"
+    },
+    "verdict": "缺图",
+    "alt": "",
+    "reason": "缺少独立配图，当前回退到文字卡。",
+    "scene": "月光下，朵朵在帐篷旁展开地图，小猫仰头看着她，营灯照亮了林间小路。",
+    "expected_old_sha256": null
+  },
+  "flour": {
+    "lemma": "flour",
+    "sense_zh": "面粉",
+    "display": "flour",
+    "extra": true,
+    "first_example": {
+      "en": "Mix the flour and sugar in a large bowl.",
+      "zh": "把面粉和糖在大碗里混合。"
+    },
+    "verdict": "保留",
+    "alt": "棕色大碗里盛着白色面粉，碗边斜放着一把勺子。",
+    "reason": "面粉和大碗都清楚，符合首句准备搅拌的情境。",
+    "scene": "可在碗边加一小勺颗粒状白糖，突出面粉与糖的质地区别。",
+    "expected_old_sha256": "decf91c5560bcee8e53df2c89caf634cf3b4486340fbb9d3df0701809cc025bf"
+  },
+  "fold": {
+    "lemma": "fold",
+    "sense_zh": "折叠，叠好",
+    "display": "fold",
+    "extra": true,
+    "first_example": {
+      "en": "Please fold the towels and put them in the drawer.",
+      "zh": "请把毛巾叠好放进抽屉。"
+    },
+    "verdict": "保留",
+    "alt": "一摞叠成扁平方块的彩色织物。",
+    "reason": "叠齐的边缘能提示折叠结果，没表现折毛巾的动作。",
+    "scene": "双手把一条毛巾对折，旁边打开的抽屉中已有几条叠好的毛巾。",
+    "expected_old_sha256": "0c5b1ee5002bbbc9127fc85145e2243aba5bd838aa3f6b80704239e1a538c7cf"
+  },
+  "grain": {
+    "lemma": "grain",
+    "sense_zh": "谷物",
+    "display": "grain",
+    "extra": true,
+    "first_example": {
+      "en": "Farmers harvested the grain before the autumn rains arrived.",
+      "zh": "农民在秋雨来临前收割了谷物。"
+    },
+    "verdict": "保留",
+    "alt": "一只手捧着金黄色的带壳谷粒，背景是一堆谷物。",
+    "reason": "谷粒形态和收获场景都清楚，符合首句的谷物义。",
+    "scene": "保留手捧谷粒的特写，远处加上收割后的田野和将至的雨云。",
+    "expected_old_sha256": "4f0de844f7820f3086b5b25fbac92e107c8923945e0c1d3655f4ac5e6737e50a"
+  }
+}

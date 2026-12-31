@@ -1,0 +1,1607 @@
+{
+  "release_id": "basic-100-v1",
+  "prompt_version": "memo-1",
+  "model": "codex-studio-kit",
+  "cards": {
+    "peach": {
+      "display": "peach",
+      "first_example": {
+        "en": "I eat a peach after lunch every day.",
+        "zh": "我每天午饭后吃一个桃子。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "8d03ab115ede2669dcd02a6cd0350fca5b89297e934b71db55a877e37f4e9835",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "桃子",
+      "alt_zh": "带绿叶的粉红桃子，果皮上有一道弯沟。",
+      "hook_zh": "桃尖朝下，果肉粉嘟嘟，午饭后来个桃。",
+      "note_zh": "",
+      "approved": false
+    },
+    "sweet": {
+      "display": "sweet",
+      "first_example": {
+        "en": "This apple is very sweet.",
+        "zh": "这个苹果很甜。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "fed4460f665153c06cf06a104307bba25cb7bceccc99d3dafc2026f6d517a960",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "甜的",
+      "alt_zh": "红苹果笑得眯起眼，露出小舌头，周围闪着金光。",
+      "hook_zh": "甜得眯起眼，两个 e 也笑弯了。",
+      "note_zh": "",
+      "approved": false
+    },
+    "pineapple": {
+      "display": "pineapple",
+      "first_example": {
+        "en": "I like fresh pineapple after lunch.",
+        "zh": "我喜欢午饭后吃新鲜菠萝。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "37b93003fe1cd4d34016fd5e9a34e76276bc321727dd4411e9efef4b49cc197f",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "菠萝",
+      "alt_zh": "金黄菠萝顶着绿叶，果皮满是尖角花纹。",
+      "hook_zh": "菠萝戴着绿皇冠，身上穿着小铠甲。",
+      "note_zh": "",
+      "approved": false
+    },
+    "pea": {
+      "display": "pea",
+      "first_example": {
+        "en": "She picked fresh peas from the garden for dinner.",
+        "zh": "她从花园里摘了新鲜的豌豆做晚饭。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "7620ba723a3deff7b328d411e69087521ec763f7c8f7b4d41f9d2addb13e8bd0",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "豌豆",
+      "alt_zh": "豌豆荚里排着五颗青豆，旁边滚出一颗。",
+      "hook_zh": "拨开小船似的豆荚，圆豌豆滚出来。",
+      "note_zh": "",
+      "approved": false
+    },
+    "coconut": {
+      "display": "coconut",
+      "first_example": {
+        "en": "We drank fresh coconut water on the beach.",
+        "zh": "我们在海滩上喝了新鲜的椰子水。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "f1c2118e079a9bbc37000032c4cdbb072a44e8f4fcfeb252dae6e88d4a34c5a0",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "椰子",
+      "alt_zh": "半个椰子露出白果肉，椰子水里插着红吸管。",
+      "hook_zh": "两个 o 像两半椰子，插根吸管喝椰汁。",
+      "note_zh": "",
+      "approved": false
+    },
+    "pumpkin": {
+      "display": "pumpkin",
+      "first_example": {
+        "en": "We carved a pumpkin for Halloween.",
+        "zh": "我们为万圣节雕了一个南瓜。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "f3e5a3290b68a28c3f1c806ae5a920d4e69f5687302184209e76d6566e52fb36",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "南瓜",
+      "alt_zh": "万圣节南瓜刻着三角眼和缺牙笑脸。",
+      "hook_zh": "在胖南瓜上刻出两只三角眼。",
+      "note_zh": "",
+      "approved": false
+    },
+    "cucumber": {
+      "display": "cucumber",
+      "first_example": {
+        "en": "I like cucumber in my sandwich.",
+        "zh": "我喜欢在三明治里放黄瓜。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "8dbf5d14d57539daf8d81414bf7cb7fa1d565fecf2bb7952cfa26d0239a3a743",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "黄瓜",
+      "alt_zh": "长黄瓜旁边是三片有浅色籽的黄瓜片。",
+      "hook_zh": "绿皮浅心，切成圆片夹进三明治。",
+      "note_zh": "",
+      "approved": false
+    },
+    "corn": {
+      "display": "corn",
+      "first_example": {
+        "en": "We grilled fresh corn on the cob at the barbecue.",
+        "zh": "我们在烧烤时烤了新鲜的玉米棒。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "d956275309b5f80624daccf1303084097a2762cecb822adcf7077403d4678e6d",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "玉米",
+      "alt_zh": "两片绿叶托着一根金色玉米棒。",
+      "hook_zh": "一排排金黄小方块，紧紧抱住玉米棒。",
+      "note_zh": "",
+      "approved": false
+    },
+    "wheat": {
+      "display": "wheat",
+      "first_example": {
+        "en": "Farmers harvest wheat in early summer.",
+        "zh": "农民在初夏收割小麦。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "578a663ddb7ed56e6a308b82aad009d6d596f777dedec848ff674ca419d53955",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "小麦",
+      "alt_zh": "三支金黄麦穗，麦粒两侧伸出细芒。",
+      "hook_zh": "麦芒像细胡须，麦穗金黄就能收割。",
+      "note_zh": "",
+      "approved": false
+    },
+    "slice": {
+      "display": "slice",
+      "first_example": {
+        "en": "Can I have a slice of bread, please?",
+        "zh": "请给我一片面包好吗？"
+      },
+      "expected_old_sha256": null,
+      "sha256": "456bb34b7045da3ed1bac092001727a1b43d3801faf3a54f4b19e48129958192",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "一片",
+      "alt_zh": "单独一片切好的白面包。",
+      "hook_zh": "从整条面包上切下薄薄一片。",
+      "note_zh": "",
+      "approved": false
+    },
+    "sandwich": {
+      "display": "sandwich",
+      "first_example": {
+        "en": "I eat a cheese sandwich for lunch.",
+        "zh": "我午饭吃一个奶酪三明治。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "edb37830bcac5995844e707a6ec2c8a7a335ef377a216966bc027350718c827f",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "三明治",
+      "alt_zh": "两片面包夹着一片露出尖角的奶酪。",
+      "hook_zh": "两片面包夹奶酪，一口咬到三层。",
+      "note_zh": "",
+      "approved": false
+    },
+    "toast": {
+      "display": "toast",
+      "first_example": {
+        "en": "I usually have toast and eggs for breakfast.",
+        "zh": "我早餐通常吃吐司和鸡蛋。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "391a69c15c17f0fd8274ac0945afbe53a4eff2c7542954ddbcb61544b28bb0fd",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "烤面包片",
+      "alt_zh": "金黄吐司上卧着一颗煎蛋。",
+      "hook_zh": "面包烤得焦黄，配个鸡蛋当早餐。",
+      "note_zh": "",
+      "approved": false
+    },
+    "jam": {
+      "display": "jam",
+      "first_example": {
+        "en": "I like jam on my toast.",
+        "zh": "我喜欢在吐司上抹果酱。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "293e94676b4b92ab05bbb5aadc1559975432e8db34117a4514851688977575e5",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "果酱",
+      "alt_zh": "小勺把红果酱抹在吐司上。",
+      "hook_zh": "舀一勺红果酱，把吐司涂得亮晶晶。",
+      "note_zh": "",
+      "approved": false
+    },
+    "piece": {
+      "display": "piece",
+      "first_example": {
+        "en": "Can I have another piece of cake, please?",
+        "zh": "我可以再来一块蛋糕吗？"
+      },
+      "expected_old_sha256": null,
+      "sha256": "0b38faee7cb2146bee10a66eb9bb7b9d550f49449d7bf0faf78b03f31dc96544",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "一块",
+      "alt_zh": "一块三角形夹心蛋糕，顶上有一颗樱桃。",
+      "hook_zh": "切下一块蛋糕，尖尖的一角朝着你。",
+      "note_zh": "",
+      "approved": false
+    },
+    "pie": {
+      "display": "pie",
+      "first_example": {
+        "en": "My mom bakes an apple pie every Sunday.",
+        "zh": "我妈妈每个星期天都烤苹果派。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "a8f2e87c67db5779b74d3f787abc7f10f7efa19b988d2d90b50027be0c16201c",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "馅饼（派）",
+      "alt_zh": "烤成金色的格子派旁边有个红苹果。",
+      "hook_zh": "格子酥皮下面藏着香甜苹果馅。",
+      "note_zh": "",
+      "approved": false
+    },
+    "spice": {
+      "display": "spice",
+      "first_example": {
+        "en": "Cinnamon is my favorite spice for baking apple pie.",
+        "zh": "肉桂是我烤苹果派时最喜欢的香料。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "54213f18ee553a9796517bf04a991ab607362aae878ba2b3e8765815f10f0f07",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "香料",
+      "alt_zh": "两卷肉桂棒和一堆红棕色肉桂粉。",
+      "hook_zh": "肉桂卷成小筒，磨成粉给派添香。",
+      "note_zh": "",
+      "approved": false
+    },
+    "chocolate": {
+      "display": "chocolate",
+      "first_example": {
+        "en": "She gave me a box of chocolates for my birthday.",
+        "zh": "她送了我一盒巧克力当生日礼物。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "1b5aab79d66a531c8de6f5677eec34a4292125d63f2dcacba6f126e2249158b3",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "巧克力",
+      "alt_zh": "礼盒里两排方巧克力，表面淋着奶白花纹。",
+      "hook_zh": "打开礼盒，八块巧克力排排坐。",
+      "note_zh": "",
+      "approved": false
+    },
+    "pot": {
+      "display": "pot",
+      "first_example": {
+        "en": "She put a pot of water on the stove.",
+        "zh": "她把一锅水放在炉子上。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "7ca1085e1b301957b89556f311ffeb5b2af1e453c652ab0bd45f7f436449db24",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "锅",
+      "alt_zh": "炉上双耳红锅里的水冒着热气。",
+      "hook_zh": "锅口像个扁扁的 o，两边伸出锅耳朵。",
+      "note_zh": "",
+      "approved": false
+    },
+    "berry": {
+      "display": "berry",
+      "first_example": {
+        "en": "I put a handful of berries on my breakfast cereal.",
+        "zh": "我在早餐麦片上放了一把浆果。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "ce109671bd9152ec3f21d27f73414a55fa187db808409bc63c3325f81793d0fb",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "浆果",
+      "alt_zh": "麦片碗里有红色和蓝紫色的小浆果。",
+      "hook_zh": "一把彩色小浆果，滚进早餐麦片碗。",
+      "note_zh": "",
+      "approved": false
+    },
+    "steak": {
+      "display": "steak",
+      "first_example": {
+        "en": "I'd like my steak medium, please.",
+        "zh": "请把我的牛排煎到五分熟。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "59c6c3cbc95565f683ed9be258b66dd571fca20182d6a7fed4848ac159559dd8",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "牛排",
+      "alt_zh": "牛排表面有烤纹，切面露出粉红色。",
+      "hook_zh": "外面焦香，里面粉红，牛排五分熟。",
+      "note_zh": "",
+      "approved": false
+    },
+    "sausage": {
+      "display": "sausage",
+      "first_example": {
+        "en": "He fried some sausages for breakfast on Sunday.",
+        "zh": "周日他煎了几根香肠当早餐。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "3afba4831997e9c80a65c86ff8e1e3ee46bca1abe4d94bd491d15b4839d6ca1e",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "香肠",
+      "alt_zh": "盘里摆着三根弯弯的煎香肠。",
+      "hook_zh": "煎得油亮的香肠，像三张弯弯的笑嘴。",
+      "note_zh": "",
+      "approved": false
+    },
+    "fridge": {
+      "display": "fridge",
+      "first_example": {
+        "en": "Put the milk back in the fridge.",
+        "zh": "把牛奶放回冰箱。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "8241a18e87c04714e9e67fa2673fdbf4e8279144094441c4bfe80ced9789544b",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "冰箱",
+      "alt_zh": "蓝色冰箱下门敞开，牛奶放在水果上层。",
+      "hook_zh": "把牛奶放回冰箱，关好门留住凉气。",
+      "note_zh": "",
+      "approved": false
+    },
+    "mix": {
+      "display": "mix",
+      "first_example": {
+        "en": "Mix the eggs and flour in a bowl.",
+        "zh": "把鸡蛋和面粉在碗里搅拌均匀。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "7d904db52bc0ebde054909e48feea6b1481d5ae70fc98782a10a0f06bdaae249",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "搅拌",
+      "alt_zh": "木勺伸进盛着鸡蛋和面粉的碗，弯箭头指向搅拌方向。",
+      "hook_zh": "跟着箭头转一圈，蛋和面粉搅在一起。",
+      "note_zh": "",
+      "approved": false
+    },
+    "jar": {
+      "display": "jar",
+      "first_example": {
+        "en": "She put the homemade jam in a glass jar.",
+        "zh": "她把自制果酱装进玻璃罐里。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "a645c3bce30b72ccb8f40850b22d87a4a801032f972a1d68a580bb3d4dbb9278",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "玻璃罐",
+      "alt_zh": "透明玻璃罐里装着红果酱，罐口有金色旋盖。",
+      "hook_zh": "拧开圆盖子，玻璃罐里装着自制果酱。",
+      "note_zh": "",
+      "approved": false
+    },
+    "seed": {
+      "display": "seed",
+      "first_example": {
+        "en": "I plant a seed in the soil.",
+        "zh": "我把一粒种子种进土里。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "e03283358ea3e9fb7bbeb5df0a1208f99c4daf3d5318424d39512345f08dc233",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "种子",
+      "alt_zh": "一粒棕色种子正落进泥土的小坑里。",
+      "hook_zh": "一粒种子落进土里，等着下雨发芽。",
+      "note_zh": "",
+      "approved": false
+    },
+    "forest": {
+      "display": "forest",
+      "first_example": {
+        "en": "We walk in the forest on Sunday.",
+        "zh": "我们周日在森林里散步。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "87ac69a173154cc8221b6f44a1dbeb3b7719a993b26189b9383e84c5daaa6c9c",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "森林",
+      "alt_zh": "一条小路蜿蜒伸进茂密的树林。",
+      "hook_zh": "沿着小路走，前后左右都是树。",
+      "note_zh": "",
+      "approved": false
+    },
+    "deep": {
+      "display": "deep",
+      "first_example": {
+        "en": "The lake is very deep here.",
+        "zh": "这里的湖水很深。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "cace5746a9d2dd0324cec67ec798ac9bbe24b21142cc57ba2144cc3fdff9b98a",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "深的",
+      "alt_zh": "湖水越往下颜色越深，白箭头从湖面指向湖底。",
+      "hook_zh": "往下游了好久，还没到湖底。",
+      "note_zh": "",
+      "approved": false
+    },
+    "wide": {
+      "display": "wide",
+      "first_example": {
+        "en": "The river is very wide here, so we need a boat.",
+        "zh": "这里的河很宽，所以我们需要一条船。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "65c5d779bf2b58055c2fdef16430daad587bf7cec4dd58dae5b23b34a7213971",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "宽的",
+      "alt_zh": "小船在河中央，双向箭头横跨河面。",
+      "hook_zh": "两岸相隔这么远，得坐船过河。",
+      "note_zh": "",
+      "approved": false
+    },
+    "rock": {
+      "display": "rock",
+      "first_example": {
+        "en": "He sat on a large rock beside the river.",
+        "zh": "他坐在河边的一块大石头上。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "ec2eca66e974109825e085aa7c0c5afd3848924e9385838ed9caa1840fca30cd",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "岩石",
+      "alt_zh": "河边草地上有一块棱角分明的大石头。",
+      "hook_zh": "河边这块大石头，平平的顶能坐人。",
+      "note_zh": "",
+      "approved": false
+    },
+    "valley": {
+      "display": "valley",
+      "first_example": {
+        "en": "A small river runs through the green valley below our hotel.",
+        "zh": "一条小河穿过我们酒店下方的绿色山谷。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "4dc658f0008757b6047ccbca55cf9ddfa52c6bb9c1d9bfe33e2c84172e40b84e",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "山谷",
+      "alt_zh": "小河沿着两座青山之间的低地流淌。",
+      "hook_zh": "两边高，中间低，小河沿着谷底走。",
+      "note_zh": "",
+      "approved": false
+    },
+    "sunshine": {
+      "display": "sunshine",
+      "first_example": {
+        "en": "We sat in the garden and enjoyed the warm sunshine.",
+        "zh": "我们坐在花园里享受温暖的阳光。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "e8665d9f38865fcd89c4ffd746a48b551b9cd03b3bb568ee48dd88070b4f76f8",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "阳光",
+      "alt_zh": "金色阳光洒在花园里的长椅和花丛上。",
+      "hook_zh": "坐上长椅，暖暖的阳光晒在背上。",
+      "note_zh": "",
+      "approved": false
+    },
+    "rainy": {
+      "display": "rainy",
+      "first_example": {
+        "en": "It is a rainy day today.",
+        "zh": "今天是个雨天。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "aee63eb5d385da69c24cdba00d7222c3a542aeb63e95606ef782ad03a5d1e0d3",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "下雨的",
+      "alt_zh": "一把红伞挡住雨丝，地上积了一摊水。",
+      "hook_zh": "滴答滴答，下雨天撑起红伞。",
+      "note_zh": "",
+      "approved": false
+    },
+    "stormy": {
+      "display": "stormy",
+      "first_example": {
+        "en": "It was a dark, stormy night, so we stayed inside.",
+        "zh": "那是个漆黑的暴风雨之夜，所以我们待在屋里。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "068ec49f5e1a119d76718ea555398467fa21607685aa3dc78a218c214c871797",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "暴风雨的",
+      "alt_zh": "乌云下闪电划破夜空，斜雨打向小屋。",
+      "hook_zh": "闪电一亮，看见大雨被风吹斜了。",
+      "note_zh": "",
+      "approved": false
+    },
+    "hurricane": {
+      "display": "hurricane",
+      "first_example": {
+        "en": "The hurricane forced thousands of families to leave the coast.",
+        "zh": "飓风迫使数千个家庭撤离海岸。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "bf652deec5fd203e5ffe35115c0fd2ec609848913b7d558e79ff4b8f4d4ee23e",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "飓风",
+      "alt_zh": "从空中看，海岸附近的云带围绕风眼旋转。",
+      "hook_zh": "海上巨大的云旋涡，中心有只风眼。",
+      "note_zh": "",
+      "approved": false
+    },
+    "wind": {
+      "display": "wind",
+      "first_example": {
+        "en": "A cold wind blew across the empty field.",
+        "zh": "一阵冷风吹过空旷的田野。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "a1b5369641d793fc42923bf339d4871164830459bad91190d935cb4dbe66500b",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "风",
+      "alt_zh": "几片树叶被风卷过空旷的田野。",
+      "hook_zh": "看不见风，却能看见被卷起的叶子。",
+      "note_zh": "",
+      "approved": false
+    },
+    "desert": {
+      "display": "desert",
+      "first_example": {
+        "en": "Camels can walk across the desert for days.",
+        "zh": "骆驼能在沙漠里走好几天。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "647f9c6282a3fd7c4df9a2412102e935572cd68e35c8e5b180923ba56121a861",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "沙漠",
+      "alt_zh": "烈日下连绵的沙丘上留着一串脚印。",
+      "hook_zh": "走过一座沙丘，前面还是沙丘。",
+      "note_zh": "",
+      "approved": false
+    },
+    "volcano": {
+      "display": "volcano",
+      "first_example": {
+        "en": "The volcano erupted and sent a cloud of ash into the sky.",
+        "zh": "火山喷发，把一团火山灰送入天空。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "5a86821026bf0e41a9d046052ea9bf8994e052472689398ef0e13db0155e273f",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "火山",
+      "alt_zh": "火山口喷出灰云，火红的熔岩沿山坡流下。",
+      "hook_zh": "山顶开了口，喷出灰和滚烫的熔岩。",
+      "note_zh": "",
+      "approved": false
+    },
+    "flood": {
+      "display": "flood",
+      "first_example": {
+        "en": "The flood covered the whole village.",
+        "zh": "洪水淹没了整个村庄。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "b1c998c9290e112454641fce99c0335f9411ce384275df6656e7b672b50059b2",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "洪水",
+      "alt_zh": "洪水漫进村庄，淹没了房门。",
+      "hook_zh": "水涨到窗边，门都看不见了。",
+      "note_zh": "",
+      "approved": false
+    },
+    "wave": {
+      "display": "wave",
+      "first_example": {
+        "en": "A big wave hit the beach.",
+        "zh": "一个大浪拍到沙滩上。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "dbbe65699763c1675b0fb4c5b2d7fef2fdb49e08c68263a0e29062666bf912c2",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "海浪",
+      "alt_zh": "蓝色大浪卷起白色浪花扑向沙滩。",
+      "hook_zh": "海水卷起来，哗地一声拍上岸。",
+      "note_zh": "",
+      "approved": false
+    },
+    "cliff": {
+      "display": "cliff",
+      "first_example": {
+        "en": "We stood at the edge of the cliff and watched the waves.",
+        "zh": "我们站在悬崖边看海浪。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "0ccf64d17a57c23d65766da3302b25c98b292d326b6a2bf187b8de5b6457ca67",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "悬崖",
+      "alt_zh": "海浪冲向陡直的崖壁，崖顶长着青草。",
+      "hook_zh": "草地突然到头，往下看才是海。",
+      "note_zh": "",
+      "approved": false
+    },
+    "iceberg": {
+      "display": "iceberg",
+      "first_example": {
+        "en": "A huge iceberg floated near the ship.",
+        "zh": "一座巨大的冰山漂在船附近。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "e7f1416a10e3d3f56a20244a3f136f6426a62e1255e219ac2bd89ea62da4584b",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "冰山",
+      "alt_zh": "巨大的蓝白冰山漂浮在小帆船旁。",
+      "hook_zh": "海面漂着一座冰做的山。",
+      "note_zh": "",
+      "approved": false
+    },
+    "sand": {
+      "display": "sand",
+      "first_example": {
+        "en": "The kids play in the sand.",
+        "zh": "孩子们在沙子里玩。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "78baedea5edd7b321fea4021ebe96b55975c2b8bb686b37bb4048d7cfb5ed555",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "沙子",
+      "alt_zh": "沙滩上一座用金黄沙粒堆成的小城堡。",
+      "hook_zh": "一把把沙子，能堆成小城堡。",
+      "note_zh": "",
+      "approved": false
+    },
+    "mud": {
+      "display": "mud",
+      "first_example": {
+        "en": "My boots are covered in mud.",
+        "zh": "我的靴子上全是泥。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "f2d7af16b9186bdfb1c0548a3933366545a75ed3f358a1f0b64e47e719fd836b",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "泥",
+      "alt_zh": "两只黄色雨靴沾满了褐色的泥。",
+      "hook_zh": "踩进泥坑，黄靴子变成了花靴子。",
+      "note_zh": "",
+      "approved": false
+    },
+    "branch": {
+      "display": "branch",
+      "first_example": {
+        "en": "A bird landed on the branch outside my window.",
+        "zh": "一只鸟落在我窗外的树枝上。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "277fc3a05a9b8b23015ea18ae3aa60fadbc565869a51ff41bc5be10f273a794c",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "树枝",
+      "alt_zh": "小蓝鸟落在一根分叉的树枝上。",
+      "hook_zh": "树干伸出的手臂，正好让小鸟歇脚。",
+      "note_zh": "",
+      "approved": false
+    },
+    "bud": {
+      "display": "bud",
+      "first_example": {
+        "en": "The cherry tree is covered in pink buds this week.",
+        "zh": "这周樱桃树上长满了粉色的花苞。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "a3e9c98479928ceb242218cff6255fc55a16f1c2909323b5a65b624636853619",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "花苞",
+      "alt_zh": "樱桃枝上长着一串还没打开的粉色花苞。",
+      "hook_zh": "花瓣还紧紧抱在一起。",
+      "note_zh": "",
+      "approved": false
+    },
+    "shadow": {
+      "display": "shadow",
+      "first_example": {
+        "en": "The tall tree cast a long shadow across the yard.",
+        "zh": "那棵高大的树在院子里投下长长的影子。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "65d69099aa7924d9a576cebfba215c49c069eae7f4e0fa50c560e4d23c492570",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "影子",
+      "alt_zh": "大树在草地上向右投下长长的影子。",
+      "hook_zh": "太阳在左边，树影伸向右边。",
+      "note_zh": "",
+      "approved": false
+    },
+    "tiny": {
+      "display": "tiny",
+      "first_example": {
+        "en": "A tiny bird sat on the window.",
+        "zh": "一只小小的鸟停在窗台上。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "2986a3572049835afb477e9036d010120cc0401fae5ae4d39cf209c692d639eb",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "极小的",
+      "alt_zh": "一只小小的红鸟停在大窗台上。",
+      "hook_zh": "窗台这么长，小鸟只占一小点。",
+      "note_zh": "",
+      "approved": false
+    },
+    "dawn": {
+      "display": "dawn",
+      "first_example": {
+        "en": "We got up at dawn to watch the sun rise.",
+        "zh": "我们黎明时起床看日出。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "a357250a4bd6c059fee4d6b538a3751c91f50768639857ebfb08f1ac7fdd2160",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "黎明",
+      "alt_zh": "粉红色天空下，太阳刚从山间露出半个脸。",
+      "hook_zh": "天刚亮，太阳探出头来了。",
+      "note_zh": "",
+      "approved": false
+    },
+    "dusk": {
+      "display": "dusk",
+      "first_example": {
+        "en": "We walked home at dusk, just as the streetlights came on.",
+        "zh": "我们在黄昏时分走回家，路灯刚好亮起。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "24d483e839fb329fcf90bee396286d7f5cf44a52051b1c86be04af106612d0e4",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "黄昏",
+      "alt_zh": "天空转暗，家门口的路灯刚亮起。",
+      "hook_zh": "天快黑了，路灯亮起来了。",
+      "note_zh": "",
+      "approved": false
+    },
+    "sail": {
+      "display": "sail",
+      "first_example": {
+        "en": "The boat has a large white sail.",
+        "zh": "这条船有一面白色的大帆。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "7756fb426981ff958f10114088a5fd55d93fb01606f32b057cc3f77c8dd3ba1b",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "船帆",
+      "alt_zh": "船桅旁一面大白帆被风鼓起。",
+      "hook_zh": "大白帆兜住风，带着小船向前走。",
+      "note_zh": "",
+      "approved": false
+    },
+    "bedroom": {
+      "display": "bedroom",
+      "first_example": {
+        "en": "My bedroom is small but very cozy.",
+        "zh": "我的卧室很小，但很温馨。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "bc26e608a6d8a67615fd4ae3775cf5257602be38af1457f9cc8f977533c159e2",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "卧室",
+      "alt_zh": "床头亮着暖黄的小灯，床上铺着红被子。",
+      "hook_zh": "小床、床头灯，合在一起是温馨的卧室。",
+      "note_zh": "",
+      "approved": false
+    },
+    "bench": {
+      "display": "bench",
+      "first_example": {
+        "en": "We sat on a bench in the park and ate lunch.",
+        "zh": "我们坐在公园的长椅上吃午饭。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "84246ff4459ffdc9adeb918dfd178dc177a88e79c843557ea8e96dbd716a1373",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "长椅",
+      "alt_zh": "公园的木长椅两侧开着小花。",
+      "hook_zh": "椅面长长，够好几个朋友并排坐。",
+      "note_zh": "",
+      "approved": false
+    },
+    "blanket": {
+      "display": "blanket",
+      "first_example": {
+        "en": "I need an extra blanket because it's cold tonight.",
+        "zh": "今晚很冷，我需要多一条毯子。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "3c79a37950c2d39f5e9a5acca0e505b15150389b7aa90629560f34a1387de23c",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "毯子",
+      "alt_zh": "叠了几层的红毯子垂下一排金色流苏。",
+      "hook_zh": "天冷了，把叠好的毯子展开盖上。",
+      "note_zh": "",
+      "approved": false
+    },
+    "camera": {
+      "display": "camera",
+      "first_example": {
+        "en": "I got a new camera for my birthday.",
+        "zh": "我生日时得到了一台新相机。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "be8656dae736fb4f975a5c785b791743e42a8077a4594e5f6bd4df9264a9e40f",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "相机",
+      "alt_zh": "相机中央是圆镜头，右上角的闪光灯亮了。",
+      "hook_zh": "对准圆镜头，咔嚓，拍张照！",
+      "note_zh": "",
+      "approved": false
+    },
+    "ceiling": {
+      "display": "ceiling",
+      "first_example": {
+        "en": "There is a large fan hanging from the ceiling.",
+        "zh": "天花板上挂着一个大风扇。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "f3da5436e32e78a8b2fa33684b737740d3a1ffdae32ce1e59049af9a7a32fa35",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "天花板",
+      "alt_zh": "三叶吊扇从房间顶部的黄色天花板垂下来。",
+      "hook_zh": "顺着吊扇的杆往上看，最上面是天花板。",
+      "note_zh": "",
+      "approved": false
+    },
+    "closet": {
+      "display": "closet",
+      "first_example": {
+        "en": "She hung her coat in the hall closet.",
+        "zh": "她把外套挂在门厅的壁橱里。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "42e4c03f22f797ae16166ccff713d8972dc4c7f6bbbd54da1e9a6c8c2e8376e4",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "壁橱",
+      "alt_zh": "壁橱一边开着，里面的衣架上挂着一件红外套。",
+      "hook_zh": "拉开壁橱，挂好外套。",
+      "note_zh": "",
+      "approved": false
+    },
+    "couch": {
+      "display": "couch",
+      "first_example": {
+        "en": "We sat on the couch and watched a movie.",
+        "zh": "我们坐在沙发上看了场电影。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "706e69c131804583d8dc51d468d233a5f84dbdb2301c641a5f7abde7283c038c",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "沙发",
+      "alt_zh": "绿沙发两端有圆扶手，中间有两块坐垫。",
+      "hook_zh": "靠着软靠背，窝在沙发里看电影。",
+      "note_zh": "",
+      "approved": false
+    },
+    "cupboard": {
+      "display": "cupboard",
+      "first_example": {
+        "en": "The cups are in the cupboard above the sink.",
+        "zh": "杯子在水槽上方的橱柜里。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "e23f3ffa3a16a02c9e03330fe1784cd7b9764d6512c1e5e925c281146f3b0e65",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "橱柜",
+      "alt_zh": "水槽上方的橱柜里并排放着三个彩色杯子。",
+      "hook_zh": "洗好杯子，抬手放进上面的橱柜。",
+      "note_zh": "",
+      "approved": false
+    },
+    "cushion": {
+      "display": "cushion",
+      "first_example": {
+        "en": "She put a soft cushion behind her back on the sofa.",
+        "zh": "她在沙发上把一个软垫放在背后。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "98647118f99872d6241ebf269a4c90ece13b4bdacfb478f5a330b19d75d52202",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "靠垫",
+      "alt_zh": "蓝沙发上靠着一个橙色方垫，中央有菱形图案。",
+      "hook_zh": "往背后塞个方靠垫，靠着更舒服。",
+      "note_zh": "",
+      "approved": false
+    },
+    "diamond": {
+      "display": "diamond",
+      "first_example": {
+        "en": "He gave her a diamond ring on her birthday.",
+        "zh": "他在她生日那天送了她一枚钻戒。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "a33a58b34f2121e1c808df729bb35c0dde421de34a969b99a7e5c559620b3e1c",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "钻石",
+      "alt_zh": "金戒指上镶着一颗闪亮的浅蓝色钻石。",
+      "hook_zh": "钻戒上最闪的那一颗，就是钻石。",
+      "note_zh": "",
+      "approved": false
+    },
+    "diary": {
+      "display": "diary",
+      "first_example": {
+        "en": "I write in my diary every night.",
+        "zh": "我每天晚上都写日记。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "067181f9c9e519901025efbd0f5d38753eba861dc1cefa38916588bb0be6fddc",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "日记本",
+      "alt_zh": "红色日记本封面有一颗心，侧边扣着一把小锁。",
+      "hook_zh": "睡前写下今天的心事，锁进日记本。",
+      "note_zh": "",
+      "approved": false
+    },
+    "hammer": {
+      "display": "hammer",
+      "first_example": {
+        "en": "He grabbed a hammer and nailed the board to the wall.",
+        "zh": "他拿起锤子，把木板钉在墙上。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "2c537fd5b2daf526fe8a53f4bb8d32ffac3979b88f927d332fc74aa04b1c9336",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "锤子",
+      "alt_zh": "一把红柄锤子，一端平整，另一端弯曲。",
+      "hook_zh": "握住红柄，用平的那头敲钉子。",
+      "note_zh": "",
+      "approved": false
+    },
+    "kettle": {
+      "display": "kettle",
+      "first_example": {
+        "en": "I put the kettle on to make some tea.",
+        "zh": "我把水壶放上烧水泡茶。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "8bb12463f51e3b5b8c07dd3fb9f800ac6080849d7ba892525e138d3d9a2611a0",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "烧水壶",
+      "alt_zh": "红色水壶有弯提手，壶嘴冒着白汽。",
+      "hook_zh": "壶嘴冒白汽，水开啦，该泡茶了。",
+      "note_zh": "",
+      "approved": false
+    },
+    "key": {
+      "display": "key",
+      "first_example": {
+        "en": "I left my house key on the kitchen table.",
+        "zh": "我把家门钥匙落在厨房桌子上了。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "63f2a5da334f27f433d9d1b297ad502eb06dca66afc160706d050dec6ebada4f",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "钥匙",
+      "alt_zh": "金色钥匙一端有圆孔，另一端有高低不同的齿。",
+      "hook_zh": "捏住圆头，把带齿的一头插进锁孔。",
+      "note_zh": "",
+      "approved": false
+    },
+    "ladder": {
+      "display": "ladder",
+      "first_example": {
+        "en": "He climbed the ladder to fix the roof.",
+        "zh": "他爬上梯子去修屋顶。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "164566801429ead9f7abb92b9ab180ffc3f448feec697b3cfd6ce69fe829f31b",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "梯子",
+      "alt_zh": "木梯两根长杆之间有五根横档。",
+      "hook_zh": "踩着横档，一格一格往上爬。",
+      "note_zh": "",
+      "approved": false
+    },
+    "mirror": {
+      "display": "mirror",
+      "first_example": {
+        "en": "She looked at herself in the mirror.",
+        "zh": "她照了照镜子。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "61213097df5b460f751e7f87e84bfd52ebf972fb5d48c9f43e2942ac0cf64909",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "镜子",
+      "alt_zh": "一面圆形手镜带着红色手柄，镜面映出两道亮光。",
+      "hook_zh": "拿起小圆镜，看看镜子里的自己。",
+      "note_zh": "",
+      "approved": false
+    },
+    "mobile": {
+      "display": "mobile",
+      "first_example": {
+        "en": "My mobile is on the kitchen table.",
+        "zh": "我的手机在厨房桌子上。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "6a7f65f48bcf119768157afe73b2811940bc75d56e10132d03532f641cb34882",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "手机",
+      "alt_zh": "手机亮起蓝色屏幕，上面有两排彩色图标。",
+      "hook_zh": "轻点屏幕上的图标，就能用手机打电话。",
+      "note_zh": "",
+      "approved": false
+    },
+    "needle": {
+      "display": "needle",
+      "first_example": {
+        "en": "Grandma threaded the needle and began to sew the button.",
+        "zh": "奶奶穿好针，开始缝纽扣。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "34edc4e19fba7a4035efbc9be1bf19bd9ba4c386122c61236c16982c5f2f38e9",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "缝衣针",
+      "alt_zh": "红线穿过细长的针眼，旁边有一颗绿纽扣。",
+      "hook_zh": "线穿针眼，针穿布，缝好小纽扣。",
+      "note_zh": "",
+      "approved": false
+    },
+    "note": {
+      "display": "note",
+      "first_example": {
+        "en": "I left a note on the kitchen table.",
+        "zh": "我在厨房桌上留了张便条。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "3ce07af7d09619a2ebc5dd9b4d25270125fe533214704365e9e6b11c7cce42f0",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "便条",
+      "alt_zh": "一张写了三行的黄色便条，右下角翘起来。",
+      "hook_zh": "留几句话，写在一张小便条上。",
+      "note_zh": "",
+      "approved": false
+    },
+    "notebook": {
+      "display": "notebook",
+      "first_example": {
+        "en": "Please write the new words in your notebook.",
+        "zh": "请把生词写在你的笔记本上。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "b2cda4d82d006cfcec3f58583bd89e3ce6d85d20510f7781e66318d5ba7ec79b",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "笔记本",
+      "alt_zh": "铅笔尖落在摊开的双页线圈笔记本上。",
+      "hook_zh": "翻开笔记本，今天的生词写右页。",
+      "note_zh": "",
+      "approved": false
+    },
+    "pillow": {
+      "display": "pillow",
+      "first_example": {
+        "en": "I need a softer pillow to sleep well.",
+        "zh": "我需要一个更软的枕头才能睡好。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "f1d1318d3170409ec65467374e477a7e45bcdf743936d826fdaa9b3a63e18713",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "枕头",
+      "alt_zh": "白色长枕头的四角有浅蓝色褶子。",
+      "hook_zh": "让脑袋陷进软软的枕头，晚安。",
+      "note_zh": "",
+      "approved": false
+    },
+    "pocket": {
+      "display": "pocket",
+      "first_example": {
+        "en": "I put my keys in my coat pocket and left the house.",
+        "zh": "我把钥匙放进外套口袋，然后出了门。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "a4d099bb916d570bd67c4502c9d8484c0333e72f68284dd1cf4c92d1d969b7af",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "口袋",
+      "alt_zh": "一把金色钥匙从蓝色衣袋的袋口露出圆头。",
+      "hook_zh": "钥匙藏进口袋，只露出圆圆的头。",
+      "note_zh": "",
+      "approved": false
+    },
+    "soap": {
+      "display": "soap",
+      "first_example": {
+        "en": "Wash your hands with soap and warm water.",
+        "zh": "用肥皂和温水洗手。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "37689603645e2a564f79d82aadccf0c52360f0627c939f311c7f03153c5303f7",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "肥皂",
+      "alt_zh": "一块圆角粉红肥皂周围浮着透明的泡泡。",
+      "hook_zh": "肥皂沾点水，搓出满手小泡泡。",
+      "note_zh": "",
+      "approved": false
+    },
+    "stamp": {
+      "display": "stamp",
+      "first_example": {
+        "en": "I need a stamp to send this letter to my friend.",
+        "zh": "我需要一张邮票把这封信寄给朋友。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "5c2d291585464350063a80c13ef85266acb34fb60cdecb998f200c8dbc421be1",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "邮票",
+      "alt_zh": "白信封右上角贴着一枚带齿边的小鸟邮票。",
+      "hook_zh": "信封右上角，贴好邮票再寄信。",
+      "note_zh": "",
+      "approved": false
+    },
+    "vase": {
+      "display": "vase",
+      "first_example": {
+        "en": "She put the roses in a glass vase.",
+        "zh": "她把玫瑰花插进玻璃花瓶里。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "2bdbcdb8057d5ba61570079d38f3ebffc715bd0ada8eb3fdcee6d9fb1fc5277d",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "花瓶",
+      "alt_zh": "三朵红玫瑰插在浅蓝色玻璃花瓶里。",
+      "hook_zh": "瓶口窄，瓶肚圆，装上水就能插花。",
+      "note_zh": "",
+      "approved": false
+    },
+    "planet": {
+      "display": "planet",
+      "first_example": {
+        "en": "Earth is our home planet.",
+        "zh": "地球是我们的家园星球。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "eda1f1a1568dcf7f35f8c80fee824c458d8d519d59cb79fe42c7a6c58bf62d97",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "行星",
+      "alt_zh": "蓝绿色地球悬在星空中，细细的轨道绕过它。",
+      "hook_zh": "站在太空看，脚下的地球也是一颗行星。",
+      "note_zh": "",
+      "approved": false
+    },
+    "globe": {
+      "display": "globe",
+      "first_example": {
+        "en": "The teacher spun the globe and pointed to Brazil.",
+        "zh": "老师转动地球仪，指向巴西。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "44659a4b53095547ba5fa88a6bd235dd2045194b269595f7b63a681ad1a6dcb7",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "地球仪",
+      "alt_zh": "蓝绿色的球体有经纬网、倾斜的支架和底座。",
+      "hook_zh": "桌上的地球，绕着斜轴转一圈。",
+      "note_zh": "",
+      "approved": false
+    },
+    "satellite": {
+      "display": "satellite",
+      "first_example": {
+        "en": "The satellite sends weather data back to Earth every hour.",
+        "zh": "这颗卫星每小时向地球回传一次天气数据。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "cc36ba4b699226eee6b0ebbfc127fad634f50dd3f951801b13e65765a7a5869c",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "人造卫星",
+      "alt_zh": "带两块太阳能板的卫星向地球发送信号。",
+      "hook_zh": "两片太阳能板像翅膀，天上的卫星正往地面传信号。",
+      "note_zh": "",
+      "approved": false
+    },
+    "aircraft": {
+      "display": "aircraft",
+      "first_example": {
+        "en": "The aircraft landed safely despite the strong wind.",
+        "zh": "尽管风很大，飞机还是安全降落了。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "d11bef49f4335db8990be655c237a13e54593ddc3b42bcc8256cb35eac8944f3",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "飞机，航空器",
+      "alt_zh": "一架白色客机有红色尾翼、成排舷窗和蓝色机翼。",
+      "hook_zh": "看机翼、舷窗和尾翼，认出整架飞机。",
+      "note_zh": "",
+      "approved": false
+    },
+    "flight": {
+      "display": "flight",
+      "first_example": {
+        "en": "My flight to Beijing leaves at nine tomorrow morning.",
+        "zh": "我飞北京的航班明天上午九点起飞。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "96597d0431a0e7c4a75d8f8df2af994cf44148aae3f7c3a47481cb4933dafa87",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "航班",
+      "alt_zh": "时钟指向九点，一条虚线航路连着起飞的客机。",
+      "hook_zh": "定好出发时间，沿着航线飞的这一班。",
+      "note_zh": "",
+      "approved": false
+    },
+    "land": {
+      "display": "land",
+      "first_example": {
+        "en": "The plane will land in about twenty minutes.",
+        "zh": "飞机大约二十分钟后降落。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "f8952cf09a0244f1af05df9d444e3805d1a7cffee9b0a5f9d9cc3d32b3810b9a",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "降落",
+      "alt_zh": "客机放下起落架，轮子贴近跑道，旁边箭头朝下。",
+      "hook_zh": "轮子落到跑道上，飞机降落了。",
+      "note_zh": "",
+      "approved": false
+    },
+    "noon": {
+      "display": "noon",
+      "first_example": {
+        "en": "We eat lunch at noon.",
+        "zh": "我们中午吃午饭。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "90d997fd0c309be6b03aa0afdb94ca86416d81bfc4f469b5aca85d4e6813b07c",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "正午",
+      "alt_zh": "太阳高悬，钟表的时针和分针叠在十二点。",
+      "hook_zh": "太阳在头顶，两根针也一起朝正上方。",
+      "note_zh": "",
+      "approved": false
+    },
+    "chart": {
+      "display": "chart",
+      "first_example": {
+        "en": "The teacher drew a chart to show our test scores.",
+        "zh": "老师画了一张图表来展示我们的考试成绩。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "fba36ae755f6857615c375d39a545f370217af5a4687e1201138a7ef6d0e62a8",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "图表",
+      "alt_zh": "六根颜色不同、高低不一的柱子排在坐标轴上。",
+      "hook_zh": "柱子高低排成图，成绩差别一眼看清。",
+      "note_zh": "",
+      "approved": false
+    },
+    "sharply": {
+      "display": "sharply",
+      "first_example": {
+        "en": "Housing prices rose sharply last year, surprising many buyers.",
+        "zh": "去年房价急剧上涨，让许多购房者感到意外。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "1e8660814b0b9b1625c8a9d7c42e66447ba0c3c4b765cb50b0699241a76932b5",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "急剧地",
+      "alt_zh": "前几根柱子相差很小，最后一根突然升高。",
+      "hook_zh": "先缓缓走，最后一下陡然冲上去。",
+      "note_zh": "",
+      "approved": false
+    },
+    "decrease": {
+      "display": "decrease",
+      "first_example": {
+        "en": "The number of students in our class will decrease next year.",
+        "zh": "明年我们班的学生人数会减少。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "5c89a10fa11fa4d91a8aa4a8a28d472db88e9d696a731bda359a3252928466df",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "减少",
+      "alt_zh": "从左到右，柱子一根比一根矮，箭头朝下。",
+      "hook_zh": "从高到低，数量逐渐减少。",
+      "note_zh": "",
+      "approved": false
+    },
+    "triple": {
+      "display": "triple",
+      "first_example": {
+        "en": "The price of oil has tripled in two years.",
+        "zh": "两年来油价涨到了原来的三倍。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "cc113e76bba7ee10d5e86453d42629d2be4e7edeea16b793887691f42be3f653",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "增至三倍",
+      "alt_zh": "左边是一格，右边用同样大小的三格叠成一柱。",
+      "hook_zh": "一格变三格，正好是原来的三倍。",
+      "note_zh": "",
+      "approved": false
+    },
+    "dozen": {
+      "display": "dozen",
+      "first_example": {
+        "en": "I bought a dozen eggs at the market this morning.",
+        "zh": "我今早在市场买了一打鸡蛋。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "2a12d7bfa590052153c1a82754fac57576d69e6d81dd45f1adcd7f4693bbf3d1",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "一打，十二个",
+      "alt_zh": "一盒鸡蛋整齐地排成两排，每排六个。",
+      "hook_zh": "数两排，每排六颗，一打就是十二颗。",
+      "note_zh": "",
+      "approved": false
+    },
+    "twice": {
+      "display": "twice",
+      "first_example": {
+        "en": "I brush my teeth twice a day.",
+        "zh": "我一天刷两次牙。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "9d018539b2edc0b467c6cbf3c3ea450b93f08641cfdc77d9b972229fd3f72ff8",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "两次",
+      "alt_zh": "太阳和月亮下各有一把牙刷。",
+      "hook_zh": "早上刷一次，晚上刷一次，一共两次。",
+      "note_zh": "",
+      "approved": false
+    },
+    "arrow": {
+      "display": "arrow",
+      "first_example": {
+        "en": "He pulled back the bow and shot an arrow at the target.",
+        "zh": "他拉开弓，朝靶子射出一支箭。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "e327df549883a17916dfa51cd679ddef544fe49294f0a6c55e6f35dc1e0b1758",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "箭",
+      "alt_zh": "带红色尾羽和尖头的长箭飞向远处的小靶。",
+      "hook_zh": "前头尖、后头有羽毛，箭尖指向靶子。",
+      "note_zh": "",
+      "approved": false
+    },
+    "target": {
+      "display": "target",
+      "first_example": {
+        "en": "She hit the target with her first arrow.",
+        "zh": "她第一箭就射中了靶子。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "d24104a897038646b72d3b6d96f427eae69c40c00219082016ec86bc1db54201",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "靶子，目标",
+      "alt_zh": "一支箭射中红白同心圆中央的黄色靶心。",
+      "hook_zh": "一圈一圈向内看，最中心就是要击中的目标。",
+      "note_zh": "",
+      "approved": false
+    },
+    "line": {
+      "display": "line",
+      "first_example": {
+        "en": "Draw a straight line with your ruler.",
+        "zh": "用尺子画一条直线。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "95f21fad111a17b91c4da86cf32f18dbfd0bd3cec2872340c7c54316148a853a",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "线，直线",
+      "alt_zh": "尺子上沿有一条笔直的深蓝线，铅笔停在尽头。",
+      "hook_zh": "笔尖沿着尺子滑过去，留下一条直线。",
+      "note_zh": "",
+      "approved": false
+    },
+    "measure": {
+      "display": "measure",
+      "first_example": {
+        "en": "Can you measure the width of this table?",
+        "zh": "你能量一下这张桌子的宽度吗？"
+      },
+      "expected_old_sha256": null,
+      "sha256": "8510e2ae5d36f7c989240732e0929afa7399169da5f8cf7addff84c8b7069944",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "测量",
+      "alt_zh": "刻度尺横跨桌面，两端的箭头标出桌子的宽度。",
+      "hook_zh": "从这头对到那头，量量桌子有多宽。",
+      "note_zh": "",
+      "approved": false
+    },
+    "thermometer": {
+      "display": "thermometer",
+      "first_example": {
+        "en": "The nurse put a thermometer under my tongue.",
+        "zh": "护士把体温计放在我的舌头下面。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "66f19ead92863ced36da01304b42ebca0d9ac4ac727429b5e769024ad1760f18",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "温度计，体温计",
+      "alt_zh": "一支带刻度的细长温度计，下端有红色圆泡。",
+      "hook_zh": "看细管旁的一排刻度，读出温度计里的红线有多高。",
+      "note_zh": "",
+      "approved": false
+    },
+    "temperature": {
+      "display": "temperature",
+      "first_example": {
+        "en": "The temperature drops a lot at night.",
+        "zh": "夜里气温下降很多。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "5edbf7adb0fa6fbbe89ccd053dc2212ceaab0a763cf06056130ddae033c8c693",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "温度，气温",
+      "alt_zh": "夜空下两个温度计的红柱由高变低。",
+      "hook_zh": "夜里红柱落下去，气温也跟着下降。",
+      "note_zh": "",
+      "approved": false
+    },
+    "pyramid": {
+      "display": "pyramid",
+      "first_example": {
+        "en": "Thousands of tourists visit the pyramids in Egypt every year.",
+        "zh": "每年有成千上万的游客参观埃及的金字塔。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "062eda131cd8fe63f5af4554e80e8043797ee061d8b97d53bd6529088ca27c19",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "金字塔",
+      "alt_zh": "沙地上立着三座顶部尖、底部宽的金字塔。",
+      "hook_zh": "四面斜着收上去，在最高处碰成一个尖。",
+      "note_zh": "",
+      "approved": false
+    },
+    "tent": {
+      "display": "tent",
+      "first_example": {
+        "en": "We put up a tent by the lake.",
+        "zh": "我们在湖边搭了一顶帐篷。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "d1927900620202aa61454b56df47783239e6c62a1de9a9654fbfff78057fc612",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "帐篷",
+      "alt_zh": "湖边有一顶橙色帐篷，两根拉绳固定在草地上。",
+      "hook_zh": "拉紧绳子撑起小屋，钻进三角门露营。",
+      "note_zh": "",
+      "approved": false
+    },
+    "shape": {
+      "display": "shape",
+      "first_example": {
+        "en": "The cake is in the shape of a heart.",
+        "zh": "这个蛋糕是心形的。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "7cf973915e9d1fc473d068e0fb2dad4b54a2c81362d6b23536ed61aa66813191",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "形状",
+      "alt_zh": "一个粉色夹层蛋糕，上面凹下去，底部收成爱心尖。",
+      "hook_zh": "沿着蛋糕边缘描一圈，画出来的就是它的形状。",
+      "note_zh": "",
+      "approved": false
+    },
+    "signal": {
+      "display": "signal",
+      "first_example": {
+        "en": "The traffic signal turned green.",
+        "zh": "交通信号灯变绿了。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "521b0737262955f9a67b650972aa2502a67e693af302ee1b947caa43ba1855ea",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "信号，交通信号灯",
+      "alt_zh": "交通灯下方的绿色灯亮起来，向两侧发光。",
+      "hook_zh": "绿灯亮起，发出可以通行的信号。",
+      "note_zh": "",
+      "approved": false
+    },
+    "crossing": {
+      "display": "crossing",
+      "first_example": {
+        "en": "Please use the crossing when you walk over the road.",
+        "zh": "过马路时请走人行横道。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "831d130f59211be04c3a9a240ca1f1a6f27d5391035b2bcd1b183f00f7caaeb2",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "人行横道",
+      "alt_zh": "黑色路面上有一排横穿道路的白条纹。",
+      "hook_zh": "一排白条纹像斑马，沿着它们过马路。",
+      "note_zh": "",
+      "approved": false
+    },
+    "speed": {
+      "display": "speed",
+      "first_example": {
+        "en": "The car was traveling at high speed on the highway.",
+        "zh": "那辆车在高速公路上高速行驶。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "ad26b5208e990768d74bacd556dd37f30baaecdbe5c117be3eb810a7fc695963",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "速度",
+      "alt_zh": "红色小汽车在公路上疾驰，车后拖着长长的白线。",
+      "hook_zh": "车尾的风线向后拖，车速快得追不上。",
+      "note_zh": "",
+      "approved": false
+    }
+  }
+}

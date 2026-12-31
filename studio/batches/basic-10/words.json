@@ -1,0 +1,166 @@
+{
+  "whole": {
+    "first_example": {
+      "en": "I ate the whole pizza by myself.",
+      "zh": "我一个人吃完了整个披萨。"
+    },
+    "display": "whole",
+    "dance": {
+      "chunks": [
+        "whole"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        0,
+        4
+      ],
+      "double_letter_index_pairs": []
+    }
+  },
+  "quarter": {
+    "first_example": {
+      "en": "Cut the pizza into quarters.",
+      "zh": "把披萨切成四块。"
+    },
+    "display": "quarter",
+    "dance": {
+      "chunks": [
+        "quar",
+        "ter"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    }
+  },
+  "divide": {
+    "first_example": {
+      "en": "Let's divide the pizza into eight equal slices.",
+      "zh": "我们把披萨平分成八块吧。"
+    },
+    "display": "divide",
+    "dance": {
+      "chunks": [
+        "di",
+        "vide"
+      ],
+      "stress_chunk_index": 1,
+      "silent_letter_indexes": [
+        5
+      ],
+      "double_letter_index_pairs": []
+    }
+  },
+  "single": {
+    "first_example": {
+      "en": "There is a single apple on the table.",
+      "zh": "桌上只有一个苹果。"
+    },
+    "display": "single",
+    "dance": {
+      "chunks": [
+        "sin",
+        "gle"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    }
+  },
+  "plus": {
+    "first_example": {
+      "en": "Two plus three is five.",
+      "zh": "二加三等于五。"
+    },
+    "display": "plus",
+    "dance": {
+      "chunks": [
+        "plus"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    }
+  },
+  "minus": {
+    "first_example": {
+      "en": "Ten minus four is six.",
+      "zh": "十减四等于六。"
+    },
+    "display": "minus",
+    "dance": {
+      "chunks": [
+        "mi",
+        "nus"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    }
+  },
+  "cloud": {
+    "first_example": {
+      "en": "A big white cloud floats in the sky.",
+      "zh": "一朵白色的大云在天空中飘着。"
+    },
+    "display": "cloud",
+    "dance": {
+      "chunks": [
+        "cloud"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    }
+  },
+  "rise": {
+    "first_example": {
+      "en": "The sun rises in the east.",
+      "zh": "太阳从东方升起。"
+    },
+    "display": "rise",
+    "dance": {
+      "chunks": [
+        "rise"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [
+        3
+      ],
+      "double_letter_index_pairs": []
+    }
+  },
+  "horizon": {
+    "first_example": {
+      "en": "The sun slowly sank below the horizon.",
+      "zh": "太阳慢慢沉到地平线以下。"
+    },
+    "display": "horizon",
+    "dance": {
+      "chunks": [
+        "ho",
+        "ri",
+        "zon"
+      ],
+      "stress_chunk_index": 1,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    }
+  },
+  "sunset": {
+    "first_example": {
+      "en": "We watched the sunset from the beach.",
+      "zh": "我们在海滩上看日落。"
+    },
+    "display": "sunset",
+    "dance": {
+      "chunks": [
+        "sun",
+        "set"
+      ],
+      "stress_chunk_index": 0,
+      "silent_letter_indexes": [],
+      "double_letter_index_pairs": []
+    }
+  }
+}

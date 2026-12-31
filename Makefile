@@ -139,3 +139,23 @@ studio-check: ## Memory-card studio: studio/.venv (created when missing, its pac
 	test -x studio/.venv/bin/python || $(STUDIO_PYTHON) -m venv studio/.venv
 	studio/.venv/bin/pip install -q --disable-pip-version-check -r studio/requirements.txt pytest
 	studio/.venv/bin/python -m pytest -q -p no:cacheprovider studio/tests
+
+# Local image batches. No implicit WD_DATA_DIR, remote target or approval.
+CONTENT_MANIFEST ?= studio/batches/association-01/manifest.json
+CONTENT_AUDIT ?=
+CONTENT_SHARED ?= studio/batches/association-01/shared.json
+.PHONY: inventory-content review-content select-content preview-content publish-content rollback-content
+inventory-content: ## Inventory public seed images and flag shared files (CONTENT_DATA, CONTENT_OUT)
+	$(PY) -IB scripts/image_inventory.py --data-dir "$${CONTENT_DATA:?set CONTENT_DATA}" --out "$${CONTENT_OUT:?set CONTENT_OUT}" $(if $(CONTENT_SHARED),--shared "$(CONTENT_SHARED)")
+
+review-content: ## Build offline review pages (CONTENT_DATA, CONTENT_OUT, optional CONTENT_AUDIT)
+	$(PY) -IB scripts/image_review.py --manifest "$(CONTENT_MANIFEST)" --data-dir "$${CONTENT_DATA:?set CONTENT_DATA}" --out "$${CONTENT_OUT:?set CONTENT_OUT}" $(if $(CONTENT_AUDIT),--audit "$(CONTENT_AUDIT)")
+
+select-content: ## Copy only approved cards into a new batch (DECISIONS, CONTENT_OUT)
+	$(PY) -IB scripts/image_review.py --manifest "$(CONTENT_MANIFEST)" --decisions "$${DECISIONS:?set DECISIONS}" --out "$${CONTENT_OUT:?set CONTENT_OUT}"
+
+preview-content: ## Read-only validation of a local batch against CONTENT_DATA
+	$(PY) -IB scripts/image_release.py preview --manifest "$(CONTENT_MANIFEST)" --data-dir "$${CONTENT_DATA:?set CONTENT_DATA}"
+
+publish-content rollback-content: ## Explicit local batch change (CONTENT_DATA, CONTENT_MANIFEST, CONFIRM_SHA256)
+	$(PY) -IB scripts/image_release.py $(patsubst %-content,%,$@) --manifest "$(CONTENT_MANIFEST)" --data-dir "$${CONTENT_DATA:?set CONTENT_DATA}" --confirm-sha256 "$${CONFIRM_SHA256:?set CONFIRM_SHA256}"

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>基础图卡 · Word Dance</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7f5;color:#1a3435;font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{width:min(100%,1280px);margin:auto;padding:26px}
+header,nav,.tools,.row{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+header,.row{justify-content:space-between}
+strong{font-size:20px;letter-spacing:-.4px}
+b{display:inline-block;margin-right:8px;background:#106358;color:white;font:bold 24px/38px Georgia;text-align:center;width:38px;border-radius:13px}
+h1{font-size:clamp(27px,4vw,40px);letter-spacing:-1px;margin:24px 0 3px}
+p{margin:5px 0 15px;color:#465f5e}
+button,input{font:inherit;background:white;border:1px solid #cbdad6;padding:9px 15px;border-radius:12px;color:inherit;min-height:43px;max-width:100%}
+button{cursor:pointer;font-weight:600}
+input{width:210px}
+button[aria-pressed=true],#mode{background:#0b6558;color:white;border-color:#0b6558}
+button:focus-visible,input:focus-visible{outline:3px solid #e68e4c;outline-offset:3px}
+nav{margin-bottom:19px}
+#count{margin-left:auto;color:#4e6866}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(248px,100%),1fr));gap:16px}
+.card{padding:0;display:block;overflow:hidden;border:none;border-radius:18px;box-shadow:0 3px 10px #16362e0a;max-width:600px}
+.card:hover{box-shadow:0 4px 15px #183e3730;outline:2px solid #69a596}
+img{display:block;width:100%;aspect-ratio:8/5}
+dialog{width:min(calc(100% - 24px),640px);max-height:94dvh;padding:0;background:white;border:0;border-radius:22px;color:inherit;overflow:auto}
+dialog::backdrop{background:#122727ba}
+section{padding:16px 22px}
+h2{font-size:30px;line-height:1.22;margin:0;overflow-wrap:anywhere}
+#meaning{font-size:18px;white-space:normal;color:#116458;font-weight:650}
+#en{font-size:20px;margin-top:12px}
+#hint{background:#e9f6ef;color:#145c4f;padding:12px;border-radius:12px}
+#close{position:absolute;right:10px;top:10px;border:0;background:#ffffffec}
+@media(max-width:620px){
+ main{padding:14px}header{gap:14px}.tools{width:100%;display:grid;grid-template-columns:1fr auto}input{width:100%;min-width:0}
+ h1{margin-top:16px}nav{gap:6px}nav button{font-size:14px;padding:7px 10px}#count{font-size:14px}
+ #grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.card{border-radius:11px}section{padding:14px}
+}
+</style>
+<main>
+<header><strong><b>W</b>Word Dance</strong><div class="tools"><input type="search" id="query" aria-label="搜索单词或词义" placeholder="搜索单词或词义"><button id="mode" aria-pressed="false">隐藏英文</button></div></header>
+<h1>一词一画</h1>
+<p>点开图卡看例句和联想提示。隐藏英文后，先试着说出单词，再点图揭晓。</p>
+<nav id="groups" aria-label="图卡类别"><span id="count" aria-live="polite"></span></nav>
+<div id="grid"></div>
+</main>
+<dialog id="detail" aria-labelledby="word">
+<button id="close" aria-label="关闭">✕</button><img id="picture" alt="">
+<section>
+<div class="row"><h2 id="word" lang="en"></h2><span id="meaning"></span></div>
+<div id="en" lang="en"></div><p id="zh"></p><p id="hint"></p>
+<div class="row"><button id="prev">← 上一张</button><span id="index"></span><button id="next">下一张 →</button></div>
+</section>
+</dialog>
+<script type="application/json" id="data">__GALLERY_JSON__</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const cards=JSON.parse($('data').textContent),modal=$('detail')
+let current='全部',plain=false,list=[],position=0
+for (const name of ['全部',...new Set(cards.map(x=>x.group))]) {
+  const b=document.createElement('button')
+  b.textContent=name
+  b.onclick=()=>{ current=name; draw() }
+  $('groups').insertBefore(b,$('count'))
+}
+function draw(){
+  for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed',String(current===b.textContent))
+  const query=$('query').value.trim().toLowerCase()
+  list=cards.filter(x=>(current==='全部'||current===x.group)&&(x.lemma.includes(query)||x.sense.includes(query)))
+  $('count').textContent=list.length+' / '+cards.length
+  $('mode').textContent=plain?'显示英文':'隐藏英文'
+  $('mode').setAttribute('aria-pressed',String(plain))
+  $('grid').replaceChildren()
+  if(!list.length) $('grid').textContent='没有找到图卡，请换一个词或选择全部。'
+  list.forEach((x,i)=>{
+    const b=document.createElement('button'),img=new Image()
+    b.className='card'
+    img.alt=plain?'无字图卡 '+(i+1):x.lemma+' · '+x.alt
+    img.src=plain?x.plain:x.full
+    b.append(img)
+    b.onclick=()=>{show(i);modal.showModal()}
+    $('grid').append(b)
+  })
+}
+function show(i){
+  position=(i+list.length)%list.length
+  const x=list[position]
+  $('picture').src=x.full
+  $('picture').alt=x.alt
+  for(const [id,value] of Object.entries({word:x.lemma,meaning:x.sense,en:x.en,zh:x.zh,hint:x.hint,index:(position+1)+' / '+list.length})) $(id).textContent=value
+  $('prev').disabled=$('next').disabled=list.length===1
+  modal.scrollTop=0
+}
+$('query').oninput=draw
+$('mode').onclick=()=>{plain=!plain;draw()}
+$('close').onclick=()=>modal.close()
+$('prev').onclick=()=>show(position-1)
+$('next').onclick=()=>show(position+1)
+modal.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')show(position-1);if(e.key==='ArrowRight')show(position+1)})
+draw()
+</script>
+</html>

@@ -1,0 +1,237 @@
+{
+  "10730fe4c4af46f6d30dfb644fc738e6159c3bd508a6048385bb439a8e209b61": {
+    "lemmas": [
+      "at work",
+      "toil"
+    ],
+    "action": "拆分",
+    "comment": "农田远景看不到劳动者。toil 画烈日下汗流浃背的农民，at work 画仍在办公的父亲和指向六点的钟。"
+  },
+  "11f27cdc3e92ac077bc08f431126040c0247b20325e9b4d22606841222fe1048": {
+    "lemmas": [
+      "church",
+      "religion"
+    ],
+    "action": "拆分",
+    "comment": "church 保留教堂主体。religion 画不同信仰的日常活动，避免把宗教限定为某一种建筑。"
+  },
+  "12e6a25298e6d208aaf400117a21c7b27b9c97b9d5a86109d3d3614f9ff05776": {
+    "lemmas": [
+      "pay",
+      "pay for"
+    ],
+    "action": "可共用构图",
+    "comment": "同为付款。统一用近景刷卡，pay for 另突出递来的票，画清楚付钱买什么。"
+  },
+  "1333604968b237237d37f225dcf9e07b410433ed3c4bb10317f615b7b60b4658": {
+    "lemmas": [
+      "anxiety",
+      "for the first time",
+      "nervous"
+    ],
+    "action": "拆分",
+    "comment": "原图是树下休息的人。nervous 画考试前握笔发抖，anxiety 画反复担心考砸的想象，首次见海另画惊喜。"
+  },
+  "243944936aee0eb92700834245ab4fb47f4dfec9c00ea8858f2b0e592c12a131": {
+    "lemmas": [
+      "biotechnology",
+      "breakthrough",
+      "scientist"
+    ],
+    "action": "拆分",
+    "comment": "显微镜下的人可以表示 scientist。突破要有受阻到成功的前后变化，生物技术要画出产品和应用场合。"
+  },
+  "28b4fcf266db4023d196cb29c22062bbb0bbc83853e8cc0d6e25650617a79821": {
+    "lemmas": [
+      "voluntary",
+      "volunteer"
+    ],
+    "action": "拆分",
+    "comment": "清滩活动有志愿者，首句却在图书馆。voluntary 另画可自由选择加入或离开的俱乐部。"
+  },
+  "3991f7cc568edfbb432771333d06444422a22ee6cff7e6f9b7f7479f20ada381": {
+    "lemmas": [
+      "benevolent",
+      "leave for"
+    ],
+    "action": "拆分",
+    "comment": "扛鱼走路无法表达仁慈或出发目的地。分别画老人分食物、孩子背书包从家走向学校。"
+  },
+  "50b4a2f07a9e04fef4eacdd524c467422e3da7d89f91372bc4732312e10a6ff5": {
+    "lemmas": [
+      "focus on",
+      "get on with",
+      "hardworking",
+      "make progress",
+      "prepare for"
+    ],
+    "action": "拆分",
+    "comment": "伏案学习图只宜留给 hardworking。其余分别突出电视干扰、继续写、每周上升和考前准备。"
+  },
+  "58426774a70b294f4774fc42a2f03731eb9d2a88200050da61bb0a89875761ca": {
+    "lemmas": [
+      "instead of",
+      "on one's way"
+    ],
+    "action": "拆分",
+    "comment": "旧照片缺少替代关系。instead of 对照步行和放弃坐公交，on one's way 用路线标出已经出发。"
+  },
+  "5b8826dc528ccc0e25175c9dbefdc57e78bb134c13e47a575763602c41659f4a": {
+    "lemmas": [
+      "fortune",
+      "rich",
+      "wealth"
+    ],
+    "action": "可共用构图",
+    "comment": "单枚古币不足以表现富裕。可共用财富积累主题，分别突出人、累积的资产和赚到的大笔钱。"
+  },
+  "62a16fdaed42208a64efd8e2e19d3728eb84720e0eff4ad55ff041668ee2713a": {
+    "lemmas": [
+      "eager",
+      "in favour of",
+      "raise"
+    ],
+    "action": "拆分",
+    "comment": "举手留给 raise。急切要看出等不及出发的神态，赞成要显示同一提案获得多数支持。"
+  },
+  "64d98ffcb2eb6e3974900d80a2fd0d08790bd1ce9c72f31ebf46084f2e942f92": {
+    "lemmas": [
+      "testify",
+      "testimony"
+    ],
+    "action": "可共用构图",
+    "comment": "法庭内景缺少证人。可共用出庭作证场景，用开口陈述和被记录的证词区分动词与名词。"
+  },
+  "66df6b7209506bcc0382dc189f64979a6ebcf050e0ec67765f304ccecda357fb": {
+    "lemmas": [
+      "concert",
+      "opera"
+    ],
+    "action": "拆分",
+    "comment": "音乐会可保留乐器与观众，歌剧要有服装、舞台布景和正在演唱的演员。"
+  },
+  "690e89230415ccb2e9296344bb04c725dedd6438ca68b093bd644365cf81cd45": {
+    "lemmas": [
+      "affirmation",
+      "affirmative"
+    ],
+    "action": "可共用构图",
+    "comment": "两案例句相同。用清晰的点头和肯定手势替代童话书页面，在文字中说明词性。"
+  },
+  "75ca426c06f8dc03c1be1900520a830abd577cbf82d0e62627439d874cc56d7f": {
+    "lemmas": [
+      "neighborhood",
+      "neighbourhood"
+    ],
+    "action": "保留共图",
+    "comment": "两种拼写、同一句例句、同一街区。保留住宅街道图可帮助建立联系。"
+  },
+  "7d4086bc9be1546428cd7966d9a7a6e5f23e61cb26a2ba8ffe5aa132ba71ddee": {
+    "lemmas": [
+      "lightning",
+      "strike"
+    ],
+    "action": "拆分",
+    "comment": "闪电图留给 lightning。strike 首句是罢工，新图应突出厂门前停工的工人。"
+  },
+  "985596e1ba2f8e70fe566e06d692af179c8cf4a663a358ea08099a49ca03fa31": {
+    "lemmas": [
+      "buyer",
+      "purchase"
+    ],
+    "action": "拆分",
+    "comment": "取款镜头不突出购买。purchase 画商品和收据，buyer 画接过车钥匙的人。"
+  },
+  "9ef1c36f4127c3e198daa7eada7047286152a307ca75c1a2dc277430255f8f56": {
+    "lemmas": [
+      "idiom",
+      "translate"
+    ],
+    "action": "拆分",
+    "comment": "字典封面不能说明习语或翻译。分别画陌生人打破沉默、同一句话在两种语言间转换。"
+  },
+  "abd3620fd912011aa83b0464183e2195ac45cff46df23b2b485069bfbe8c558e": {
+    "lemmas": [
+      "dessert",
+      "equal",
+      "plate"
+    ],
+    "action": "拆分",
+    "comment": "蛋糕照片留给 dessert。plate 改为双手端盘，equal 改为四块形状和大小相同的蛋糕。"
+  },
+  "c25d47c6878d7b2935805b709525673b5ab3639e70289c38c9a6a7133a91ea97": {
+    "lemmas": [
+      "cordiality",
+      "host"
+    ],
+    "action": "拆分",
+    "comment": "合影看不出迎接动作。host 画在门口迎客的主人，cordiality 突出笑容、握手和热茶。"
+  },
+  "c71d556a5d4d4711547239520af1b579642385ed3640d8256c687054f771c73d": {
+    "lemmas": [
+      "detective",
+      "investigate",
+      "murder",
+      "suspect"
+    ],
+    "action": "拆分",
+    "comment": "放大镜人物可提示 detective。调查、嫌疑人和案件本身分别用检查线索、被问询者、封锁现场表达。"
+  },
+  "d730d90c85734dc825dcea6762bd223d89bc44e84f8d3a5c4a3edf88876b5615": {
+    "lemmas": [
+      "get along",
+      "get along with",
+      "together"
+    ],
+    "action": "拆分",
+    "comment": "并肩走路可给 together。get along 和 get along with 可另共用融洽合作的场景。"
+  },
+  "dacfea6e844a96d91fbfddaa01d0580cf9c36ee6f0d2caadb469d1dc24fbd776": {
+    "lemmas": [
+      "interpreter",
+      "simultaneously"
+    ],
+    "action": "拆分",
+    "comment": "戴耳机的人可以联想到 interpreter。simultaneously 应画两边笑声在同一瞬间响起。"
+  },
+  "e9ae625f36fd39440ca168fa80d518e5fe5fbd396721d23f563b746e5f746cd6": {
+    "lemmas": [
+      "filter",
+      "purify"
+    ],
+    "action": "拆分",
+    "comment": "仅见排水口。filter 画冰箱拆出的滤芯，purify 用同一装置前后浑浊和清澈的水对比。"
+  },
+  "ef75a716e8a7abb023536f880663af490ee0017f7082ce52e67a44a3e65fcc51": {
+    "lemmas": [
+      "practice",
+      "talent"
+    ],
+    "action": "拆分",
+    "comment": "弹钢琴的手可以表示 practice 的场景。talent 加入初次听到旋律便能弹出的线索。"
+  },
+  "f0c32784c6a3f29d554a2bbc03673900ea724219ee95db708dbe61762a95379d": {
+    "lemmas": [
+      "pepper",
+      "salt"
+    ],
+    "action": "拆分",
+    "comment": "盐和胡椒瓶在远处难以分辨。分别放大黑胡椒颗粒与白色盐晶，另一瓶退到背景。"
+  },
+  "f34f9f0475d2e050a272f7c9d2f81f29ea6b78c6c6827f8b50cc33a06fc553c1": {
+    "lemmas": [
+      "pronounce",
+      "repeat"
+    ],
+    "action": "拆分",
+    "comment": "课堂合影缺少听说动作。pronounce 突出口形，repeat 画听不清后同一个人再说一遍。"
+  },
+  "f4842916a03cc5de0ab003f4bb76bc1d932b1c2324f5836c357c34f3f7c6383c": {
+    "lemmas": [
+      "guitar",
+      "master"
+    ],
+    "action": "拆分",
+    "comment": "乐器的局部可换成完整吉他。master 首句是掌握语言，改成从磕绊到流利交谈的时间线。"
+  }
+}

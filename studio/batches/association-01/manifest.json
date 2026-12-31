@@ -1,0 +1,327 @@
+{
+  "release_id": "association-pilot-v1",
+  "prompt_version": "memo-1",
+  "model": "codex-studio-kit",
+  "cards": {
+    "fat": {
+      "display": "fat",
+      "first_example": {
+        "en": "The fat cat sleeps on the sofa.",
+        "zh": "那只胖猫睡在沙发上。"
+      },
+      "expected_old_sha256": "2de2da4a8692e5294c94ff851abd71d18554b58a90ca9a0907a4ff283f9d3ed5",
+      "sha256": "9b7d8b574f7b9f87118d9c031733151ad39513ca9cea5b760e17408005be46e1",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "胖的",
+      "alt_zh": "一只胖橘猫蜷在青绿色沙发上熟睡，圆滚滚的身体把坐垫压出一个大窝。",
+      "hook_zh": "沙发陷下一个大窝，胖猫的圆肚子像 fat 里的 a。",
+      "note_zh": "",
+      "approved": false
+    },
+    "equal": {
+      "display": "equal",
+      "first_example": {
+        "en": "Cut the cake into four equal pieces.",
+        "zh": "把蛋糕切成四等份。"
+      },
+      "expected_old_sha256": "abd3620fd912011aa83b0464183e2195ac45cff46df23b2b485069bfbe8c558e",
+      "sha256": "0a44f5042c8e96a6c82d607031d8c4895f630d170ea63c996754731aabe3b604",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "相等的，等大的",
+      "alt_zh": "从上往下看，圆蛋糕沿十字切开，四块一样大，每块都有一颗草莓。",
+      "hook_zh": "十字切开，四块一样大。把它们叠起来，边缘正好重合。",
+      "note_zh": "",
+      "approved": false
+    },
+    "change": {
+      "display": "change",
+      "first_example": {
+        "en": "I need to change my shirt before dinner.",
+        "zh": "晚饭前我得换件衬衫。"
+      },
+      "expected_old_sha256": "e5bcf8cf4beabf037a372bbe4ea26c110203ad641741d6047842682492b5be8f",
+      "sha256": "a18a6879511511894011822e24ad6fe9e091b21a25f61b9c53ef7d800eca581e",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "更换，换掉",
+      "alt_zh": "晚饭前，乐乐把沾上酱汁的蓝上衣换成了干净的绿衬衫，桌上已经盛好了米饭。",
+      "hook_zh": "饭碗没动，人也没变，蓝衣换成了绿衣。",
+      "note_zh": "这里是换衣服的换，名词 change 还可以指零钱。",
+      "approved": false
+    },
+    "almost": {
+      "display": "almost",
+      "first_example": {
+        "en": "It is almost six o'clock.",
+        "zh": "差不多六点了。"
+      },
+      "expected_old_sha256": "cdbb35e1863a8654f817ea9ae06fa094bd6ca3287156efb460188130e62af408",
+      "sha256": "179a2595e20bdb17ec938516c73f7a354f3ea361ef48c1ebcec65312ed9e74d0",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "差一点就，几乎",
+      "alt_zh": "朵朵指着快到六点的钟，分针只差一小格就到正上方，圆框放大了这段距离。",
+      "hook_zh": "五点五十九分，分针还差一格才到六点。",
+      "note_zh": "almost 是接近，还没有到。",
+      "approved": false
+    },
+    "issue": {
+      "display": "issue",
+      "first_example": {
+        "en": "Climate change is a major issue for young voters.",
+        "zh": "气候变化是年轻选民关注的重大议题。"
+      },
+      "expected_old_sha256": "d7d8913f5cd7d5f1844d64e596e27d20cce70b0bcc5573743be01c5534eba4d7",
+      "sha256": "65927d4d82e45564967d79d2cddba07d801d00ab411a35c9e595236bb0752801",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "大家关注和讨论的议题",
+      "alt_zh": "两个人正在讨论气候变化。一人指着升温曲线和干裂的土地，另一人看着图表，伸手回应。",
+      "hook_zh": "两人盯着同一张升温图，气候变化就是他们讨论的议题。",
+      "note_zh": "这里是议题，a new issue 也可指新一期刊物。",
+      "approved": false
+    },
+    "strike": {
+      "display": "strike",
+      "first_example": {
+        "en": "Workers at the factory went on strike yesterday.",
+        "zh": "工厂的工人昨天罢工了。"
+      },
+      "expected_old_sha256": "7d4086bc9be1546428cd7966d9a7a6e5f23e61cb26a2ba8ffe5aa132ba71ddee",
+      "sha256": "e8f3a1ff393f06e88955d467838067d642d4caaef89b4f41e3126e604da48c93",
+      "license": "generated",
+      "composition": "contain",
+      "alt_zh": "阳光下，两名戴安全帽的工人站在关闭的厂门外，一人举着画有停转齿轮的牌子，另一人举起拳头。",
+      "hook_zh": "厂门关着，工人放下工具一起罢工。",
+      "note_zh": "go on strike 表示开始罢工。",
+      "sense_zh": "罢工",
+      "approved": false
+    },
+    "degree": {
+      "display": "degree",
+      "first_example": {
+        "en": "It's thirty degrees outside, so wear a hat.",
+        "zh": "外面三十度，戴上帽子吧。"
+      },
+      "expected_old_sha256": "6b674957efbc111742f2af62fdd28db9f0b4aeb78a3d6053b95313b8feb8f24f",
+      "sha256": "c353054924ebcd347ba82ab996b6f984dfd2925389bd4f55a928587cd4fb6c48",
+      "license": "generated",
+      "composition": "contain",
+      "alt_zh": "烈日下，男孩戴着宽檐帽望向户外温度计，红色液柱升到了高处。",
+      "hook_zh": "温度计的红柱升高了，三十度出门要戴帽。",
+      "note_zh": "数值大于一时，度用复数 degrees。",
+      "sense_zh": "度（温度单位）",
+      "approved": false
+    },
+    "fountain": {
+      "display": "fountain",
+      "first_example": {
+        "en": "Children are playing near the fountain.",
+        "zh": "孩子们在喷泉旁玩耍。"
+      },
+      "expected_old_sha256": "9b3ecd7e9f0c20b6bda7db29955a6aec6454fcf2e08e42bbaeb7f7a79b047bc9",
+      "sha256": "e295128c0a0da9428dc019e2d87f01b1c53bd11c3b0e73f906c6bb4ef9890c13",
+      "license": "generated",
+      "composition": "contain",
+      "alt_zh": "晴朗的广场上，多股水柱从圆形喷泉向两边喷出，两个孩子在池边抛球玩。",
+      "hook_zh": "水柱从池中喷起再落回去，这就是喷泉。",
+      "note_zh": "drinking fountain 是饮水台。",
+      "sense_zh": "喷泉",
+      "approved": false
+    },
+    "anxiety": {
+      "display": "anxiety",
+      "first_example": {
+        "en": "Many students feel anxiety before big exams.",
+        "zh": "许多学生在大考前会感到焦虑。"
+      },
+      "expected_old_sha256": "1333604968b237237d37f225dcf9e07b410433ed3c4bb10317f615b7b60b4658",
+      "sha256": "e179488a84cd20c464e23ab0a63db0e9d7ecc5d5ab77a02738a87279d5952f05",
+      "license": "generated",
+      "composition": "contain",
+      "alt_zh": "夜里，女孩托腮坐在复习书前，望着想象中的考卷和时钟，嘴角下垂。",
+      "hook_zh": "考试还没到，她就反复担心答不完，这份焦虑是 anxiety。",
+      "note_zh": "名词，指心里的焦虑。",
+      "sense_zh": "焦虑",
+      "approved": false
+    },
+    "nervous": {
+      "display": "nervous",
+      "first_example": {
+        "en": "I always feel nervous before an exam.",
+        "zh": "考试前我总是觉得紧张。"
+      },
+      "expected_old_sha256": "1333604968b237237d37f225dcf9e07b410433ed3c4bb10317f615b7b60b4658",
+      "sha256": "55552080998356e3bc9a95c0e530e9e0639c00fc9370bf00b83f1807b11e7de1",
+      "license": "generated",
+      "composition": "contain",
+      "alt_zh": "老师递来试卷，男孩盯着卷子，额角冒汗，握着铅笔的手微微发抖。",
+      "hook_zh": "卷子递到面前，额角冒汗、握笔发抖，他很紧张。",
+      "note_zh": "形容词，形容人感到紧张。",
+      "sense_zh": "紧张的",
+      "approved": false
+    },
+    "envelope": {
+      "display": "envelope",
+      "first_example": {
+        "en": "She put the letter in an envelope.",
+        "zh": "她把信放进了信封。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "a6700cfe82509ebb57dcaf7e642abda2326343ea73e8da47d049eecd22662f1f",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "信封",
+      "alt_zh": "桌上的黄色信封敞着口，一张画有小红心的信纸已经插进去一半。",
+      "hook_zh": "能把一封信装进肚子里的小纸袋，就是信封。",
+      "note_zh": "letter 是里面的信，envelope 是外面的信封。",
+      "approved": false
+    },
+    "scarf": {
+      "display": "scarf",
+      "first_example": {
+        "en": "I wear a warm scarf in winter.",
+        "zh": "冬天我戴一条暖和的围巾。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "eb869af122eb6ae0558defb4a17d7804aef3f43b559496d588c1fa416d04c9b6",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "围巾",
+      "alt_zh": "雪花飘落，朵朵脖子上围着一条红围巾，带流苏的一头被风吹得高高扬起。",
+      "hook_zh": "风把长长的红尾巴吹起来，脖子还裹得暖暖的。",
+      "note_zh": "",
+      "approved": false
+    },
+    "boil": {
+      "display": "boil",
+      "first_example": {
+        "en": "Boil the water before you drink it.",
+        "zh": "水煮沸后再喝。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "c762485f9102766b3c631bf0c377123796e18beed4b8ba237d032c2295f08e3e",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "烧开，煮沸",
+      "alt_zh": "炉子亮着红光，透明锅里一串串大气泡从锅底冲到水面，锅口不断冒出白汽。",
+      "hook_zh": "看锅底，气泡一串串往上冲，水烧开啦。",
+      "note_zh": "",
+      "approved": false
+    },
+    "glue": {
+      "display": "glue",
+      "first_example": {
+        "en": "I need some glue to fix this broken cup handle.",
+        "zh": "我需要点胶水来修这个断了的杯把。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "bf573c2dab21ac65ff8931892a5584564aa87e34cfbdcce735edadca87f8bf20",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "胶水",
+      "alt_zh": "胶水瓶的尖嘴朝下，一滴白胶正落向断开的蓝杯把，旁边是等着修补的杯子。",
+      "hook_zh": "杯把断了，挤一滴胶水，把断口粘回去。",
+      "note_zh": "",
+      "approved": false
+    },
+    "chalk": {
+      "display": "chalk",
+      "first_example": {
+        "en": "The teacher wrote the answer on the board with chalk.",
+        "zh": "老师用粉笔把答案写在黑板上。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "d5f46f634452a58d707a19c369260be5f9f1b5bc1c763d833ddbe260655d9303",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "粉笔",
+      "alt_zh": "老师捏着一小截白粉笔在黑板上写出答案，笔尖下落着粉末，板槽里还有彩色粉笔。",
+      "hook_zh": "白色小短棒在黑板上越写越短，手指也沾上了粉。",
+      "note_zh": "",
+      "approved": false
+    },
+    "bamboo": {
+      "display": "bamboo",
+      "first_example": {
+        "en": "Pandas eat bamboo.",
+        "zh": "熊猫吃竹子。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "f9b827eb8287924815bddfdb106d86fc1699ae3363056072831f15e4cb557eb2",
+      "license": "generated",
+      "composition": "contain",
+      "sense_zh": "竹子",
+      "alt_zh": "熊猫坐在一片竹林里，抱着一根青竹啃，竹竿上有一圈圈突起的竹节。",
+      "hook_zh": "顺着熊猫嘴边往下看，青竹一节连一节。",
+      "note_zh": "重音在第二个音节，oo 读长音。",
+      "approved": false
+    },
+    "ferry": {
+      "display": "ferry",
+      "first_example": {
+        "en": "We took the ferry across the river to the island.",
+        "zh": "我们坐渡船过河去岛上。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "7320257992b155d55735acd5ec7b3b6edda419138db3999e54c5b1adf8e175c4",
+      "license": "generated",
+      "composition": "contain",
+      "alt_zh": "晴天里，一艘载着汽车的渡轮拖着白色水花，驶向有灯塔的小岛。",
+      "hook_zh": "渡轮上两根红烟囱并排站，ferry 里两个 r 也挨着。",
+      "note_zh": "两个 r 只发一个 /r/ 音。",
+      "sense_zh": "渡船，渡轮",
+      "approved": false
+    },
+    "landscape": {
+      "display": "landscape",
+      "first_example": {
+        "en": "The mountain landscape looked beautiful in the morning light.",
+        "zh": "山区风景在晨光中显得很美。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "68b13eb357ffbed374f62ddf869d8cb1405e7b0b47991f17d83d37ece40c1524",
+      "license": "generated",
+      "composition": "contain",
+      "alt_zh": "朝阳照亮层层山峰，薄雾飘过松林，山脚下的小村庄和湖水沐浴在金色晨光里。",
+      "hook_zh": "从山峰一直看到湖边，整片风景都装进 landscape。",
+      "note_zh": "分成 land 和 scape 来记，末尾的 e 不发音。",
+      "sense_zh": "风景，山间景色",
+      "approved": false
+    },
+    "adventure": {
+      "display": "adventure",
+      "first_example": {
+        "en": "Our camping trip felt like a real adventure.",
+        "zh": "我们的露营之旅就像一次真正的冒险。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "a47b77b4f97da66da9998b3e7f8f9dd2fa14b4e1c5e12228a50f679db1b491cd",
+      "license": "generated",
+      "composition": "contain",
+      "alt_zh": "月光下，朵朵在帐篷旁展开地图，小猫仰头看着她，营灯照亮了林间小路。",
+      "hook_zh": "展开三折地图去探险，ad、ven、ture 三段连起来。",
+      "note_zh": "重音在中间的 ven。",
+      "sense_zh": "冒险，探险经历",
+      "approved": false
+    },
+    "cave": {
+      "display": "cave",
+      "first_example": {
+        "en": "Bats sleep in the dark cave.",
+        "zh": "蝙蝠在黑暗的山洞里睡觉。"
+      },
+      "expected_old_sha256": null,
+      "sha256": "8bb9ce3aa209e2ebaa350b44b7cfb52ce305f46c7a148e5ebe5c7786c753f024",
+      "license": "generated",
+      "composition": "contain",
+      "alt_zh": "山洞里两只蝙蝠倒挂着，裹紧翅膀闭眼熟睡，洞口外的树林映着阳光。",
+      "hook_zh": "山洞里静悄悄，别吵醒蝙蝠，cave 末尾的 e 也不出声。",
+      "note_zh": "a 在这里读 /eɪ/。",
+      "sense_zh": "山洞，洞穴",
+      "approved": false
+    }
+  }
+}
