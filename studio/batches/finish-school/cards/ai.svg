@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+<title>AI</title>
+<defs>
+<linearGradient id="basicBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A6E8FB"/><stop offset="1" stop-color="#FFF6E3"/></linearGradient>
+<linearGradient id="wl-coral" gradientUnits="userSpaceOnUse" x1="0" y1="333.3" x2="0" y2="468.7"><stop offset="0" stop-color="#F26A48"/><stop offset="1" stop-color="#D23C24"/></linearGradient>
+<filter id="ws" x="-10%" y="-15%" width="125%" height="140%"><feDropShadow dx="3" dy="5" stdDeviation="4" flood-color="#8A5A2A" flood-opacity="0.3"/></filter>
+</defs>
+<g id="scene">
+<rect width="800" height="500" fill="url(#basicBg)"/>
+<rect x="206.0" y="36.0" width="358" height="228" rx="21" fill="#273760"/>
+<rect x="221.0" y="51.0" width="328" height="198" rx="10" fill="#FFF6E3"/>
+<path d="M281 86L383 115 480 145" fill="none" stroke="#7996B4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M281 86L383 176 480 145" fill="none" stroke="#7996B4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M281 146L383 115 480 145" fill="none" stroke="#7996B4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M281 146L383 176 480 145" fill="none" stroke="#7996B4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M281 206L383 115 480 145" fill="none" stroke="#7996B4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M281 206L383 176 480 145" fill="none" stroke="#7996B4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="281" cy="86" rx="17" ry="17" fill="#3989DA" opacity="1"/>
+<ellipse cx="281" cy="146" rx="17" ry="17" fill="#3989DA" opacity="1"/>
+<ellipse cx="281" cy="206" rx="17" ry="17" fill="#3989DA" opacity="1"/>
+<ellipse cx="383" cy="115" rx="21" ry="21" fill="#008978" opacity="1"/>
+<ellipse cx="383" cy="176" rx="21" ry="21" fill="#008978" opacity="1"/>
+<ellipse cx="480" cy="145" rx="26" ry="26" fill="#EF543E" opacity="1"/>
+<g transform="translate(591 219) rotate(0) scale(0.92)">
+<path d="M-123 -60H123V70H-123Z" fill="#008978"/>
+<g transform="scale(-1 1)">
+<path d="M0 -48Q38 -83 110 -75V51Q53 40 0 64Z" fill="#FFFFFF"/>
+<path d="M21 -30q31 -12 66 -9" fill="none" stroke="#6C7895" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M21 -4q31 -12 66 -9" fill="none" stroke="#6C7895" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M21 22q31 -12 66 -9" fill="none" stroke="#6C7895" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g transform="scale(1 1)">
+<path d="M0 -48Q38 -83 110 -75V51Q53 40 0 64Z" fill="#FFFFFF"/>
+<path d="M21 -30q31 -12 66 -9" fill="none" stroke="#6C7895" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M21 -4q31 -12 66 -9" fill="none" stroke="#6C7895" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M21 22q31 -12 66 -9" fill="none" stroke="#6C7895" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+</g>
+<g id="word-art"><g filter="url(#ws)" stroke="#FFF8E7" stroke-width="7" stroke-linejoin="round" paint-order="stroke"><g fill="url(#wl-coral)"><path id="wa-0-A" d="M290.1 468.7H317.7L327.9 435.8H378.4L388.7 468.7H415.9Q413.5 463.1 410.8 455.9Q408.2 448.8 403.8 435.8L369.5 333.3H336.5L302.1 435.8Q297.8 448.9 295.2 456Q292.6 463 290.1 468.7ZM353 354.8 372.1 415.8H334L353 354.8Z"/><path id="wa-1-I" d="M510 333.3H439.1V352.3H461.3V449.7H439.1V468.7H510V449.7H487.8V352.3H510V333.3Z"/></g></g></g>
+</svg>

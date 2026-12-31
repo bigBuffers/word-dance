@@ -301,7 +301,8 @@ def fit(cand, ref) -> float | None:
     return s
 
 
-def check_word_art(root: ET.Element, memo: types.ModuleType, errors: list[str], warnings: list[str]) -> dict:
+def check_word_art(root: ET.Element, memo: types.ModuleType, errors: list[str], warnings: list[str],
+                   word: str = "") -> dict:
     """The font-dependent half of the word-art contract: each `wa-<index>-<letter>` path under the root's
     `<g id="word-art">` IS the Andika glyph of its letter and is still one where the card puts it.
 
@@ -317,7 +318,8 @@ def check_word_art(root: ET.Element, memo: types.ModuleType, errors: list[str], 
       (the import drops it the same way), so there is no rule about `style` here.
     * The letter is painted — :func:`unseen` — and its ink box (the four corners through the transform, the genuine dot of
       an i / j included) lies inside the canvas: beyond the edge is an error, within :data:`EDGE_WARN_PX` a warning.
-    * The letters' centres run left to right in index order, none is smaller than :data:`MIN_FONT_PX` em.
+    * Each line reads left to right. A phrase can wrap once at a space, with the second line
+      entirely below the first. No letter is smaller than :data:`MIN_FONT_PX` em.
     * An i / j pasted without its dot (`letters --split-dots`) is a warning unless `wa-<index>-<letter>-dot` is the font's
       dot: stem + dot fit the reference's stem + dot in ONE :func:`fit` (shape, size and the offset between the two), the
       dot is moved by the same transform as the stem, and it is painted. Just a warning either way — a drawn object may
@@ -413,8 +415,17 @@ def check_word_art(root: ET.Element, memo: types.ModuleType, errors: list[str], 
         corners = [apply(m, p) for p in ((b[0], b[1]), (b[2], b[1]), (b[0], b[3]), (b[2], b[3]))]
         boxes.append((name, (min(p[0] for p in corners), min(p[1] for p in corners), max(p[0] for p in corners), max(p[1] for p in corners))))
     xs = [c[2] for c in centres]
-    if any(b <= a for a, b in zip(xs, xs[1:])):
-        errors.append(f"word-art letters are not in left-to-right reading order: {centres}")
+    breaks = [i for i in range(1, len(xs)) if xs[i] <= xs[i - 1]]
+    if breaks:
+        split = breaks[0]
+        index = centres[split][0]
+        expected = [(i, ch) for i, ch in enumerate(word) if ch.isalnum()]
+        if (len(breaks) != 1 or [(i, ch) for i, ch, _, _ in centres] != expected
+                or not index or word[index - 1] != " "
+                or max(b[3] for _, b in boxes[:split]) + 6 > min(b[1] for _, b in boxes[split:])):
+            errors.append(f"word-art letters are not in left-to-right reading order: {centres}")
+        else:
+            info["line_break_at"] = index
     ink_bbox = [round(v, 1) for v in (min(b[0] for _, b in boxes), min(b[1] for _, b in boxes), max(b[2] for _, b in boxes), max(b[3] for _, b in boxes))] if boxes else None
     if boxes:
         slack = 0.05  # half the last digit a card writes: a letter laid exactly on the edge is not "beyond" it for a rounding's sake
@@ -534,7 +545,7 @@ def main() -> int:
     if missing:
         errors.append(f"url(#…) references with no matching id: {missing}")
     if not a.sheet:
-        report["word_art"] = check_word_art(clean_root, memo, errors, warnings)
+        report["word_art"] = check_word_art(clean_root, memo, errors, warnings, a.word)
     blur = ce_els.get("feGaussianBlur", 0)
     blurred = sum(1 for el in clean_root.iter() if el.attrib.get("filter", "").lstrip().startswith("url("))  # counted on the tree: the sanitiser writes filter='url("#b")' in single quotes
     report["blur_filters"] = blur
