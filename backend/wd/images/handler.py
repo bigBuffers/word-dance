@@ -456,39 +456,59 @@ def cmd_fetch_image(args: argparse.Namespace) -> int:
 
 
 def prune_unused(conn: sqlite3.Connection, cfg: Settings, unused_days: int, *, now: str | None = None, dry_run: bool = False) -> dict[str, Any]:
-    """``wd images-prune``: drop the image rows of words in no bank and no batch for ``unused_days`` days (and older
-    than that), reset those words to the card, then delete every stored file no row references any more."""
+    """Drop unused image rows and unreferenced files. Keep the exact rows needed for review or release rollback."""
     now = now or now_iso()
     cutoff = to_iso(parse_iso(now) - timedelta(days=max(0, int(unused_days))))
     cutoff_date = cutoff[:10]
-    word_ids = [
-        int(r[0])
-        for r in conn.execute(
-            "SELECT DISTINCT wi.word_id FROM word_images wi JOIN words w ON w.id = wi.word_id "
-            "WHERE wi.created_at < :cutoff "
-            "  AND NOT EXISTS (SELECT 1 FROM user_words uw WHERE uw.word_id = wi.word_id AND uw.state IN ('new','learning')) "
-            "  AND NOT EXISTS (SELECT 1 FROM push_items pi JOIN push_batches pb ON pb.id = pi.batch_id "
-            "                  WHERE pi.word_id = wi.word_id AND pb.local_date >= :cutoff_date) "
-            "  AND NOT EXISTS (SELECT 1 FROM word_images wi2 WHERE wi2.word_id = wi.word_id AND wi2.created_at >= :cutoff)",
-            {"cutoff": cutoff, "cutoff_date": cutoff_date},
-        )
-    ]
-    placeholders = ",".join("?" * len(word_ids))
-    rows_doomed = int(conn.execute(f"SELECT COUNT(*) FROM word_images WHERE word_id IN ({placeholders})", word_ids).fetchone()[0]) if word_ids else 0
-    # files referenced by a row of any word that is NOT pruned must stay (a sha may serve several words)
-    if word_ids:
-        keep = {str(r[0]) for r in conn.execute(f"SELECT DISTINCT file_path FROM word_images WHERE word_id NOT IN ({placeholders})", word_ids)}
-    else:
-        keep = store.referenced_files(conn)
-    if word_ids and not dry_run:
-        with db.tx(conn):
-            for wid in word_ids:
-                conn.execute("DELETE FROM word_images WHERE word_id = ?", (wid,))
-                conn.execute("UPDATE words SET active_image_id = NULL, image_state = 'none', updated_at = ? WHERE id = ?", (now, wid))
-    rows_deleted = rows_doomed
+    # Open reports hold logical image IDs. SQLite may reuse the highest deleted rowid.
+    # Select and prune under one lock so a newly reported picture survives until review.
+    with db.tx(conn, immediate=not dry_run):
+        doomed = {
+            int(r["id"]): int(r["word_id"])
+            for r in conn.execute(
+                "SELECT wi.id, wi.word_id FROM word_images wi "
+                "WHERE wi.created_at < :cutoff "
+                "  AND (wi.word_id, wi.id) NOT IN (SELECT word_id, image_id FROM content_reports "
+                "    WHERE status = 'open' AND target = 'image' AND image_id IS NOT NULL) "
+                "  AND NOT EXISTS (SELECT 1 FROM user_words uw WHERE uw.word_id = wi.word_id AND uw.state IN ('new','learning')) "
+                "  AND NOT EXISTS (SELECT 1 FROM push_items pi JOIN push_batches pb ON pb.id = pi.batch_id "
+                "                  WHERE pi.word_id = wi.word_id AND pb.local_date >= :cutoff_date) "
+                "  AND NOT EXISTS (SELECT 1 FROM word_images wi2 WHERE wi2.word_id = wi.word_id AND wi2.created_at >= :cutoff)",
+                {"cutoff": cutoff, "cutoff_date": cutoff_date},
+            )
+        }
+        # scripts/image_release.py validates both snapshots (including the superseded predecessor)
+        # on rollback. A release over a template has no old image to keep.
+        for row in conn.execute("SELECT value FROM kv WHERE key GLOB 'image_release:*'"):
+            receipt = json.loads(row["value"])
+            if receipt["state"] == "published":
+                for card in receipt["cards"].values():
+                    for snapshot in (card["old"], card["new"]):
+                        if snapshot is not None:
+                            doomed.pop(snapshot["id"], None)
+        word_ids = set(doomed.values())
+        # A reported image can be the sole survivor of an otherwise unused word. Keep its file,
+        # and leave its active pointer intact if it is still the one displayed.
+        if doomed and not dry_run:
+            conn.executemany("DELETE FROM word_images WHERE id = ?", ((iid,) for iid in doomed))
+            conn.executemany(
+                "UPDATE words SET active_image_id = NULL, image_state = 'none', updated_at = ? WHERE id = ? "
+                "AND NOT EXISTS (SELECT 1 FROM word_images wi WHERE wi.id = words.active_image_id)",
+                ((now, wid) for wid in word_ids),
+            )
+        if doomed and dry_run:
+            keep = {str(r["file_path"]) for r in conn.execute("SELECT id, file_path FROM word_images") if r["id"] not in doomed}
+        else:
+            keep = store.referenced_files(conn)
     orphans = [p for p in store.list_files(cfg) if p not in keep]
-    removed = store.remove_files(cfg, orphans, dry_run=dry_run)
-    return {"words": len(word_ids), "rows": rows_deleted, "files": len(removed), "removed": removed, "dry_run": dry_run}
+    if orphans and not dry_run:
+        # A concurrent publish can commit during the disk scan. Recheck under the writer lock through unlink.
+        with db.tx(conn):
+            referenced = store.referenced_files(conn)
+            removed = store.remove_files(cfg, (path for path in orphans if path not in referenced))
+    else:
+        removed = store.remove_files(cfg, orphans, dry_run=dry_run)
+    return {"words": len(word_ids), "rows": len(doomed), "files": len(removed), "removed": removed, "dry_run": dry_run}
 
 
 def cmd_images_prune(args: argparse.Namespace) -> int:
