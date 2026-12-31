@@ -329,7 +329,7 @@ def scan(body: WechatScanRequest, request: Request, conn: sqlite3.Connection = D
     if row["kind"] == "login":
         if identity is not None:
             account = "bound"
-        elif cfg.registration_mode == "closed":
+        elif security.registration_mode(conn, cfg) == "closed":
             account = "closed"
         else:
             account = "new"

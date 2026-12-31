@@ -6,15 +6,17 @@
 // red red) still shows, so the information survives without motion (design principle 6). A remount (the card turning over) does
 // not replay: only a token that moves after mount does — except with `autoplay`, which plays once in the mount's layout phase so
 // the first card show never paints the whole word before hiding it for the entrance.
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import type { DanceSpec } from '@/api/types';
 import { cx } from '@/components/ui/cx';
-import { OBJECT_OF, SEMANTIC_GAP_MS, danceDuration, dancePlan, ghostCount, poseColor, semanticPlan, syllableIndexes, type DanceColors, type DancePlayKind, type DanceStep } from './dances';
+import { OBJECT_OF, SEMANTIC_GAP_MS, danceDuration, dancePlan, ghostCount, poseColor, semanticPlan, type DanceColors, type DancePlayKind, type DanceStep } from './dances';
 import './word.css';
 
 export interface DancingWordProps {
   text: string;
   spec: DanceSpec | null;
+  /** Large titles use a bounded, more distinct stress beat. */
+  emphasize?: boolean;
   /** Increment to replay (🔊, key P). The initial value never plays. */
   playToken?: number;
   /** Play once on mount, before the first paint: 'form' on the card front, 'semantic' on the back (the reveal), 'full' for both. */
@@ -35,12 +37,22 @@ export function canDance(): boolean {
   return typeof Element !== 'undefined' && typeof Element.prototype.animate === 'function' && !prefersReducedMotion();
 }
 
+function watchMotion(change: () => void) {
+  const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  if (motion?.addEventListener) {
+    motion.addEventListener('change', change);
+    return () => motion.removeEventListener('change', change);
+  }
+  motion?.addListener?.(change);
+  return () => motion?.removeListener?.(change);
+}
+
 /**
  * Play `kind` on the word inside `root`. 'full' runs the form dance now and the semantic dance after `danceDuration + SEMANTIC_GAP_MS`
  * as a second play (returned timer id, cancelled by the caller on the next play or unmount): scheduling the semantic steps with a
  * delay instead would let the `fill: 'backwards'` entrances of rise / fall / dash hide the letters during the whole form dance.
  */
-function play(root: HTMLElement, spec: DanceSpec, kind: DancePlayKind): number | null {
+function play(root: HTMLElement, spec: DanceSpec, kind: DancePlayKind, emphasize: boolean): number | null {
   const letters = Array.from(root.querySelectorAll<HTMLElement>('.dword__l'));
   if (letters.length === 0) return null;
   const wordEl = root.querySelector<HTMLElement>('.dword') ?? root;
@@ -58,16 +70,17 @@ function play(root: HTMLElement, spec: DanceSpec, kind: DancePlayKind): number |
     }
   };
   if (kind === 'semantic') {
-    run(semanticPlan(spec, accent, 0, colors));
+    run(semanticPlan(spec, accent, 0, colors, emphasize));
     return null;
   }
-  run(dancePlan(spec, accent));
-  if (kind === 'full' && spec.semantic) return window.setTimeout(() => run(semanticPlan(spec, accent, 0, colors)), danceDuration(spec) + SEMANTIC_GAP_MS);
+  run(dancePlan(spec, accent, emphasize));
+  if (kind === 'full' && spec.semantic) return window.setTimeout(() => run(semanticPlan(spec, accent, 0, colors, emphasize)), danceDuration(spec, emphasize) + SEMANTIC_GAP_MS);
   return null;
 }
 
-export function DancingWord({ text, spec, playToken = 0, autoplay = false, replay = 'form', semanticEnabled = true, className }: DancingWordProps) {
+export function DancingWord({ text, spec, emphasize = false, playToken = 0, autoplay = false, replay = 'form', semanticEnabled = true, className }: DancingWordProps) {
   const rootRef = useRef<HTMLSpanElement>(null);
+  const isStatic = !useSyncExternalStore(watchMotion, canDance, () => false);
   const lastToken = useRef(playToken);
   const live: DanceSpec | null = spec === null ? null : semanticEnabled ? spec : { ...spec, semantic: null };
   const liveRef = useRef(live);
@@ -76,16 +89,32 @@ export function DancingWord({ text, spec, playToken = 0, autoplay = false, repla
   const replayRef = useRef<DancePlayKind>(replay);
   replayRef.current = replay;
   const timerRef = useRef<number | null>(null); // the pending second half of a 'full' play
+  const pendingView = useRef<IntersectionObserver | null>(null);
   const start = (kind: DancePlayKind) => {
+    pendingView.current?.disconnect();
+    pendingView.current = null;
     const current = liveRef.current;
     if (!rootRef.current || !current || !canDance()) return;
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    timerRef.current = play(rootRef.current, current, kind);
+    timerRef.current = play(rootRef.current, current, kind, emphasize);
   };
 
   useLayoutEffect(() => {
     const kind = autoplayRef.current;
-    if (kind) start(kind);
+    const node = rootRef.current;
+    if (!kind || !node || !canDance()) return;
+    // A login demo without animated art may put the only moving word below
+    // the fold. Keep it readable there and save the entrance until it is seen.
+    const box = node.getBoundingClientRect();
+    if (typeof IntersectionObserver !== 'undefined' && box.height && (box.top >= window.innerHeight || box.bottom <= 0)) {
+      const observer = new IntersectionObserver(([entry]) => {
+        if (pendingView.current === observer && entry && entry.intersectionRatio >= 0.5) start(kind);
+      }, { threshold: 0.5 });
+      pendingView.current = observer;
+      observer.observe(node);
+    } else {
+      start(kind);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // mount only: a later autoplay change is not a replay request
 
@@ -96,12 +125,15 @@ export function DancingWord({ text, spec, playToken = 0, autoplay = false, repla
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playToken]); // a token move is the only trigger; the spec and replay kind are read through refs
 
-  useEffect(
-    () => () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current); // unmount: the second half never plays on a gone word
-    },
-    [],
-  );
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    return () => {
+      pendingView.current?.disconnect();
+      pendingView.current = null;
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      root?.getAnimations?.({ subtree: true }).forEach((animation) => animation.cancel());
+    };
+  }, [isStatic, semanticEnabled, text]);
 
   if (!live || live.letters.join('') !== text) {
     return (
@@ -110,18 +142,21 @@ export function DancingWord({ text, spec, playToken = 0, autoplay = false, repla
       </span>
     );
   }
-  const syl = syllableIndexes(live);
   const silent = new Set(live.marks.silent);
-  const isStatic = !canDance();
   const object = live.semantic ? OBJECT_OF[live.semantic.primitive] : undefined;
   const pose = poseColor(live);
   const ghosts = ghostCount(live);
   const markStress = live.stress !== null && live.letters.length > 1; // a one-chunk word's stress mark carries no information (and would hide the pose)
+  let letterIndex = 0; // silent marks refer to the whole word, not the individual chunk
   const wordNode = (
     <span className={cx('dword', isStatic && 'dword--static', pose && 'dword--posed', className)} lang="en" style={pose ? { color: pose } : undefined}>
-      {[...text].map((ch, i) => (
-        <span key={i} className={cx('dword__l', markStress && syl[i] === live.stress && 'dword__l--stressed', silent.has(i) && 'dword__l--silent')} data-syl={syl[i]}>
-          {ch}
+      {live.letters.map((chunk, syllable) => (
+        <span key={syllable} className="dword__chunk">
+          {[...chunk].map((ch, i) => (
+            <span key={i} className={cx('dword__l', markStress && syllable === live.stress && 'dword__l--stressed', silent.has(letterIndex++) && 'dword__l--silent')} data-syl={syllable}>
+              {ch}
+            </span>
+          ))}
         </span>
       ))}
       {Array.from({ length: ghosts }, (_, g) => (

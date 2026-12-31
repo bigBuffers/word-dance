@@ -26,14 +26,6 @@ UVICORN := $(VENV)/bin/uvicorn
 # even when the editable install was skipped. An existing PYTHONPATH is kept.
 PYENV := PYTHONPATH=$(CURDIR)/backend$${PYTHONPATH:+:$$PYTHONPATH}
 
-# make dev (docs/DEPLOY.md §8): throwaway data dir, open registration and the
-# fake claude from the test suite. WD_DEV_REAL_CLAUDE=1 leaves WD_CLAUDE_BIN
-# unset so the real, authenticated CLI is used instead (spends money).
-DEV_DATA_DIR ?= $(CURDIR)/.dev-data
-DEV_PORT     ?= 8000
-FAKE_CLAUDE  := $(CURDIR)/backend/tests/fake_claude.py
-DEV_CLAUDE   := $(if $(filter 1,$(WD_DEV_REAL_CLAUDE)),,WD_CLAUDE_BIN=$(FAKE_CLAUDE))
-
 # make seed: the official lists (data/lists/) and the last committed seed are the
 # only required inputs — data/seed/vocab.jsonl.gz is tracked, nothing is needed
 # at deploy time. ECDICT_DB (stardict.db) is needed only when the lists bring
@@ -74,14 +66,37 @@ setup: ## Create .venv, install backend deps + editable `wd`, npm ci for the fro
 	$(PIP) install -e backend
 	cd frontend && $(NPM) ci
 
-dev: ## Backend (uvicorn --reload :8000, fake claude, open registration) + Vite dev server (:5173)
-	$(call need,$(UVICORN),run 'make setup' first)
-	@if [ -x scripts/dev.sh ]; then exec scripts/dev.sh; fi; \
-	mkdir -p "$(DEV_DATA_DIR)"; \
-	WD_DEV=1 WD_DATA_DIR="$(DEV_DATA_DIR)" WD_REGISTRATION_MODE=open $(DEV_CLAUDE) $(PYENV) \
-	  $(UVICORN) wd.main:create_app --factory --reload --port $(DEV_PORT) & UV=$$!; \
-	trap 'kill $$UV 2>/dev/null || true' EXIT INT TERM; \
-	cd frontend && $(NPM) run dev
+dev: ## Start the isolated local development stack
+	@exec scripts/dev.sh
+
+.PHONY: dev-local preview-local check-local release-check deploy-prod rollback-prod status-prod backup-prod pull-backup
+
+dev-local: dev ## Local API :8011 and frontend :5173 with a separate database
+
+preview-local: build ## Preview the built SPA against the isolated local API
+	@exec scripts/dev.sh --preview
+
+check-local: ## Run the application checks and isolation smoke checks
+	$(PY) -IB scripts/check_local.py
+	@scripts/dev.sh --check
+
+release-check: ## Rehearse the committed program on an isolated Ubuntu copy
+	$(PY) -IB deploy/private/release.py check
+
+deploy-prod: ## Check and atomically promote the committed application
+	$(PY) -IB deploy/private/release.py deploy
+
+rollback-prod: ## Check and switch to the previous compatible program only
+	$(PY) -IB deploy/private/release.py rollback
+
+status-prod: ## Read the running manifest and backup status
+	$(PY) -IB deploy/private/release.py status
+
+backup-prod: ## Create, check and download an encrypted full backup
+	$(PY) -IB deploy/private/release.py backup
+
+pull-backup: ## Download the existing encrypted backup
+	$(PY) -IB deploy/private/pull.py
 
 build: ## Build the production SPA into frontend/dist (served by the backend)
 	cd frontend && $(NPM) run build

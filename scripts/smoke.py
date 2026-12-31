@@ -22,8 +22,8 @@ Boots a throwaway word-Dance instance and walks the whole product once against t
     form → form_post callback → finish → session) — the QQ / Apple steps are skipped with a reason while endpoints 118–122
     are not in the tree → logout → 401
 
-Instance: a temporary data directory, port 8010, the fake `claude` (backend/tests/fake_claude.py), mocked image
-providers (WD_SMOKE_MOCK_HTTP=1 + WD_DEV=1 — honoured by `wd serve` through create_app AND by every `wd` subprocess
+Instance: a fresh directory, port 8010 (or --port 0 for a free port), the fake `claude` (backend/tests/fake_claude.py), mocked image
+providers (WD_SMOKE_MOCK_HTTP=1 + WD_DEV=1 — honoured by create_app AND by every `wd` subprocess
 this script spawns through wd.cli.main, so `wd worker-once` / `wd tick --once` answer Wikimedia/Openverse/image
 downloads from backend/tests/fixtures and nothing leaves the box), registration open, worker threads OFF — the queue
 is drained deterministically with `wd worker-once` and the scheduler is driven with `wd tick --once`, which both
@@ -31,7 +31,7 @@ refuse to run next to a live worker lease (DEPLOY §9), hence WD_WORKER_ENABLED=
 /home/sqin/word-dance-data.
 
 Exit 0 when every step passes. On failure: the failing step, the last response and the server-log tail are printed,
-the data directory is kept for inspection and the exit code is 1. Options: --port, --data-dir, --keep, --seed.
+the data directory is kept for inspection and the exit code is 1. An explicit --data-dir must not exist yet.
 """
 
 from __future__ import annotations
@@ -98,16 +98,6 @@ def parse_iso(value: str) -> datetime:
     return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
 
 
-def port_is_free(host: str, port: int) -> bool:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        try:
-            s.bind((host, port))
-        except OSError:
-            return False
-    return True
-
-
 # ------------------------------------------------------------------------------------------- HTTP
 class Api:
     """A logged-in actor: one cookie jar, `X-WD-Request: 1` preset, status assertions with readable failures."""
@@ -125,7 +115,11 @@ class Api:
         self.client.close()
 
     def raw(self, method: str, path: str, **kw: Any):
-        r = self.client.request(method, path, **kw)
+        # Fake OAuth callbacks and media URLs come from the app. Never send a request elsewhere.
+        request = self.client.build_request(method, path, **kw)
+        url, base = request.url, self.client.base_url
+        expect((url.scheme, url.host, url.port) == (base.scheme, base.host, base.port), "non-smoke request origin")
+        r = self.client.send(request)
         self.last = r
         return r
 
@@ -159,16 +153,26 @@ class Smoke:
     def __init__(self, args: argparse.Namespace):
         self.port: int = args.port
         self.host = "127.0.0.1"
-        self.base_url = f"http://{self.host}:{self.port}"
+        self.listener: socket.socket | None = None
         self.keep: bool = args.keep
-        self.python: str = args.python
+        python = shutil.which(args.python)
+        if not python:
+            raise ValueError("Python interpreter not found")
+        self.python = os.path.abspath(python)  # preserve virtualenv symlinks
         self.verbose: bool = args.verbose
         self.startup_timeout: float = args.startup_timeout
         self.backend = Path(args.backend).resolve() if args.backend else BACKEND
         self.fake_claude = self.backend / "tests" / "fake_claude.py"
-        self.data_dir = Path(args.data_dir).resolve() if args.data_dir else Path(tempfile.mkdtemp(prefix="wd-smoke-"))
-        self.data_dir.mkdir(parents=True, exist_ok=True)
-        os.chmod(self.data_dir, 0o700)
+        if not self.fake_claude.is_file() or self.fake_claude.is_symlink() or not os.access(self.fake_claude, os.X_OK):
+            raise ValueError("expected an executable tests/fake_claude.py in the selected backend")
+        if args.data_dir is None:
+            self.data_dir = Path(tempfile.mkdtemp(prefix="wd-smoke-")).resolve()
+        else:
+            path = Path(args.data_dir).expanduser().absolute()
+            # Never follow a final symlink or reuse a directory, even an apparently empty one.
+            self.data_dir = path.parent.resolve(strict=True) / path.name
+            self.data_dir.mkdir(mode=0o700)
+        self.created = self.data_dir.lstat()
         self.log_path = self.data_dir / "smoke-server.log"
         self.server: subprocess.Popen | None = None
         self.steps: list[str] = []
@@ -178,38 +182,48 @@ class Smoke:
 
     # ---------------------------------------------------------------- environment / processes
     def _build_env(self, seed: str | None) -> dict[str, str]:
-        env = {k: v for k, v in os.environ.items() if not k.startswith("WD_") and k not in ("CLAUDECODE", "FAKE_CLAUDE_MODE", "WEB_CONCURRENCY")}
-        env["PYTHONPATH"] = str(self.backend) + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
-        env["PYTHONUNBUFFERED"] = "1"
-        env.update(
-            {
-                "WD_DATA_DIR": str(self.data_dir),
-                "WD_HOST": self.host,
-                "WD_PORT": str(self.port),
-                "WD_PUBLIC_URL": "",
-                "WD_REGISTRATION_MODE": "open",
-                "WD_SECRET_KEY": secrets.token_hex(32),
-                "WD_CLAUDE_BIN": str(self.fake_claude),
-                "WD_CLAUDE_CWD": str(self.data_dir / "claude-cwd"),
-                "WD_SMOKE_MOCK_HTTP": "1",
-                "WD_WORKER_ENABLED": "0",
-                "WD_DEV": "1",
-                "WD_TZ": "Asia/Shanghai",
-                "WD_LOG_FORMAT": "text",
-                "WD_LOG_LEVEL": "INFO",
-                "WD_CONTACT_EMAIL": "smoke@localhost",
-                "WD_AI_ENABLED": "1",
-                "WD_IMAGES_ENABLED": "1",
-                "WD_AUTH_FAKE_PROVIDERS": "1",  # slice 2-A: the fake WeChat / QQ / Apple clients + the fake consent pages (dev only; nothing leaves the box)
-            }
-        )
+        # Build from scratch. In particular no ambient database paths, proxy credentials,
+        # provider keys, Python overrides, or home-directory CLI configuration.
+        path = os.pathsep.join((str(Path(self.python).parent), os.defpath))
+        env = {
+            "PATH": path,
+            "HOME": str(self.data_dir),
+            "TMPDIR": str(self.data_dir),
+            "LANG": "C.UTF-8",
+            "PYTHONPATH": str(self.backend),
+            "PYTHONNOUSERSITE": "1",
+            "PYTHONSAFEPATH": "1",
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONUNBUFFERED": "1",
+            "WD_DATA_DIR": str(self.data_dir),
+            "WD_DB_PATH": str(self.data_dir / "word-dance.db"),
+            "WD_HOST": self.host,
+            "WD_PORT": str(self.port),
+            "WD_PUBLIC_URL": "",
+            "WD_REGISTRATION_MODE": "open",
+            "WD_SECRET_KEY": secrets.token_hex(32),
+            "WD_CLAUDE_BIN": str(self.fake_claude),
+            "WD_CLAUDE_CWD": str(self.data_dir / "claude-cwd"),
+            "WD_CLAUDE_HOME": str(self.data_dir),
+            "WD_CLAUDE_PATH": path,
+            "WD_SMOKE_MOCK_HTTP": "1",
+            "WD_WORKER_ENABLED": "0",
+            "WD_DEV": "1",
+            "WD_TZ": "Asia/Shanghai",
+            "WD_LOG_FORMAT": "text",
+            "WD_LOG_LEVEL": "INFO",
+            "WD_CONTACT_EMAIL": "smoke@localhost",
+            "WD_AI_ENABLED": "1",
+            "WD_IMAGES_ENABLED": "1",
+            "WD_AUTH_FAKE_PROVIDERS": "1",  # slice 2-A: the fake WeChat / QQ / Apple clients + the fake consent pages (dev only; nothing leaves the box)
+        }
         if seed:
             env["WD_SEED_PATH"] = str(Path(seed).resolve())
         return env
 
     def cli(self, *args: str, check: bool = True, timeout: float = 300) -> subprocess.CompletedProcess[str]:
         cmd = [self.python, "-m", "wd.cli", *args]
-        cp = subprocess.run(cmd, env=self.env, cwd=str(self.backend.parent), capture_output=True, text=True, timeout=timeout)
+        cp = subprocess.run(cmd, env=self.env, cwd=str(self.data_dir), umask=0o077, capture_output=True, text=True, timeout=timeout)
         if self.verbose:
             print(f"    $ wd {' '.join(args)} → {cp.returncode}\n{cp.stdout.strip()}\n{cp.stderr.strip()}".rstrip())
         if check and cp.returncode != 0:
@@ -217,18 +231,32 @@ class Smoke:
         return cp
 
     def start_server(self) -> None:
-        if not port_is_free(self.host, self.port):
-            raise SmokeFailure("start", f"port {self.port} is busy — pass --port")
-        log = self.log_path.open("ab")
-        self.server = subprocess.Popen(
-            [self.python, "-m", "wd.cli", "serve"],
-            env=self.env,
-            cwd=str(self.backend.parent),
-            stdout=log,
-            stderr=subprocess.STDOUT,
-            start_new_session=True,
-        )
-        log.close()
+        # Keep our listener open until cleanup, including if the child exits unexpectedly.
+        # A bind/check/close/rebind sequence could send the scenario to a different service.
+        self.listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        self.listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            self.listener.bind((self.host, self.port))
+            self.listener.listen()
+        except OSError as exc:
+            raise SmokeFailure("start", f"cannot reserve port {self.port}: {exc} (try --port 0)") from exc
+        self.port = self.listener.getsockname()[1]
+        self.base_url = f"http://{self.host}:{self.port}"
+        self.env["WD_PORT"] = str(self.port)
+        print(f"smoke: reserved {self.base_url}")
+        fd = self.listener.fileno()
+        with self.log_path.open("xb") as log:
+            self.server = subprocess.Popen(
+                [self.python, "-m", "uvicorn", "wd.main:create_app", "--factory", "--fd", str(fd),
+                 "--workers", "1", "--limit-concurrency", "200", "--no-access-log", "--no-proxy-headers"],
+                pass_fds=(fd,),
+                env=self.env,
+                cwd=str(self.data_dir),
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+                umask=0o077,
+            )
         deadline = time.monotonic() + self.startup_timeout
         import httpx
 
@@ -316,16 +344,23 @@ class Smoke:
             "finally:\n"
             "    c.close()\n"
         )
-        cp = subprocess.run([self.python, "-c", script, str(int(user_id))], env=self.env, cwd=str(self.backend.parent), capture_output=True, text=True, timeout=60)
+        cp = subprocess.run([self.python, "-c", script, str(int(user_id))], env=self.env, cwd=str(self.data_dir), umask=0o077, capture_output=True, text=True, timeout=60)
         expect(cp.returncode == 0, f"reauth code helper exited {cp.returncode}: {cp.stderr[-400:]}")
         code = cp.stdout.strip().splitlines()[-1].strip()
         expect(re.fullmatch(r"\d{6}", code) is not None, f"reauth code helper printed {code!r}")
         return code
 
     def cleanup(self, success: bool) -> None:
-        self.stop_server()
+        try:
+            self.stop_server()
+        finally:
+            if self.listener is not None:
+                self.listener.close()
         if success and not self.keep:
-            shutil.rmtree(self.data_dir, ignore_errors=True)
+            if not os.path.samestat(self.created, self.data_dir.lstat()):
+                print("smoke: directory changed during run, refusing cleanup", file=sys.stderr)
+                return
+            shutil.rmtree(self.data_dir)
         else:
             print(f"data dir kept: {self.data_dir} (server log: {self.log_path})")
 
@@ -897,7 +932,7 @@ def run_scenario(s: Smoke) -> None:
         expect(alice.error_code() == "unauthorized", f"code {alice.error_code()}")
         bob.post("/api/auth/logout", expect_status=204)
 
-    with s.step("data dir hygiene: database 0600 under wd serve"):
+    with s.step("data dir hygiene: database 0600 on the isolated server"):
         mode = os.stat(s.data_dir / "word-dance.db").st_mode & 0o777
         expect(mode == 0o600, f"word-dance.db mode {oct(mode)}")
 
@@ -908,15 +943,18 @@ def run_scenario(s: Smoke) -> None:
 # -------------------------------------------------------------------------------------------- main
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="word-Dance end-to-end smoke test against a throwaway instance (fake claude, mocked providers)")
-    p.add_argument("--port", type=int, default=8010, help="port of the throwaway instance (default 8010)")
-    p.add_argument("--data-dir", default=None, help="data directory to use (default: a fresh temporary directory)")
+    p.add_argument("--port", type=int, default=8010, help="loopback port (default 8010, 0 selects an available port)")
+    p.add_argument("--data-dir", help="new directory to create under an existing parent (default: fresh temporary directory)")
     p.add_argument("--keep", action="store_true", help="keep the data directory after a successful run")
     p.add_argument("--seed", default=None, help="WD_SEED_PATH override (default: the shipped data/seed/vocab.jsonl.gz)")
     p.add_argument("--startup-timeout", type=float, default=180.0, help="seconds to wait for /api/health (the first start imports the seed)")
-    p.add_argument("--python", default=sys.executable, help="interpreter for `wd serve` / `wd worker-once` (default: this one)")
+    p.add_argument("--python", default=sys.executable, help="interpreter for uvicorn and wd CLI commands (default: this one)")
     p.add_argument("--backend", default=None, help="backend/ directory to run (default: this checkout's; point it at another checkout to smoke that tree)")
     p.add_argument("-v", "--verbose", action="store_true", help="print every CLI invocation")
-    return p.parse_args(argv)
+    args = p.parse_args(argv)
+    if not 0 <= args.port <= 65535:
+        p.error("--port must be between 0 and 65535")
+    return args
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -926,14 +964,18 @@ def main(argv: list[str] | None = None) -> int:
     except ImportError:
         print("smoke: httpx is required (it is pinned in backend/requirements.txt — run with .venv/bin/python)", file=sys.stderr)
         return 2
-    s = Smoke(args)
-    if not s.fake_claude.is_file():
-        print(f"smoke: {s.fake_claude} missing", file=sys.stderr)
+    try:
+        s = Smoke(args)
+    except FileExistsError:
+        print("smoke: --data-dir must be a new directory. Refusing to reuse an existing path.", file=sys.stderr)
+        return 2
+    except (OSError, ValueError) as e:
+        print(f"smoke: {e}", file=sys.stderr)
         return 2
     print(f"smoke: backend {s.backend}, data dir {s.data_dir}, port {s.port}, fake claude, mocked providers, registration open")
     ok = False
     try:
-        with s.step("start `wd serve` (worker threads off) and wait for /api/health"):
+        with s.step("start isolated uvicorn (worker threads off) and wait for /api/health"):
             s.start_server()
         run_scenario(s)
         ok = True

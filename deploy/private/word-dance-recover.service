@@ -1,0 +1,14 @@
+[Unit]
+Description=Recover an interrupted Word Dance program switch before boot
+Before=word-dance.service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/python3 -IB /usr/local/lib/word-dance-private/server.py recover
+UMask=0077
+TimeoutStartSec=180
+
+[Install]
+RequiredBy=word-dance.service

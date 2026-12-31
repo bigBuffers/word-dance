@@ -55,6 +55,69 @@
   --word-size: clamp(1.25rem, 5.5vw, 1.9rem);
 }
 
+/* The row has a stable width even inside a centred flex card. useFitWord measures
+   the title at its preferred size with the actual font and room for the speaker. */
+.word-head--large,
+.word-head--large .word-head__row {
+  width: 100%;
+}
+
+.word-head--large .word-head__row {
+  flex-wrap: nowrap;
+  column-gap: 10px;
+}
+
+.word-head--large .word-head__display {
+  width: max-content;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 4rem;
+  letter-spacing: -0.02em;
+}
+
+.word-head--large.word-head--md .word-head__display {
+  font-size: 3.25rem;
+}
+
+.word-head--large .speak {
+  flex: none;
+  position: relative;
+  color: var(--brand-ink);
+  background: var(--brand-soft);
+  border-radius: 50%;
+}
+
+.word-head--large .speak.is-speaking {
+  color: var(--on-brand);
+  background: var(--brand);
+}
+
+.word-head--large .speak svg {
+  width: 22px;
+  height: 22px;
+}
+
+.word-head--large .word-head__row:has(.dword) {
+  padding-top: 1.75rem;
+}
+
+.word-head--large .dword-stage,
+.word-head--large .dword {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.word-head__display[data-wrap] .dword {
+  display: inline-flex;
+  flex-wrap: wrap;
+  row-gap: 28px;
+  justify-content: center;
+}
+
+.word-head__display[data-wrap] .dword__chunk {
+  max-width: 100%;
+}
+
 .word-head__meta {
   display: flex;
   align-items: center;
@@ -71,6 +134,7 @@
 .word-head__phonetic {
   font-family: var(--font-word);
   letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
 }
 
 /* ---------- DancingWord (单词之舞, FRONTEND §6.5) ---------- */
@@ -231,6 +295,8 @@
 /* syllable chips under the headword: rab · bit, the stressed chunk filled */
 .syl {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: inherit;
   gap: var(--space-1);
   list-style: none;
   margin: 0;

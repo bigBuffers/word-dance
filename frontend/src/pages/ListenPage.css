@@ -267,6 +267,19 @@
   color: var(--brand-ink);
 }
 
+.listen__word-row {
+  width: 100%;
+}
+
+.listen__word-row .listen__word {
+  width: max-content;
+  margin-inline: auto;
+}
+
+.listen__word-row--large .listen__word {
+  font-size: 4rem;
+}
+
 .listen__word {
   font-family: var(--font-word);
   font-size: clamp(2rem, 10vw, 3rem);

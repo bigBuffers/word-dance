@@ -27,6 +27,7 @@ from typing import Any, Mapping
 from .. import db
 from ..config import Settings
 from ..images import activate_svg
+from ..images import service as image_service
 from ..images import style as image_style
 from ..images.sanitize_svg import count_bare_ampersands
 from ..interfaces import Job
@@ -155,6 +156,10 @@ def handle_generate_svg(ctx: JobContext, jobs: list[Job]) -> None:
                 _skip(conn, job, wid, "svg_budget_disabled", now=now)
                 continue
             requested = job.payload.get("requested") is True
+            guard = job.payload.get("refresh_guard")
+            if guard is not None and not image_service.refresh_matches(conn, wid, guard):
+                queue.finish(conn, job.id, {"skipped": "image_changed"}, now=now)
+                continue
             if not requested and str(getattr(cfg, "ai_provider", "") or "") == "split":
                 _skip(conn, job, wid, "split_mode", now=now)  # a learner-time card queued before the switch: the template card serves (AI_FALLBACK_MODEL §4.3)
                 continue
@@ -195,7 +200,15 @@ def handle_generate_svg(ctx: JobContext, jobs: list[Job]) -> None:
                 repairs = count_bare_ampersands(svg)  # the sanitiser's own CDATA-aware count, not a plain BARE_AMP_RE.findall
                 # svg-v3 (跳动图卡): the motion / highlight / memory line the model names are data — validated and recorded by images.dancing
                 stage = {"display": str(word["display"]), "motion": structured.get("motion"), "highlight": structured.get("highlight"), "hook_zh": structured.get("hook_zh")}
-                image_id = activate_svg(conn, cfg, wid, svg, alt, now=now, model=result.model_used, prompt_version=SVG_PROMPT_VERSION, stage=stage)
+                # The admin's target can change during generation. Check it again under the activation lock.
+                with db.maybe_tx(conn):
+                    if guard is not None and not image_service.refresh_matches(conn, wid, guard):
+                        queue.finish(conn, job.id, {"skipped": "image_changed", "cost_usd": round(result.cost_usd, 6)}, now=now)
+                        continue
+                    if not requested and _has_active_image(conn, wid):
+                        queue.finish(conn, job.id, {"skipped": "photo_active", "cost_usd": round(result.cost_usd, 6)}, now=now)
+                        continue
+                    image_id = activate_svg(conn, cfg, wid, svg, alt, now=now, model=result.model_used, prompt_version=SVG_PROMPT_VERSION, stage=stage)
             except ValueError as e:  # images.sanitize_svg.SvgRejected is a ValueError
                 mark_failed(conn, wid, now=now)
                 queue.finish(conn, job.id, {"rejected": str(e)[:300], "cost_usd": round(result.cost_usd, 6)}, now=now)

@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/Button';
 import { cx } from '@/components/ui/cx';
 import { CloseIcon } from '@/components/ui/icons';
 import { useLocalPref } from '@/hooks/useLocalPref';
+import { useUpdateChecks } from '@/pwa/updates';
 import { zh } from '@/i18n/zh';
 import { routePaths } from '@/routes';
 import { TabBar, type ShellBadges } from './TabBar';
@@ -229,6 +230,7 @@ export function AppLayout() {
     if (user?.onboarding_state === 'done') return warmTabCode();
   }, [user?.onboarding_state]);
   useTodayBadgeCheck(user?.onboarding_state === 'done', location.pathname, sessionKey);
+  useUpdateChecks(location.pathname);
   useTabBarHeight(isPhone && !bare);
 
   const badges: ShellBadges = {

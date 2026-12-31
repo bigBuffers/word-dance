@@ -134,7 +134,7 @@ def create_third_party_account(
     _check_provider(provider)
     if int(conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]) == 0:
         raise ApiError("setup_required")  # never an admin from a third party: the first account is a username + password (API.md 2)
-    mode = cfg.registration_mode
+    mode = security.registration_mode(conn, cfg)
     if mode == "closed":
         raise ApiError("registration_closed")
     if mode == "invite":

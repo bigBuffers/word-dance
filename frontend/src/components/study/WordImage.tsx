@@ -24,7 +24,7 @@ export interface WordImageProps {
   showImages: boolean;
   /** The user's image_word setting; false asks for a memory card without its word layer (every other image is unaffected). */
   imageWord: boolean;
-  /** Alt text (content.image_alt_zh, else the image's alt_zh, else the word); a memory card's own alt_zh comes before it. */
+  /** The content's suggested scene. A stock photo may depict something else. */
   alt?: string | null;
   /** The headword a dancing card prints on its ground (with `imageWord` on); without it such a card is shown as a plain picture. */
   word?: string;
@@ -33,7 +33,10 @@ export interface WordImageProps {
   /** The learner's dance setting for a dancing card; omitted → 'off' (the picture and its word stay still). */
   danceMode?: DanceMode;
   onRefresh?: () => void;
+  /** Direct refresh, a missing-picture retry, or a suggestion for review. */
+  refreshLabel?: string;
   onFlag?: () => void;
+  reporting?: boolean;
   /** refresh-image in flight. */
   refreshing?: boolean;
   /**
@@ -92,7 +95,7 @@ export function memoryLines(image: ImageMeta, shown: boolean, mnemonic: string |
   return mnemonic ? { text: mnemonic, note: null } : null;
 }
 
-export function WordImage({ image, showImages, imageWord, alt, word, dance, danceMode = 'off', onRefresh, onFlag, refreshing = false, onFailed, onLoaded, className }: WordImageProps) {
+export function WordImage({ image, showImages, imageWord, alt, word, dance, danceMode = 'off', onRefresh, refreshLabel = zh.word.changeImage, onFlag, reporting = false, refreshing = false, onFailed, onLoaded, className }: WordImageProps) {
   const src = imageSrc(image, imageWord);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -106,9 +109,15 @@ export function WordImage({ image, showImages, imageWord, alt, word, dance, danc
   if (!showImages) return null;
   const caption = imageCaption(image);
   const landing = image.kind === 'photo' ? image.attribution?.landing_url : null;
-  // a memory card's alt_zh is the scene of this very picture, written with it (and true of both variants); the content's
-  // image_alt_zh was written before the card existed and describes a picture nobody drew, so here the card's own text wins
-  const altText = (image.word_layer && image.alt_zh?.trim()) || alt?.trim() || image.alt_zh || '';
+  // Older stock photos copied their search brief into alt_zh, even on a bad match.
+  const description = image.alt_zh?.trim();
+  const brief = alt?.trim();
+  let altText = description || brief || '';
+  if (image.kind === 'photo' && (!description || description === brief)) {
+    altText = image.attribution?.title?.trim() || '';
+  } else if (image.kind === 'card' && word) {
+    altText = `${zh.word.generatedCard} · ${word}`;
+  }
   // a memory card is not offered for replacement (design D6): the provider chain would put a stock picture in its place
   const refresh = image.word_layer ? undefined : onRefresh;
   // inline: a dancing card always (its word is printed by the page); a memory card while its word layer is shown and the word has a dance
@@ -169,12 +178,12 @@ export function WordImage({ image, showImages, imageWord, alt, word, dance, danc
         {(refresh || onFlag) && (
           <span className="word-image__actions">
             {refresh && (
-              <Button variant="ghost" size="sm" loading={refreshing} onClick={refresh}>
-                {zh.word.changeImage}
+              <Button variant="ghost" size="sm" disabled={reporting} loading={refreshing} onClick={refresh}>
+                {refreshLabel}
               </Button>
             )}
             {onFlag && (
-              <Button variant="ghost" size="sm" disabled={refreshing} onClick={onFlag}>
+              <Button variant="ghost" size="sm" disabled={refreshing || reporting} onClick={onFlag}>
                 {zh.word.flagImage}
               </Button>
             )}

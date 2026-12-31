@@ -298,7 +298,11 @@ def _readings(w: str, raw: list[tuple[int, int]], phon: str) -> list[Reading]:
     bases = [Reading(tuple(raw))]
     fe = _drop_final_e(w, raw)
     if fe:
-        silent_first = bool(phon) and phon[-1] not in _VOWELS and phon[-1] != "ː"
+        # In -ture /tʃə/ the u supplies the last vowel. Trying to drop an
+        # internal e first would mute the stressed e of ad·ven·ture.
+        silent_first = (bool(phon) and phon[-1] not in _VOWELS and phon[-1] != "ː") or (
+            w.endswith("ture") and phon.endswith("tʃə")
+        )
         bases.insert(0 if silent_first else 1, Reading(tuple(fe), None, True))
     out: list[Reading] = []
     for base in bases:

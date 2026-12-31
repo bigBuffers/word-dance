@@ -1,0 +1,7 @@
+[Unit]
+Description=Word Dance nightly encrypted backup
+[Timer]
+OnCalendar=*-*-* 04:15:00 Asia/Shanghai
+Persistent=yes
+[Install]
+WantedBy=timers.target

@@ -15,7 +15,7 @@ import sqlite3
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from .. import __version__, db
+from .. import __version__, db, security
 from ..clock import now_iso
 from ..schemas import HealthResponse
 
@@ -31,7 +31,7 @@ def health(request: Request):
     try:
         conn = db.connect(cfg.db_path, check_same_thread=False)
         try:
-            conn.execute("SELECT 1").fetchone()
+            mode = security.registration_mode(conn, cfg)
             users = int(conn.execute("SELECT COUNT(*) FROM users").fetchone()[0])
         finally:
             conn.close()
@@ -41,7 +41,7 @@ def health(request: Request):
     return HealthResponse(
         status="ok",
         version=__version__,
-        registration_mode=cfg.registration_mode,
+        registration_mode=mode,
         needs_setup=users == 0,
         sms_enabled=bool(cfg.sms_configured or getattr(request.app.state, "sms", None) is not None),  # a sender installed next to an `off` provider (tests) counts
         email_enabled=cfg.email_configured,

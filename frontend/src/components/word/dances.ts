@@ -55,7 +55,7 @@ const letter = (index: number, keyframes: Keyframe[], options: KeyframeAnimation
 const word = (keyframes: Keyframe[], options: KeyframeAnimationOptions): DanceStep => ({ target: 'word', index: 0, keyframes, options });
 
 /** Letters enter in order; the entrance of letter i starts at `delay(i)`; silent letters enter like the others. */
-export function spellPlan(spec: DanceSpec): DanceStep[] {
+export function spellPlan(spec: DanceSpec, emphasize = false): DanceStep[] {
   const syl = syllableIndexes(spec);
   const long = isLong(spec);
   const step = long ? LETTER_MS_LONG : LETTER_MS;
@@ -65,7 +65,7 @@ export function spellPlan(spec: DanceSpec): DanceStep[] {
   syl.forEach((s, i) => {
     if (i > 0 && s !== syl[i - 1]) t += pause;
     steps.push(
-      letter(i, [{ opacity: 0, transform: 'translateY(0.35em) scale(0.86)' }, { opacity: 1, transform: 'none' }], {
+      letter(i, [{ opacity: emphasize ? 0.32 : 0, transform: emphasize ? 'scaleY(0.86)' : 'translateY(0.35em) scale(0.86)' }, { opacity: 1, transform: 'none' }], {
         duration: ENTER_MS,
         delay: t,
         fill: 'backwards',
@@ -88,20 +88,32 @@ export function spellDuration(spec: DanceSpec): number {
  * Syllables beat in order from `start`; the stressed one (`spec.stress`) jumps highest, scales and takes `accent`.
  * A spec without a stress mark beats evenly. Silent letters are skipped.
  */
-export function beatPlan(spec: DanceSpec, accent: string, start = spellDuration(spec)): DanceStep[] {
+export function beatPlan(spec: DanceSpec, accent: string, start = spellDuration(spec), emphasize = false): DanceStep[] {
   const syl = syllableIndexes(spec);
   const silent = new Set(spec.marks.silent);
   const steps: DanceStep[] = [];
   syl.forEach((s, i) => {
     if (silent.has(i)) return;
     const stressed = spec.stress !== null && s === spec.stress;
+    // Scale vertically only on large titles. All letters of a syllable travel
+    // together without overlapping or changing their horizontal spacing.
+    const peak = stressed
+      ? { transform: emphasize ? 'translateY(clamp(-32px, -0.5em, -26px)) scaleY(1.1)' : 'translateY(-0.6em) scale(1.18)', color: accent }
+      : { transform: emphasize ? 'translateY(clamp(-10px, -0.16em, -8px))' : 'translateY(-0.2em)' };
     steps.push(
       letter(
         i,
-        stressed
-          ? [{ transform: 'translateY(0)' }, { transform: 'translateY(-0.6em) scale(1.18)', color: accent, offset: 0.45 }, { transform: 'translateY(0)' }]
-          : [{ transform: 'translateY(0)' }, { transform: 'translateY(-0.2em)', offset: 0.45 }, { transform: 'translateY(0)' }],
-        { duration: stressed ? BEAT_STRESSED_MS : BEAT_MS, delay: start + s * BEAT_MS, easing: BEAT_EASING },
+        emphasize
+          ? [
+              { transform: 'none', easing: 'ease-in' },
+              { transform: 'scaleY(0.93)', offset: 0.1, easing: 'ease-out' },
+              { ...peak, offset: 0.42 },
+              { ...peak, offset: 0.61, easing: 'ease-in' },
+              { transform: 'scaleY(0.94)', offset: 0.88, easing: 'ease-out' },
+              { transform: 'none' },
+            ]
+          : [{ transform: 'translateY(0)' }, { ...peak, offset: 0.45 }, { transform: 'translateY(0)' }],
+        { duration: stressed ? BEAT_STRESSED_MS : BEAT_MS, delay: start + s * BEAT_MS, easing: emphasize ? 'linear' : BEAT_EASING },
       ),
     );
   });
@@ -120,17 +132,34 @@ export function twinPlan(spec: DanceSpec, start = beatDuration(spec)): DanceStep
   );
 }
 
-/** The spelling + stress choreography: spell → beats → twins. */
-export function dancePlan(spec: DanceSpec, accent: string): DanceStep[] {
+// Apply the same clock to every syllable, the doubled letters and the semantic
+// hand-off. A two-letter word still gets a clear beat, a long one finishes in 2.5 s.
+function formTiming(spec: DanceSpec, emphasize: boolean) {
   const spellEnd = spellDuration(spec);
   const beatsEnd = beatDuration(spec, spellEnd);
-  return [...spellPlan(spec), ...beatPlan(spec, accent, spellEnd), ...twinPlan(spec, beatsEnd)];
+  const natural = beatsEnd + (spec.marks.double.length ? TWIN_MS : 0);
+  const short = emphasize && spec.letters.join('').length <= 5;
+  const duration = short ? Math.max(800, Math.min(natural, 1200)) : Math.min(natural, 2500);
+  return { spellEnd, beatsEnd, duration, rate: duration / natural };
+}
+
+/** The spelling + stress choreography: spell → beats → twins. */
+export function dancePlan(spec: DanceSpec, accent: string, emphasize = false): DanceStep[] {
+  const { spellEnd, beatsEnd, rate } = formTiming(spec, emphasize);
+  // Keep the whole spelling faintly visible from the first frame, including during a replay.
+  const steps = [...spellPlan(spec, emphasize), ...beatPlan(spec, accent, spellEnd, emphasize), ...twinPlan(spec, beatsEnd)];
+  if (rate !== 1) {
+    for (const { options } of steps) {
+      options.delay = Number(options.delay) * rate;
+      options.duration = Number(options.duration) * rate;
+    }
+  }
+  return steps;
 }
 
 /** Total length of the spelling + stress choreography in ms (design principle 2: ≤ 2.5 s for the words a pupil meets). */
-export function danceDuration(spec: DanceSpec): number {
-  const beatsEnd = beatDuration(spec);
-  return spec.marks.double.length > 0 ? beatsEnd + TWIN_MS : beatsEnd;
+export function danceDuration(spec: DanceSpec, emphasize = false): number {
+  return formTiming(spec, emphasize).duration;
 }
 
 // ---------------------------------------------------------------------------------------------------- 语义舞
@@ -204,7 +233,7 @@ export interface DanceColors {
  * `glow` and `color` animate the colour — `color` pours from `colors.ink` (the heading ink, not the pose the word already wears)
  * into `colors.pose`; black plays as `dim`, white as `glow`. Returns [] when the spec has no semantic.
  */
-export function semanticPlan(spec: DanceSpec, accent: string, start = 0, colors: DanceColors = {}): DanceStep[] {
+export function semanticPlan(spec: DanceSpec, accent: string, start = 0, colors: DanceColors = {}, large = false): DanceStep[] {
   const s = spec.semantic;
   if (!s) return [];
   const n = syllableIndexes(spec).length;
@@ -218,18 +247,20 @@ export function semanticPlan(spec: DanceSpec, accent: string, start = 0, colors:
   const dim = (): DanceStep[] => whole([{ opacity: 1 }, { opacity: 0.25, offset: 0.35 }, { opacity: 0.25, offset: 0.7 }, { opacity: 1 }], { duration: 1800, easing: 'ease-in-out' });
   const glow = (): DanceStep[] =>
     whole([{ color: 'currentColor', textShadow: '0 0 0 transparent' }, { color: accent, textShadow: `0 0 0.5em ${accent}`, offset: 0.35 }, { color: accent, textShadow: `0 0 0.5em ${accent}`, offset: 0.7 }, { color: 'currentColor', textShadow: '0 0 0 transparent' }], { duration: 1800, easing: 'ease-in-out' });
+  // On enlarged headers keep jumps clear of the counter and page controls.
+  const lift = (em: number) => large ? 'translateY(max(-40px, -0.9em))' : `translateY(-${em}em)`;
   switch (s.primitive) {
     case 'rise': // up, high, climb: the word comes up from below into place
       return enterEach(() => [{ transform: 'translateY(1.1em)', opacity: 0 }, { transform: 'translateY(-0.25em)', opacity: 1, offset: 0.7 }, { transform: 'none' }], 720, ENTER_EASING);
     case 'fall': // down, low, drop: it comes down from above and lands with a bounce
-      return enterEach(() => [{ transform: 'translateY(-1.4em)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1, offset: 0.6, easing: 'cubic-bezier(0.4, 0, 1, 1)' }, { transform: 'translateY(-0.3em)', offset: 0.78 }, { transform: 'none' }], 820, SETTLE, 30);
+      return enterEach(() => [{ transform: lift(1.4), opacity: 0 }, { transform: 'translateY(0)', opacity: 1, offset: 0.6, easing: 'cubic-bezier(0.4, 0, 1, 1)' }, { transform: 'translateY(-0.3em)', offset: 0.78 }, { transform: 'none' }], 820, SETTLE, 30);
     case 'hop': // jump, hop, skip: the word crouches, springs up, lands with a squash and takes one small hop more (the squash sits on
       // the baseline: word.css gives the hop / onto word a transform-origin at its foot; the other word-level motions keep the centre)
       return whole(
         [
           { transform: 'none', easing: 'ease-in' },
           { transform: 'scaleY(0.84) scaleX(1.08)', offset: 0.12, easing: 'cubic-bezier(0.2, 0.7, 0.4, 1)' },
-          { transform: 'translateY(-1.3em) scaleY(1.08) scaleX(0.96)', offset: 0.42, easing: 'cubic-bezier(0.5, 0, 1, 1)' },
+          { transform: `${lift(1.3)} scaleY(1.08) scaleX(0.96)`, offset: 0.42, easing: 'cubic-bezier(0.5, 0, 1, 1)' },
           { transform: 'translateY(0) scaleY(0.8) scaleX(1.14)', offset: 0.6, easing: 'cubic-bezier(0.2, 0.7, 0.4, 1)' },
           { transform: 'translateY(-0.45em)', offset: 0.78, easing: 'cubic-bezier(0.5, 0, 1, 1)' },
           { transform: 'translateY(0) scaleY(0.92) scaleX(1.05)', offset: 0.9, easing: 'ease-out' },
@@ -260,8 +291,8 @@ export function semanticPlan(spec: DanceSpec, accent: string, start = 0, colors:
       return [
         ...whole(
           [
-            { transform: 'translateX(-2.4em) translateY(-1.1em)', opacity: 0.85, easing: 'ease-out' },
-            { transform: 'translateX(-1em) translateY(-1.35em)', opacity: 1, offset: 0.45, easing: 'cubic-bezier(0.5, 0, 1, 1)' },
+            { transform: `translateX(-2.4em) ${lift(1.1)}`, opacity: 0.85, easing: 'ease-out' },
+            { transform: `translateX(-1em) ${lift(1.35)}`, opacity: 1, offset: 0.45, easing: 'cubic-bezier(0.5, 0, 1, 1)' },
             { transform: 'translateX(0) scaleY(0.88)', offset: ONTO_TOUCHDOWN, easing: 'ease-out' },
             { transform: 'none' },
           ],
@@ -315,7 +346,7 @@ export function semanticPlan(spec: DanceSpec, accent: string, start = 0, colors:
     case 'squash': // short, flat, low: it squashes down
       return whole([{ transform: 'scaleY(1.4)' }, { transform: 'scaleY(0.7)', offset: 0.7 }, { transform: 'none' }], { duration: 1000, easing: SETTLE });
     case 'thud': // heavy, strong: it drops with a thud
-      return whole([{ transform: 'translateY(-2em)' }, { transform: 'translateY(0) scaleY(0.72) scaleX(1.18)', offset: 0.6, easing: 'cubic-bezier(0.5, 0, 1, 1)' }, { transform: 'translateY(0) scaleY(1.06)', offset: 0.8 }, { transform: 'none' }], { duration: 780 });
+      return whole([{ transform: lift(2) }, { transform: 'translateY(0) scaleY(0.72) scaleX(1.18)', offset: 0.6, easing: 'cubic-bezier(0.5, 0, 1, 1)' }, { transform: 'translateY(0) scaleY(1.06)', offset: 0.8 }, { transform: 'none' }], { duration: 780 });
     case 'float': // light, fly, balloon: it floats up and settles
       return whole([{ transform: 'translateY(0.8em)', opacity: 0.6 }, { transform: 'translateY(-0.5em) rotate(-3deg)', opacity: 1, offset: 0.55 }, { transform: 'translateY(0.1em) rotate(2deg)', offset: 0.8 }, { transform: 'none' }], { duration: 1600, easing: 'ease-in-out' });
     case 'spin': // turn, round, around: it turns once

@@ -1,0 +1,153 @@
+/* In the page flow, after the main learning action. Never cover a control or the tab bar. */
+.pwa-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--space-3);
+  row-gap: var(--space-3);
+  padding: var(--space-4);
+  background: linear-gradient(116deg, var(--brand-soft), transparent 85%), var(--bg);
+  border: 1px solid color-mix(in srgb, var(--brand) 20%, var(--line));
+  border-radius: var(--radius-l);
+  color: var(--ink);
+}
+
+.pwa-mark {
+  flex: none;
+  border-radius: 23%;
+  box-shadow: var(--shadow-1);
+}
+
+.pwa-card__body {
+  overflow-wrap: anywhere;
+}
+
+.pwa-card__body strong {
+  display: block;
+  font-size: var(--text-md);
+  line-height: 1.4;
+}
+
+.pwa-card:not(.pwa-card--update) strong {
+  padding-right: var(--space-5);
+}
+
+.pwa-card__body small {
+  margin-inline-start: var(--space-2);
+  color: var(--brand-ink);
+}
+
+.pwa-card__body p,
+.pwa-notes {
+  margin: var(--space-1) 0 0;
+  color: color-mix(in srgb, var(--muted) 75%, var(--ink));
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.pwa-notes {
+  padding-left: 1.15em;
+}
+
+.pwa-card__close {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  color: var(--muted);
+}
+
+.pwa-actions,
+.pwa-settings__row,
+.pwa-settings__version,
+.pwa-installed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pwa-actions {
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.pwa-actions .btn--ghost {
+  color: var(--muted);
+}
+
+.pwa-actions .btn--primary {
+  padding-inline: var(--space-5);
+}
+
+.pwa-settings__row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.pwa-settings__row + .pwa-settings__row {
+  align-items: start;
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.pwa-settings__row .btn {
+  color: var(--brand-ink);
+}
+
+.pwa-settings__version {
+  gap: var(--space-3);
+}
+
+.pwa-settings__version > div > div,
+.pwa-installed,
+.pwa-status {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.pwa-installed {
+  color: var(--good-ink);
+}
+
+.pwa-history {
+  flex: 1;
+  min-width: 7em;
+  font-size: var(--text-sm);
+}
+
+.pwa-history summary {
+  color: var(--brand-ink);
+  cursor: pointer;
+  line-height: var(--tap);
+}
+
+.pwa-history[open] {
+  flex-basis: 100%;
+}
+
+.pwa-history .pwa-notes {
+  margin-bottom: var(--space-3);
+}
+
+.pwa-settings .pwa-card,
+.pwa-status:not(:empty) {
+  margin-top: var(--space-2);
+}
+
+@media (min-width: 660px) {
+  .today .pwa-card {
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+  }
+  .today .pwa-actions {
+    grid-column: auto;
+  }
+  .today .pwa-card:not(.pwa-card--update) .pwa-actions {
+    margin-right: var(--space-6);
+  }
+  .today .pwa-card:not(.pwa-card--update) strong {
+    padding-right: 0;
+  }
+}

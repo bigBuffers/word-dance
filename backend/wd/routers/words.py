@@ -3,8 +3,7 @@
 Route order follows API.md §1: ``POST /api/words/batch-mark`` is registered before the dynamic routes, and
 ``GET /api/words/{id_or_lemma}`` never matches a path with a ``/``. Every route applies the §1 visibility rule
 (404 ``word_not_found`` for an invisible word). The explicit content request checks the Claude budget through
-``wd.ai.budget.can_spend`` (WP5); the image report / 换一张 go through ``wd.images`` (WP6) — except a report on a 记忆图卡,
-which is recorded and changes nothing: a reviewed card is taken down by an admin (endpoint 71), not by one learner's tap.
+``wd.ai.budget.can_spend`` (WP5). Picture reports are recorded for review. Only an admin can replace a shared image.
 """
 
 from __future__ import annotations
@@ -182,6 +181,9 @@ def detail(
     now = _now(clock)
     wid, redirected = _resolve_path(conn, me, id_or_lemma)
     data = words.word_detail(conn, wid, uid, now=now)
+    data["can_replace_image"] = me["role"] == "admin" or (
+        not data["word"]["is_public"] and images.owns_private_image(conn, int(data["word"]["id"]), uid)
+    )
     if redirected and not data.get("redirected_from"):
         data["redirected_from"] = redirected
     if data["content_state"] == "queued":
@@ -268,23 +270,21 @@ def report(
     clock: Clock = Depends(get_clock),
 ) -> dict[str, Any]:
     uid = int(me["id"])
-    word = bank.visible_word(conn, me, word_id)
-    wid = int(word["id"])
     now = _now(clock)
-    bank.check_daily_quota(conn, f"report:user:{uid}", bank.REPORTS_DAILY_CAP, now=now)
     with db.tx(conn):
+        word = bank.visible_word(conn, me, word_id)
+        wid = int(word["id"])
+        # An older client may have displayed any previous version. Accept its feedback without
+        # attributing it to a picture the learner may never have seen. Explicit null means a template.
+        if "image_id" in body.model_fields_set and body.image_id != word["active_image_id"]:
+            raise ApiError("invalid_transition", details={"reason": "image_changed"})
+        bank.check_daily_quota(conn, f"report:user:{uid}", bank.REPORTS_DAILY_CAP, now=now)
+        reason, note = body.stored_reason()
         cur = conn.execute(
             "INSERT INTO content_reports(user_id, word_id, target, reason, note, image_id, content_id, created_at) VALUES (?,?,?,?,?,?,?,?)",
-            (uid, wid, body.target, body.reason, body.note, word.get("active_image_id"), word.get("active_content_id"), now),
+            (uid, wid, body.target, reason, note, body.image_id, word.get("active_content_id"), now),
         )
         report_id = int(cur.lastrowid)
-        # A 记忆图卡 (docs/MEMORY_CARDS_DESIGN.md §8) is only reported: the row above — with image_id = the card — is the whole
-        # effect; nothing is rejected, active_image_id / image_state stay, no fetch_image is queued, so no stock picture or
-        # old-style drawing takes the place of a reviewed card because one learner tapped 不合适. The report waits as `open` in the
-        # admin's list, and resolving it with refetch_image (endpoint 71) is what rejects the card and fetches a replacement.
-        if body.target == "image" and word.get("active_image_id") is not None and not images.wears_memory_card(conn, wid):
-            # WP6: active image → rejected, system_events('image_rejected'), fetch_image with it excluded
-            images.reject_active_image(conn, wid, reason=body.reason, priority=FETCH_IMAGE_PRIORITY_USER, now=now)
     return {"id": report_id}
 
 
@@ -292,19 +292,33 @@ def report(
 @router.post("/api/words/{word_id}/image/refresh", status_code=202, response_model=schemas.ImageRefreshResponse)
 def image_refresh(
     word_id: int,
+    body: schemas.ImageRefreshRequest | None = None,
     me: dict[str, Any] = Depends(current_user),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
+    cfg: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     uid = int(me["id"])
-    word = bank.visible_word(conn, me, word_id)
-    wid = int(word["id"])
     now = _now(clock)
-    bank.check_daily_quota(conn, f"refresh:user:{uid}", bank.IMAGE_REFRESH_DAILY_CAP, now=now)
-    # WP6: the current image stays active until a replacement lands; it and every rejected one are excluded
-    job_id = images.request_refresh(conn, wid, priority=FETCH_IMAGE_PRIORITY_USER, now=now)
-    if job_id is None:
-        raise ApiError("word_not_found")
+    with db.tx(conn):
+        word = bank.visible_word(conn, me, word_id)
+        wid = int(word["id"])
+        image_id = word["active_image_id"]
+        if body is not None and body.image_id != image_id:
+            raise ApiError("invalid_transition", details={"reason": "image_changed"})
+        guard = {"image_id": image_id}
+        if image_id is not None and me["role"] != "admin":
+            if not images.owns_private_image(conn, wid, uid):
+                raise ApiError("forbidden")
+            guard["owner_id"] = uid
+        if image_id is not None and body is None:
+            raise ApiError("invalid_transition", details={"reason": "image_changed"})
+        if not cfg.images_enabled:
+            raise ApiError("invalid_transition", details={"reason": "images_disabled"})
+        bank.check_daily_quota(conn, f"refresh:user:{uid}", bank.IMAGE_REFRESH_DAILY_CAP, now=now)
+        job_id = images.request_refresh(conn, wid, priority=FETCH_IMAGE_PRIORITY_USER, now=now, refresh_guard=guard)
+        if job_id is None:
+            raise ApiError("word_not_found")
     return {"job_id": int(job_id), "image_state": "queued"}
 
 

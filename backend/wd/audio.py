@@ -1144,18 +1144,24 @@ def prewarm_pairs(cfg: Settings, pairs: list[tuple[str, str]], *, limit: int = 0
         if progress and (report.done % PREWARM_PROGRESS_EVERY == 0 or report.done == report.todo):
             progress(report)
 
-    with ThreadPoolExecutor(max_workers=SLOTS if provider in ("say", "bailian") else 1, thread_name_prefix="audio-prewarm") as pool:
-        futures = [pool.submit(one, job) for job in jobs]
+    workers = SLOTS if provider in ("say", "bailian") else 1
+    with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="audio-prewarm") as pool:
+        # Keep at most one uncounted attempt per worker. A slow first clip must
+        # not let another worker exhaust the queue before we check the streak.
+        pending = [pool.submit(one, job) for job in jobs[:workers]]
         try:
-            for i, future in enumerate(futures):
-                tally(*future.result())
+            while pending:
+                tally(*pending.pop(0).result())
                 if streak >= PREWARM_ABORT_AFTER:
                     report.aborted = True
                     pool.shutdown(wait=True, cancel_futures=True)  # the queued jobs are dropped, the running ones finish …
-                    for late in futures[i + 1 :]:
+                    for late in pending:
                         if late.done() and not late.cancelled():
                             tally(*late.result())  # … and count: a clip is on disk, or an attempt failed
                     break
+                next_job = report.done + len(pending)
+                if next_job < len(jobs):
+                    pending.append(pool.submit(one, jobs[next_job]))
         except KeyboardInterrupt:
             report.interrupted = True
             pool.shutdown(wait=False, cancel_futures=True)

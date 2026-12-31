@@ -57,6 +57,8 @@ import { useApi } from '@/hooks/useApi';
 import { useBottomBarOffset } from '@/hooks/useBottomBarOffset';
 import { useKeyboard } from '@/hooks/useKeyboard';
 import { useLocalPref } from '@/hooks/useLocalPref';
+import { useFitWord } from '@/hooks/useFitWord';
+import { useLargeWords } from '@/hooks/useLargeWords';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { DEFAULT_RATE } from '@/hooks/useSpeech';
 import { zh } from '@/i18n/zh';
@@ -333,6 +335,8 @@ function AccountListenPage() {
   const finished = state.status === 'finished';
   const current = items?.[state.index] ?? null;
   const dictation = options.mode === 'dictation';
+  const [largeWords] = useLargeWords();
+  const wordRow = useFitWord(current?.display ?? '', largeWords && !dictation);
   // `follow` flows on: a finished group with another one behind it is not an end — the stage and the transport stay as they
   // are for the render in which the effect below opens the next group: still playing when the group ended while it played,
   // still silent when the listener ended it with `next` while it did not
@@ -702,9 +706,11 @@ function AccountListenPage() {
             ) : (
               current && (
                 <>
-                  <h2 {...line('listen__word', state.segment, 'word')} lang="en">
-                    {current.display}
-                  </h2>
+                  <div className={cx('listen__word-row', largeWords && 'listen__word-row--large')} ref={wordRow}>
+                    <h2 {...line('listen__word', state.segment, 'word')} lang="en">
+                      {current.display}
+                    </h2>
+                  </div>
                   {current.phonetic && (
                     <p className="listen__phonetic" lang="en">
                       /{current.phonetic}/

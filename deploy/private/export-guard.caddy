@@ -1,0 +1,11 @@
+	# Only the deployment unit can create this temporary marker.
+	@wd_export_pause {
+		method POST
+		path /api/listen/export /api/listen/export/
+		file {
+			root /run/word-dance-rollout
+			try_files paused
+		}
+	}
+	header @wd_export_pause Retry-After "30"
+	respond @wd_export_pause "Offline audio export is temporarily paused during an update." 503

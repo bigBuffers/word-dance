@@ -44,8 +44,8 @@ Validation rules:
   ``aliyun_dm`` needs the same key id + secret file plus ``WD_SMTP_FROM`` (its sender address); the secret file follows the
   ``WD_AI_FALLBACK_API_KEY_FILE`` rule (an existing readable regular file, a group/other-readable mode warns; its first line is
   read at call time); ``WD_SMS_DAILY_CAP`` / ``WD_SMS_HOURLY_CAP`` are 0–100000 (0 = the cap is already reached),
-  ``WD_CODE_IP_HOURLY`` 1–100000, ``WD_PHONE_STALE_DAYS`` 1–3650, ``WD_CAPTCHA`` ``on`` / ``off`` (the image captcha gates only
-  the public code sends, endpoints 80 / 90) and ``WD_AI_USER_DAILY_WORDS`` 0–100000 (0 = unlimited; the per-user AI quota
+  ``WD_CODE_IP_HOURLY`` 1–100000, ``WD_PHONE_STALE_DAYS`` 1–3650, ``WD_CAPTCHA`` ``on`` / ``off`` (the image captcha gates
+  open sign-up and public code sends, endpoints 2 / 80 / 90) and ``WD_AI_USER_DAILY_WORDS`` 0–100000 (0 = unlimited; the per-user AI quota
   public sign-up relies on). An unchanged ``.env`` keeps today's behaviour: every default is the pre-0018 one;
 * third-party sign-in (docs/AUTH_SIGNUP_DESIGN.md §5.3, API.md §3.3, slice 2-A — everything ships dark): ``WD_WECHAT_APPID`` needs
   ``WD_WECHAT_SECRET_FILE`` (``Settings.wechat_configured``), ``WD_QQ_APPID`` needs ``WD_QQ_KEY_FILE`` and ``WD_QQ_CALLBACK_URL``
@@ -312,7 +312,7 @@ class Settings:
     sms_hourly_cap: int = 40  # phone codes per UTC hour for the whole site
     code_ip_hourly: int = 20  # verification-code sends per client IP per hour (endpoints 80, 85, 90)
     phone_stale_days: int = 90  # a phone identity unused this long needs a second factor at code login (the stale-phone challenge)
-    captcha: str = "on"  # on | off — the image captcha in front of the public code sends when no session exists (tests set off)
+    captcha: str = "on"  # on | off — captcha on open sign-up and anonymous code sends
     # --- third-party sign-in (docs/AUTH_SIGNUP_DESIGN.md §5.3, API.md §3.3 — slice 2-A, dark until the owner sets them) ---
     wechat_appid: str = ""  # the mini program's AppID; with wechat_secret_file turns the WeChat bridge on (endpoints 112–116)
     wechat_secret_file: str = ""  # 0600 file whose first line is the AppSecret, read at call time (delivery/wechat.py)

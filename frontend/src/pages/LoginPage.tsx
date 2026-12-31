@@ -65,7 +65,7 @@ export default function LoginPage() {
   }, [params, setParams]);
 
   const needsSetup = health?.needs_setup === true;
-  const registrationVisible = needsSetup || health?.registration_mode !== 'closed';
+  const registrationVisible = needsSetup || (!!health && health.registration_mode !== 'closed');
   const next = params.get('next');
   const registerTo = next ? `${routePaths.register}?next=${encodeURIComponent(next)}` : routePaths.register;
   const resetDone = params.get('reset') === '1';

@@ -1,13 +1,14 @@
 """``fetch_image`` job handler (DESIGN §9 pseudo-code) and the ``wd fetch-image`` / ``wd images-prune`` / ``wd images-retry`` /
 ``wd images-import`` commands.
 
-    fetch_image {word_id, exclude?: [str], provider?: str, query?: str, retry?: true, requested?: true}      (IoWorker, one job at a time)
+    fetch_image {word_id, exclude?: [str], provider?: str, query?: str, retry?: true, requested?: true, refresh_guard?: object}
+      a refresh or reported-picture replacement (API.md 29, 69, 71) checks that the expected image and any private ownership
+          still match both before a search and in the transaction that activates the result
       the active image is a 记忆图卡 (memo.is_memo) and the job is not an admin's explicit one (requested, or a provider / query
           override — API.md 69) → nothing is searched: result {"skipped": "memory_card"}, image_state back to 'ready'. A reviewed
           card is never traded for a stock picture by 换一张, a retry or a content re-generation (docs/MEMORY_CARDS_DESIGN.md §3.6).
-          A learner's 不合适 on a card queues no fetch at all (it is only recorded, API.md 28); the admin's resolution of that
-          report with refetch_image (API.md 71) rejects the card first, so the fetch it queues finds no card and is not held
-          back; `wd fetch-image` is the operator's own decision
+          A learner's report queues no fetch (API.md 28). An admin's refetch_image (API.md 71) is an explicit request
+          and keeps the card active until a successful replacement. `wd fetch-image` is the operator's own decision.
       function word (style.skip_image: dominant pos ∈ {prep, conj, det, pron, art, int, inf}) and no admin provider/query
           → no provider request, no SVG (PLAN §5.1 C5): image_state = 'failed', result skipped "function word: card only";
             an image that is already active (an earlier photo, an admin-requested SVG) is kept and image_state stays 'ready',
@@ -196,8 +197,8 @@ def _search_round(
     priority: int,
     excluded: set[str],
     used_refs: set[str],
-    alt_zh: str | None,
     now: str,
+    refresh_guard: dict[str, Any] | None = None,
 ) -> FetchOutcome | None:
     """One round of the DESIGN §9 loop (every keyword × every provider in ``chain``, in that order); the ``ready`` outcome
     of the first acceptable, downloadable candidate, or None when the round found nothing. Provider trouble is counted on
@@ -234,7 +235,12 @@ def _search_round(
                 stored = fetch.download_and_store(best, cfg)
                 if stored is None or stored.sha256 in excluded:
                     continue
-                image_id = store.activate_candidate(conn, word_id, best, stored, query=kw, alt_zh=alt_zh, score=best.extra.get("score"), now=now)
+                # No DB lock while contacting a provider. An import or another review may have won the race.
+                with db.maybe_tx(conn):
+                    if refresh_guard is not None and not service.refresh_matches(conn, word_id, refresh_guard):
+                        return FetchOutcome(STATUS_SKIPPED, detail="refresh target changed")
+                    # The content describes the desired scene, not the downloaded photo.
+                    image_id = store.activate_candidate(conn, word_id, best, stored, query=kw, alt_zh=None, score=best.extra.get("score"), now=now)
                 return FetchOutcome(
                     STATUS_READY,
                     image_id=image_id,
@@ -259,6 +265,7 @@ def fetch_for_word(
     priority: int = 20,
     allow_svg: bool = True,
     now: str | None = None,
+    refresh_guard: dict[str, Any] | None = None,
 ) -> FetchOutcome:
     """Run the DESIGN §9 chain for one word and activate the first acceptable photo. Never raises for provider trouble."""
     cfg = ctx.cfg
@@ -269,6 +276,8 @@ def fetch_for_word(
     ).fetchone()
     if row is None:
         return FetchOutcome(STATUS_SKIPPED, detail="word not found")
+    if refresh_guard is not None and not service.refresh_matches(conn, word_id, refresh_guard):
+        return FetchOutcome(STATUS_SKIPPED, detail="refresh target changed")
     word: dict[str, Any] = {k: row[k] for k in row.keys()}  # a Mapping for images.style (sqlite3.Row has no .get)
     if not cfg.images_enabled:
         return FetchOutcome(STATUS_SKIPPED, detail="images disabled")
@@ -286,9 +295,6 @@ def fetch_for_word(
         store.set_image_state(conn, word_id, STATUS_READY if has_active else STATUS_FAILED, now=now)
         return FetchOutcome(STATUS_SKIPPED, detail="function word: current image kept" if has_active else "function word: card only")
     content = _load_content(conn, word["active_content_id"])
-    alt_zh = None
-    if content and isinstance(content.get("image_alt_zh"), str):
-        alt_zh = content["image_alt_zh"].strip()[:200] or None
     detail_prefix = ""
     keywords: list[str] = []
     if query and query.strip():
@@ -306,7 +312,10 @@ def fetch_for_word(
         # An explicit request (API.md 69, `wd fetch-image --provider claude_svg`) draws even over an active photo, so it
         # carries `requested` on its own live key: folded into a fallback `svg:<id>` job it would keep that job's payload
         # (the dedupe UPSERT never rewrites payload_json) and the handler would skip it as soon as a photo is active.
-        svg_job = ctx.enqueue(conn, "generate_svg", {"word_id": int(word_id), "requested": True}, dedupe_key=f"svg:{int(word_id)}:req", priority=int(priority), now=now)
+        svg_payload: dict[str, Any] = {"word_id": int(word_id), "requested": True}
+        if refresh_guard is not None:
+            svg_payload["refresh_guard"] = refresh_guard
+        svg_job = ctx.enqueue(conn, "generate_svg", svg_payload, dedupe_key=f"svg:{int(word_id)}:req", priority=int(priority), now=now)
         return FetchOutcome(STATUS_SVG_QUEUED, svg_job_id=svg_job, detail=_with_prefix(detail_prefix, "generate_svg enqueued on request"))
 
     excluded = {str(x) for x in exclude if x} | set(service.exclude_for(conn, word_id, statuses=("rejected",)))
@@ -320,7 +329,8 @@ def fetch_for_word(
             except ValueError as e:
                 return FetchOutcome(STATUS_SKIPPED, detail=_with_prefix(detail_prefix, str(e)))
             outcome = _search_round(
-                ctx, conn, word_id, chain, keywords, round_style=round_style, priority=int(priority), excluded=excluded, used_refs=used_refs, alt_zh=alt_zh, now=now
+                ctx, conn, word_id, chain, keywords, round_style=round_style, priority=int(priority), excluded=excluded, used_refs=used_refs, now=now,
+                refresh_guard=refresh_guard,
             )
             if outcome is not None:
                 outcome.detail = _with_prefix(detail_prefix, outcome.detail)
@@ -330,7 +340,7 @@ def fetch_for_word(
 
     # DESIGN §9 / §0.1 row 7: the Claude SVG stands in only when NO acceptable photo exists. A 换一张 that finds nothing
     # new keeps the current image — it is never traded for a drawing, and the SVG sub-cap is not spent on a word that
-    # already has a picture. (The report flow is unaffected: reject_active_image clears active_image_id first.)
+    # already has a picture. This also applies when an admin requests a replacement after a report.
     has_active = service.active_image_row(conn, word_id) is not None
     svg_job_id = None
     if not has_active and _svg_allowed(cfg, int(priority), allow_svg) and service.word_is_studied(conn, word_id, now):
@@ -369,8 +379,24 @@ def handle_fetch_image(ctx: JobContext, jobs: list[Job]) -> None:
             try:
                 # docs/MEMORY_CARDS_DESIGN.md §3.6: a 换一张 from a client that still shows the button, an automatic retry, a
                 # content job's fetch — none of them may trade a reviewed 记忆图卡 for whatever the providers return
-                keep_card = not explicit_request(payload) and memo.is_memo(service.active_image_row(conn, word_id))
-                outcome = None if keep_card else fetch_for_word(ctx, conn, word_id, exclude=exclude, provider=provider, query=query, priority=job.priority, now=ctx.now())
+                explicit = explicit_request(payload)
+                keep_card = not explicit and memo.is_memo(service.active_image_row(conn, word_id))
+                guard = payload.get("refresh_guard")
+                if guard is None and not explicit:
+                    # Old learner jobs and automatic jobs carry no proof of which image was seen. Only fill a gap.
+                    guard = {"image_id": None}
+                outcome = None if keep_card else fetch_for_word(
+                    ctx, conn, word_id, exclude=exclude, provider=provider, query=query, priority=job.priority, now=ctx.now(), refresh_guard=guard
+                )
+                if guard is not None and outcome is not None and outcome.status == STATUS_SKIPPED:
+                    # A picture or a private word's ownership can change while waiting. Leave a follow-up in charge.
+                    conn.execute(
+                        "UPDATE words SET image_state = CASE WHEN active_image_id IS NULL THEN 'failed' ELSE 'ready' END, "
+                        "updated_at = ? WHERE id = ? AND image_state = 'queued' AND NOT EXISTS ("
+                        "SELECT 1 FROM jobs WHERE type = 'fetch_image' AND id <> ? AND status IN ('queued','running') "
+                        "AND (dedupe_key = ? OR dedupe_key LIKE ?))",
+                        (ctx.now(), word_id, job.id, f"image:{word_id}", f"image:{word_id}:r%"),
+                    )
             except Exception as e:  # noqa: BLE001 — a provider/DB hiccup must not take the IoWorker down
                 log.exception("fetch_image job %d crashed", job.id, extra={"job_id": job.id, "job_type": job.type})
                 if queue.fail(conn, job.id, f"{e.__class__.__name__}: {e}"[:1000], now=ctx.now()) == "dead":
@@ -702,7 +728,7 @@ def import_cards(conn: sqlite3.Connection, cfg: Settings, directory: Path, manif
                 if restored:
                     report.restored.append(key)
                 continue
-            # a learner's 不合适 only records a report; an admin who then resolved it with refetch_image took THIS picture down. A
+            # A historical explicit rejection took THIS picture down. A
             # whole-manifest run (the next batch's) must not bring it back as one more `imported` line — naming the word does
             retired = None if only else store.retired_memo(conn, word_id, card)
             if retired is not None:

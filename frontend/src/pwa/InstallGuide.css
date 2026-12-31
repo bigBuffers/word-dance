@@ -1,0 +1,74 @@
+.install-guide__intro {
+  margin-bottom: var(--space-2);
+}
+
+.install-guide__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.install-guide__steps li {
+  display: grid;
+  grid-template-columns: var(--tap) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+}
+
+.install-guide__steps li + li {
+  border-top: 1px solid var(--line);
+}
+
+.install-guide__steps li:last-child {
+  padding-bottom: var(--space-1);
+}
+
+.install-guide__symbol {
+  display: grid;
+  place-items: center;
+  height: var(--tap);
+  border-radius: var(--radius);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}
+
+.install-guide__steps li:last-child .install-guide__symbol {
+  background: var(--good-soft);
+  color: var(--good-ink);
+}
+
+.install-guide__steps p {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  margin: var(--space-1) 0 0;
+  line-height: 1.6;
+}
+
+.install-guide__copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  margin-top: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--bg-2);
+  font-size: var(--text-sm);
+}
+
+.install-guide__url {
+  flex: 1 1 12em;
+  overflow-wrap: anywhere;
+  -webkit-user-select: all;
+  user-select: all;
+}
+
+.install-guide__copy [role="status"]:not(:empty) {
+  flex-basis: 100%;
+  color: var(--brand-ink);
+}
+
+.install-guide__copy [role="status"]:empty {
+  display: none;
+}

@@ -9,10 +9,11 @@ import { BrandName } from '@/components/brand/BrandName';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/client';
-import type { RegisterBody } from '@/api/endpoints';
+import type { CaptchaToken, RegisterBody } from '@/api/endpoints';
 import type { CodeChannel } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { Button } from '@/components/ui/Button';
+import { CaptchaField } from '@/components/ui/CaptchaField';
 import { CodeSignIn } from '@/components/ui/CodeSignIn';
 import { Field } from '@/components/ui/Field';
 import { usePageTitle } from '@/hooks/usePageTitle';
@@ -33,6 +34,8 @@ export default function RegisterPage() {
   const [password2, setPassword2] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
+  const [captcha, setCaptcha] = useState<CaptchaToken | null>(null);
+  const [nonce, setNonce] = useState(0);
   const [invite, setInvite] = useState('');
   const [touched, setTouched] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +49,7 @@ export default function RegisterPage() {
   const mode = health?.registration_mode ?? 'open';
   const closed = !needsSetup && mode === 'closed';
   const verified = !needsSetup && mode === 'verified';
+  const requireCaptcha = !needsSetup && mode === 'open' && health?.captcha === true;
   const showInvite = !needsSetup && mode === 'invite';
   // the channels the server can send a code on (API.md 1); none → the code sign-up cannot happen here
   const channels: CodeChannel[] = [...(health?.sms_enabled ? (['phone'] as const) : []), ...(health?.email_enabled ? (['email'] as const) : [])];
@@ -69,17 +73,27 @@ export default function RegisterPage() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setTouched(true);
-    if (!valid || busy) return;
+    if (!health || !valid || busy) return;
+    if (requireCaptcha && !captcha) {
+      setError(zh.errors.captchaRequired);
+      return;
+    }
     setBusy(true);
     setError(null);
     const body: RegisterBody = { username: trimmedUser, password };
     if (displayName.trim()) body.display_name = displayName.trim();
     if (trimmedEmail) body.email = trimmedEmail;
+    if (requireCaptcha && captcha) body.captcha = captcha;
     if (showInvite) body.invite_code = invite.trim();
     try {
       await register(body);
     } catch (err) {
       setError(validationFieldMessages(err) ?? errorMessage(err));
+      if (requireCaptcha) {
+        setCaptcha(null);
+        setNonce((n) => n + 1);
+      }
+      void refreshHealth();
       setBusy(false);
     }
   };
@@ -96,7 +110,9 @@ export default function RegisterPage() {
           {zh.auth.firstUser}
         </div>
       )}
-      {closed ? (
+      {!health ? (
+        <Button onClick={() => void refreshHealth()}>{zh.common.retry}</Button>
+      ) : closed ? (
         <>
           <p className="auth__error" role="status">
             {zh.errors.registrationClosed}
@@ -163,6 +179,7 @@ export default function RegisterPage() {
                 {(control) => <input {...control} type="text" value={invite} autoComplete="off" autoCapitalize="characters" spellCheck={false} onChange={(e) => setInvite(e.target.value)} />}
               </Field>
             )}
+            {requireCaptcha && <CaptchaField nonce={nonce} onChange={setCaptcha} disabled={busy} />}
             {error && (
               <p className="auth__error" role="alert">
                 {error}

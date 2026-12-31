@@ -418,13 +418,21 @@ def refetch_image(
     admin: dict[str, Any] = Depends(require_admin),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
+    cfg: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     now = _now(clock)
-    word = _word_or_404(conn, word_id)
-    wid = int(word["id"])
-    job_id = images.admin_refetch(conn, wid, provider=body.provider, query=body.query, priority=REFETCH_PRIORITY, now=now)
-    if job_id is None:
-        raise ApiError("word_not_found")
+    with db.tx(conn):
+        word = _word_or_404(conn, word_id)
+        if not cfg.images_enabled:
+            raise ApiError("invalid_transition", details={"reason": "images_disabled"})
+        if body.image_id != word["active_image_id"]:
+            raise ApiError("invalid_transition", details={"reason": "image_changed"})
+        job_id = images.admin_refetch(
+            conn, int(word["id"]), provider=body.provider, query=body.query, priority=REFETCH_PRIORITY, now=now,
+            refresh_guard={"image_id": body.image_id},
+        )
+        if job_id is None:
+            raise ApiError("word_not_found")
     return {"job_id": int(job_id)}
 
 

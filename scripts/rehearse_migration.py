@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Rehearse the pending migrations on a PRIVATE COPY of a word-Dance database and verify the result.
+"""Rehearse pending migrations on a new private SQLite snapshot. The input is always read-only.
 
-    .venv/bin/python -I scripts/rehearse_migration.py <copy-of-word-dance.db> [--keep-empty-db]
+    .venv/bin/python -I scripts/rehearse_migration.py <copy-of-word-dance.db> [--keep-copy] [--keep-empty-db]
+
+Use a complete, stable database or restored backup. Do not copy a live database file
+without its committed WAL. The script snapshots the supplied file into a new 0700
+temporary directory. The optional retention flags print the private output paths.
 
 The runbook step this implements is PLAN §2.5 (docs/analysis/2026-11-05-stages-regions-images/design/PLAN.md) step 3
 and §6 S6 — the operator copies the live database to a private directory (never ``/Users/sqin/word-dance-data`` or the
@@ -70,9 +74,13 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import shutil
 import sqlite3
+import stat
 import sys
+import tempfile
 import time
+from contextlib import closing
 from pathlib import Path
 from typing import Any, Callable
 
@@ -368,8 +376,9 @@ def check_0016(rep: Report, conn: sqlite3.Connection, before: dict[str, Any], ra
     words_cols = [c["name"] for c in columns(conn, "words")]
     rep.check("words.active_dance_id / dance_state appended last", words_cols[-2:] == ["active_dance_id", "dance_state"], str(words_cols[-2:]))
     rep.check("word_dances + ux_word_dances_active present", "word_dances" in db.table_names(conn) and int(scalar(conn, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = 'ux_word_dances_active'")) == 1)
-    ok, detail = rejected(conn, "UPDATE words SET dance_state = 'dancing' WHERE id = (SELECT MIN(id) FROM words)")
-    rep.check("words.dance_state CHECK", ok, detail)
+    # UPDATE ... WHERE id = MIN(id) silently touches zero rows on a fresh, unseeded database.
+    ok, detail = rejected(conn, "INSERT INTO words(lemma, display, source, dance_state) VALUES ('rehearsal-state-probe', 'probe', 'seed', 'dancing')")
+    rep.check("words.dance_state CHECK", ok and "dance_state" in detail, detail)
     if ran_here:
         rep.check("dance_state 'none' everywhere right after the file", int(scalar(conn, "SELECT COUNT(*) FROM words WHERE dance_state != 'none'")) == 0)
         rep.check("word_dances empty right after the file (the annotations are the job's work)", int(scalar(conn, "SELECT COUNT(*) FROM word_dances")) == 0)
@@ -628,11 +637,9 @@ def check_invariants(rep: Report, conn: sqlite3.Connection) -> None:
                 rep.check(f"invariant {name}", not violated, rest)
 
 
-def check_empty_database(rep: Report, target: Path, keep: bool) -> None:
+def check_empty_database(rep: Report, empty: Path) -> None:
     """A fresh file migrates 0001 → latest with the same table set (the install.sh path)."""
-    empty = target.with_name(target.name + ".empty-rehearsal.db")
-    for suffix in ("", "-wal", "-shm"):
-        Path(str(empty) + suffix).unlink(missing_ok=True)
+    empty.touch(mode=0o600, exist_ok=False)
     conn = db.connect(empty)
     try:
         result = db.run_migrations(conn)
@@ -643,20 +650,72 @@ def check_empty_database(rep: Report, target: Path, keep: bool) -> None:
         rep.check("empty database: K-12 defaults", (defaults.get("stages_json"), defaults.get("current_stage")) == ("'[\"xs\",\"zk\"]'", "1"))
     finally:
         conn.close()
-        if not keep:
-            for suffix in ("", "-wal", "-shm"):
-                Path(str(empty) + suffix).unlink(missing_ok=True)
+
+
+def source_state(path: Path) -> tuple:
+    """Observe the main file and journal without opening a SQLite connection on a live WAL."""
+    def identity(file: Path) -> tuple[int, ...]:
+        st = file.lstat()
+        if not stat.S_ISREG(st.st_mode):
+            raise ValueError("expected a regular database and sidecars, not links or devices")
+        return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
+
+    def sidecar(suffix: str) -> tuple[int, ...] | None:
+        try:
+            return identity(Path(str(path) + suffix))
+        except FileNotFoundError:
+            return None
+
+    main = identity(path)
+    wal, journal = sidecar("-wal"), sidecar("-journal")
+    if journal and journal[2]:
+        raise ValueError("database has a rollback journal, use a completed backup")
+    return main, wal, journal
+
+
+def private_snapshot(source: Path, target: Path) -> None:
+    """Use SQLite's backup API, never wd.db.connect (which sets WAL mode) on the input.
+
+    SQLite mode=ro can still create -wal and -shm on a writable filesystem. For
+    standalone backups immutable=1 avoids that. If a WAL exists, first stage the
+    stable pair privately so SQLite can rebuild its index without touching the source.
+    """
+    before = source_state(source)
+    target.touch(mode=0o600, exist_ok=False)
+    with tempfile.TemporaryDirectory(dir=target.parent) as scratch:
+        wal = before[1]
+        if wal and wal[2]:
+            staged = Path(scratch) / "source.db"
+            shutil.copyfile(source, staged)
+            shutil.copyfile(str(source) + "-wal", str(staged) + "-wal")
+            uri = staged.as_uri() + "?mode=ro"
+        else:
+            uri = source.as_uri() + "?mode=ro&immutable=1"
+        with closing(sqlite3.connect(uri, uri=True)) as reader, closing(sqlite3.connect(target)) as writer:
+            reader.execute("PRAGMA query_only=ON")
+            reader.backup(writer)
+            if writer.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
+                raise ValueError("source snapshot failed SQLite quick_check")
+        if source_state(source) != before:
+            raise ValueError("database changed while taking the snapshot, use a completed backup")
 
 
 # ----------------------------------------------------------------------------------------------- main
-def rehearse(target: Path, *, keep_empty_db: bool = False) -> int:
+def rehearse(target: Path, *, keep_empty_db: bool = False, keep_copy: bool = False) -> int:
     rep = Report()
-    if not target.is_file():
-        print(f"rehearse_migration: {target} is not a file (copy the database to a private directory first)", file=sys.stderr)
+    try:
+        with tempfile.TemporaryDirectory(prefix="wd-rehearsal-", delete=not keep_copy) as work:
+            private = Path(work) / "word-dance.db"
+            if keep_copy:
+                rep.info("retained private copy", str(private))
+            private_snapshot(target.expanduser().absolute(), private)
+            return _run_checks(rep, private, keep_empty_db)
+    except (OSError, sqlite3.Error, ValueError, db.MigrationError) as e:
+        print(f"rehearse_migration: {e}", file=sys.stderr)
         return 1
-    wal = Path(str(target) + "-wal")
-    if wal.is_file() and wal.stat().st_size > 0:
-        rep.info("note", f"{wal.name} is non-empty: SQLite folds it into the copy on open; a copy taken while the service ran may miss its newest commits (use `VACUUM INTO` or stop the service first)")
+
+
+def _run_checks(rep: Report, target: Path, keep_empty_db: bool) -> int:
     rep.info("sqlite", f"{sqlite3.sqlite_version} (RENAME semantics need ≥ 3.26; json_each is built in from 3.38)")
     rep.info("migrations", str(db.MIGRATIONS_DIR))
 
@@ -739,18 +798,23 @@ def rehearse(target: Path, *, keep_empty_db: bool = False) -> int:
     finally:
         conn.close()
 
-    check_empty_database(rep, target, keep_empty_db)
+    with tempfile.TemporaryDirectory(prefix="wd-empty-rehearsal-", delete=not keep_empty_db) as fresh:
+        empty = Path(fresh) / "empty-rehearsal.db"
+        if keep_empty_db:
+            rep.info("retained empty database", str(empty))
+        check_empty_database(rep, empty)
     verdict = "rehearsal OK" if rep.failed == 0 else f"rehearsal FAILED: {rep.failed} check(s)"
     print(f"{verdict} ({rep.passed} passed, {rep.failed} failed)")
     return rep.failed
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Apply the pending migrations to a PRIVATE COPY of word-dance.db and verify the result (exit status = failed checks).")
-    parser.add_argument("db", type=Path, help="the copy to migrate (never the live file)")
-    parser.add_argument("--keep-empty-db", action="store_true", help="keep <db>.empty-rehearsal.db (the fresh-database check) instead of deleting it")
+    parser = argparse.ArgumentParser(description="Snapshot a read-only word-Dance database and rehearse on a fresh private copy.")
+    parser.add_argument("db", type=Path, help="complete, stable SQLite backup or copy (read only)")
+    parser.add_argument("--keep-copy", action="store_true", help="keep the migrated private copy, which may contain sensitive data")
+    parser.add_argument("--keep-empty-db", action="store_true", help="retain the fresh-database check in its own private directory")
     args = parser.parse_args(argv)
-    return rehearse(args.db.expanduser().resolve(), keep_empty_db=bool(args.keep_empty_db))
+    return rehearse(args.db, keep_empty_db=args.keep_empty_db, keep_copy=args.keep_copy)
 
 
 if __name__ == "__main__":

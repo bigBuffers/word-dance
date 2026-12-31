@@ -41,9 +41,12 @@ import { thirdPartyEntries } from '@/components/ui/ThirdPartyRow';
 import { WechatSignIn } from '@/components/ui/WechatSignIn';
 import { STAGE_ORDER } from '@/components/word/StageChips';
 import { useApi } from '@/hooks/useApi';
+import { useLargeWords } from '@/hooks/useLargeWords';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useToast } from '@/hooks/useToast';
 import { zh } from '@/i18n/zh';
+import { WebAppSettings } from '@/pwa/WebApp';
+import { webApp } from '@/i18n/webApp';
 import { isNative, reminderPermission, requestReminderPermission, syncDailyReminder, type ReminderPermission } from '@/native/capacitor';
 import { legalUrls, routePaths } from '@/routes';
 import { isMainlandPhone, phoneToE164 } from '@/utils/auth';
@@ -483,6 +486,7 @@ function PushSection({ settings, user }: { settings: Settings; user: User }) {
 
 function LearnSection({ settings }: { settings: Settings }) {
   const { save, saved } = useSectionSaver();
+  const [largeWords, setLargeWords] = useLargeWords();
   return (
     <Section title={zh.settings.learn} saved={saved}>
       <div className="settings__row">
@@ -507,6 +511,9 @@ function LearnSection({ settings }: { settings: Settings }) {
       </div>
       <div className="settings__row">
         <Switch label={zh.settings.autoPronounce} checked={settings.auto_pronounce} onChange={(v) => void save({ auto_pronounce: v })} />
+      </div>
+      <div className="settings__row">
+        <Switch label={zh.settings.largeWords} description={zh.settings.largeWordsHint} checked={largeWords} onChange={setLargeWords} />
       </div>
       <div className="settings__row settings__row--wrap">
         <span id="settings-dance">{zh.settings.dance}</span>
@@ -1302,7 +1309,7 @@ function AboutSection() {
   return (
     <Section title={zh.settings.about}>
       <div className="settings__about">
-        {server?.version && <p>{zh.settings.version(server.version)}</p>}
+        {isNative() && server?.version && <p>{zh.settings.version(server.version)}</p>}
         <p>{zh.settings.sources.dict}</p>
         <p>{zh.settings.sources.lists}</p>
         <p>{zh.settings.sources.images}</p>
@@ -1329,6 +1336,11 @@ export default function SettingsPage() {
   return (
     <section className="page page--narrow settings">
       <h1 className="page__title">{zh.settings.title}</h1>
+      {!isNative() && (
+        <Section title={webApp.settingsTitle}>
+          <WebAppSettings />
+        </Section>
+      )}
       <PushSection settings={settings} user={user} />
       <LearnSection settings={settings} />
       <PersonalVoiceSection key={user.id} />

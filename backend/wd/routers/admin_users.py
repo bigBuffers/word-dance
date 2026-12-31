@@ -22,7 +22,7 @@ from ..ai.common import system_event
 from ..clock import local_date, to_iso
 from ..deps import get_db, require_admin
 from ..errors import ApiError
-from ..schemas import AdminUser, AdminUsersQuery, AdminUserUpdateRequest, DisputedIdentity, InviteCreatedResponse, InviteCreateRequest, InvitesResponse, Page, PageQuery
+from ..schemas import AdminRegistration, AdminRegistrationRequest, AdminUser, AdminUsersQuery, AdminUserUpdateRequest, DisputedIdentity, InviteCreatedResponse, InviteCreateRequest, InvitesResponse, Page, PageQuery
 
 log = logging.getLogger("wd.routers.admin_users")
 
@@ -72,6 +72,26 @@ def _admin_user(conn: sqlite3.Connection, row: dict[str, Any], now: datetime) ->
 def _like(q: str) -> str:
     escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     return f"%{escaped}%"
+
+
+@router.get("/api/admin/registration", response_model=AdminRegistration)
+def registration(request: Request, admin: dict[str, Any] = Depends(require_admin), conn: sqlite3.Connection = Depends(get_db)):
+    cfg = request.app.state.settings
+    return {"mode": security.registration_mode(conn, cfg), "can_toggle": cfg.registration_mode == "open"}
+
+
+@router.post("/api/admin/registration", response_model=AdminRegistration)
+def set_registration(body: AdminRegistrationRequest, request: Request, admin: dict[str, Any] = Depends(require_admin),
+                     conn: sqlite3.Connection = Depends(get_db)):
+    cfg = request.app.state.settings
+    if cfg.registration_mode != "open":
+        raise ApiError("forbidden")
+    now = to_iso(request.app.state.clock.now_utc())
+    with db.tx(conn):
+        if (security.registration_mode(conn, cfg) == "open") != body.enabled:
+            db.kv_set(conn, security.REGISTRATION_PAUSE_KEY, "0" if body.enabled else "1", now=now)
+            system_event(conn, "registration_changed", {"admin_id": admin["id"], "enabled": body.enabled}, now=now)
+        return {"mode": security.registration_mode(conn, cfg), "can_toggle": True}
 
 
 @router.get("/api/admin/users", response_model=Page[AdminUser])

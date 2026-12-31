@@ -34,7 +34,10 @@ ContentState = Literal["none", "queued", "ready", "failed"]
 ImageState = Literal["none", "queued", "ready", "failed"]
 ItemKind = Literal["review", "new", "screen", "extra"]
 WordKind = Literal["word", "phrase", "abbreviation", "proper_noun"]
-ReportReason = Literal["wrong_meaning", "unnatural_example", "bad_translation", "irrelevant_image", "inappropriate_image", "other"]
+ReportReason = Literal[
+    "wrong_meaning", "unnatural_example", "bad_translation", "irrelevant_image", "inappropriate_image",
+    "unmemorable_image", "ambiguous_image", "poor_quality_image", "other",
+]
 WebhookFormat = Literal["generic", "wecom", "feishu", "serverchan", "bark"]
 WebhookTestReason = Literal["dns_failed", "host_not_public", "connect_failed", "timeout", "tls_failed", "http_error", "invalid_url"]  # API.md 17; delivery.webhook.REASONS
 Role = Literal["user", "admin"]
@@ -312,6 +315,7 @@ def validate_username(v: str) -> str:
 
 
 class RegisterRequest(Model):
+    captcha: CaptchaToken | None = None
     username: str
     password: str
     display_name: str | None = None
@@ -1349,6 +1353,7 @@ class WordDetail(Model):
     content_state: ContentState
     content_deferred_until: str | None
     image: ImageMeta
+    can_replace_image: bool = False
     mine: UserWord | None
     redirected_from: str | None
     history: list[ReviewLogItem]
@@ -1414,14 +1419,55 @@ class BatchMarkResponse(Model):
     results: list[BatchMarkResult]
 
 
+# The original content_reports.reason CHECK accepts only the original categories. Store additional
+# categories as readable image notes under "other", so older releases can still display the reports.
+# The optional separator distinguishes a missing note from an empty one. Never parse user text twice.
+_IMAGE_LABELS = {
+    "unmemorable_image": "不够形象，难以记忆",
+    "ambiguous_image": "容易产生歧义",
+    "poor_quality_image": "图片质量较差",
+    "other": "其他",
+}
+_IMAGE_PREFIX = "【图片反馈·"
+
+
+def read_report_reason(target: str, reason: str, note: str | None) -> tuple[str, str | None]:
+    if target == "image" and reason == "other" and note and note.startswith(_IMAGE_PREFIX):
+        header, separator, text = note.partition("\n")
+        for code, label in _IMAGE_LABELS.items():
+            if header == f"{_IMAGE_PREFIX}{label}】":
+                return code, text if separator else None
+    return reason, note
+
+
 class ReportRequest(Model):
     target: Literal["content", "image", "dictionary"]
     reason: ReportReason
     note: str | None = Field(default=None, max_length=300)
+    image_id: int | None = Field(default=None, strict=True, gt=0)
+
+    @model_validator(mode="after")
+    def image_reason_matches_target(self) -> ReportRequest:
+        if self.reason in _IMAGE_LABELS and self.reason != "other" and self.target != "image":
+            raise ValueError("图片原因只能用于图片反馈")
+        return self
+
+    def stored_reason(self) -> tuple[str, str | None]:
+        # Escape literal labels in free-form notes without changing ordinary legacy notes.
+        if self.target != "image" or self.reason not in _IMAGE_LABELS:
+            return self.reason, self.note
+        if self.reason == "other" and not (self.note or "").startswith(_IMAGE_PREFIX):
+            return self.reason, self.note
+        header = f"{_IMAGE_PREFIX}{_IMAGE_LABELS[self.reason]}】"
+        return "other", header if self.note is None else f"{header}\n{self.note}"
 
 
 class ReportCreatedResponse(Model):
     id: int
+
+
+class ImageRefreshRequest(Model):
+    image_id: int | None = Field(strict=True, gt=0)
 
 
 class ImageRefreshResponse(Model):
@@ -2422,6 +2468,15 @@ class DisputedIdentity(Model):
     current_user_id: int | None
 
 
+class AdminRegistration(Model):
+    mode: RegistrationMode
+    can_toggle: bool
+
+
+class AdminRegistrationRequest(Model):
+    enabled: bool = Field(strict=True)
+
+
 class AdminUsersQuery(Model):
     q: str | None = Field(default=None, max_length=64)
     page: int = Field(default=1, ge=1)
@@ -2561,6 +2616,7 @@ class JobIdResponse(Model):
 
 
 class RefetchImageRequest(Model):
+    image_id: int | None = Field(default=None, strict=True, gt=0)
     provider: Literal["wikimedia", "openverse", "pixabay", "pexels", "claude_svg"] | None = None
     query: str | None = Field(default=None, max_length=100)
 
@@ -2575,6 +2631,8 @@ class Report(Model):
     user: ReportUser
     word: WordBrief
     target: Literal["content", "image", "dictionary"]
+    image_id: int | None = None
+    image_current: bool = False
     reason: ReportReason
     note: str | None
     status: Literal["open", "resolved", "dismissed"]
@@ -2585,8 +2643,27 @@ class Report(Model):
 
 class AdminReportsQuery(Model):
     status: Literal["open", "resolved", "dismissed"] = "open"
+    word_id: int | None = Field(default=None, ge=1, le=2**63 - 1)
+    image_id: int | None = Field(default=None, ge=1, le=2**63 - 1)
+    target: Literal["content", "image", "dictionary"] | None = None
     page: int = Field(default=1, ge=1)
     page_size: int = Field(default=50, ge=1, le=100)
+
+
+class ImageRankingQuery(Model):
+    page: int = Field(default=1, ge=1, le=2**31 - 1)
+    page_size: int = Field(default=50, ge=1, le=100)
+
+
+class ImageReportRanking(Model):
+    word: WordBrief
+    image_id: int
+    image_url: str
+    report_count: int
+    reporter_count: int
+    audience_count: int
+    reporter_rate: float
+    latest_at: str
 
 
 class ReportResolveRequest(Model):
@@ -2644,7 +2721,7 @@ ENDPOINT_MODELS: dict[int, tuple[type[BaseModel] | None, type[BaseModel]]] = {
     26: (MarkRequest, MarkResponse),
     27: (BatchMarkRequest, BatchMarkResponse),
     28: (ReportRequest, ReportCreatedResponse),
-    29: (None, ImageRefreshResponse),
+    29: (ImageRefreshRequest, ImageRefreshResponse),
     30: (None, ContentRequestResponse),
     31: (ScreenNextQuery, ScreenNextResponse),
     32: (ScreenVerdictRequest, ScreenResponse),

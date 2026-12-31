@@ -21,7 +21,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Request, Response
 
-from .. import __version__, audio, db, family, personal_audio, security
+from .. import __version__, audio, captcha, db, family, personal_audio, security
 from ..clock import to_iso
 from ..config import Settings
 from ..deps import client_ip, current_user, get_db
@@ -111,7 +111,7 @@ def server_flags(
     sample_only = personal_audio.trial(cfg)
     return {
         "version": __version__,
-        "registration_mode": cfg.registration_mode,
+        "registration_mode": security.registration_mode(conn, cfg),
         "email_configured": cfg.email_configured,
         "ai_enabled": bool(ai_enabled),
         "images_enabled": cfg.images_enabled,
@@ -148,6 +148,17 @@ def register(body: RegisterRequest, request: Request, response: Response, conn: 
     ip = client_ip(request)
     security.rate_limit(conn, f"register:ip:{ip}", limit=security.REGISTER_IP_LIMIT, window_s=security.REGISTER_IP_WINDOW_S, now=now)
     security.check_password(body.password, body.username)
+    # Verify a single-use challenge before the expensive password hash, even for a signed-in caller.
+    # Check enrollment again under the write lock in case an admin paused it during verification.
+    setup = conn.execute("SELECT 1 FROM users LIMIT 1").fetchone() is None
+    if not setup:
+        mode = security.registration_mode(conn, cfg)
+        if mode == "closed":
+            raise ApiError("registration_closed")
+        if mode == "open" and cfg.captcha == "on":
+            if body.captcha is None:
+                raise ApiError("captcha_required")
+            captcha.verify(conn, cfg.secret_key, body.captcha, now)
     password_hash = security.hash_password(body.password)  # bcrypt work before the write lock is taken
 
     with db.tx(conn):
@@ -156,11 +167,14 @@ def register(body: RegisterRequest, request: Request, response: Response, conn: 
             role = "admin"  # the first user ever is always admin (API.md 2, DESIGN §10)
         else:
             role = "user"
-            if cfg.registration_mode == "closed":
+            mode = security.registration_mode(conn, cfg)
+            if setup and mode == "open" and cfg.captcha == "on":
+                raise ApiError("captcha_required")
+            if mode == "closed":
                 raise ApiError("registration_closed")
-            if cfg.registration_mode == "verified":
+            if mode == "verified":
                 raise ApiError("verification_required")  # accounts come from a phone / e-mail code (endpoints 80 / 81); username + password are added later (89 / 7)
-            if cfg.registration_mode == "invite":
+            if mode == "invite":
                 if not body.invite_code or not security.consume_invite(conn, body.invite_code, now):
                     raise ApiError("invalid_invite")
         if security.username_taken(conn, body.username):

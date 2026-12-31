@@ -1,0 +1,19 @@
+[Unit]
+Description=Word Dance encrypted database, application, media and configuration snapshot
+After=word-dance-backup.service
+
+[Service]
+Type=oneshot
+UMask=0077
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/var/backups/word-dance-private
+ProtectHome=tmpfs
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -IB /usr/local/lib/word-dance-private/backup.py daily
+TimeoutStartSec=90min
+Restart=on-failure
+RestartSec=20min

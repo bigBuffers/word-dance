@@ -196,12 +196,19 @@
 }
 
 .word-detail__reasons {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: 0 0 var(--space-3);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13em), 1fr));
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-2) 0 var(--space-3);
   padding: 0;
   border: 0;
+  min-width: 0;
+}
+
+.word-detail__report-hint {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
 }
 
 .word-detail__reason {
@@ -213,6 +220,7 @@
 }
 
 .word-detail__reason input {
+  flex: none;
   width: 20px;
   height: 20px;
   margin: 0;
@@ -221,4 +229,5 @@
 
 .word-detail__report-note {
   width: 100%;
+  margin-top: var(--space-1);
 }

@@ -203,11 +203,12 @@ again. Each such word goes back to what it showed when its card arrived: the new
 template card when a report had taken that picture down (older pictures are not revived) or no earlier file is left — with
 `image_state` `failed` when the word had been fetched for before, so the nightly retry still looks for a photo. A card is never
 replaced by the automatic paths (换一张 is not offered on it, and a `fetch_image` job for such a word ends `skipped: memory_card`),
-and a learner's 不合适 on a card is only recorded: the report waits in 管理 → 内容反馈 and the card stays up. What does replace one is
-the operator's own decision: 换图 on that report (`refetch_image`, API.md 71 — the card becomes `rejected`; the next whole-manifest
-import lists it `retired` and leaves it down, `--only <lemma>` brings it back, `--undo` reports the word `kept`), the admin's 换图 on
-the word (API.md 69) and `wd fetch-image <word>` — and `wd images-prune` removes the rows and files of cards of words nobody has
-studied for N days like any other image (import again to restore them).
+and a learner's image feedback waits in 管理 → 内容反馈 while the current image stays up. Admin refetch (API.md 69 and 71)
+requires image fetching to be enabled and the image to still match. The old row becomes `superseded` only when a replacement
+lands. Historical `rejected` cards still appear as `retired` on a whole-manifest import. An explicit `--only <lemma>`
+can restore them. Check the active set before bulk imports, which can also bring superseded cards back.
+`wd images-prune` protects outstanding reports and the images needed by published release receipts.
+Use the [reviewed image batch workflow](IMAGE_RELEASE.md) for exact, reversible replacements.
 
 Dry runs: `deploy/install.sh --dry-run` prints every mutating step with a leading `+` and changes nothing;
 `deploy/install.sh --help` lists the options (`--with-caddy DOMAIN`, `--with-nginx DOMAIN`, `--with-ecdict`,
@@ -324,11 +325,11 @@ needs ≈ 1.1 GB free during extraction. Without it, words outside the seed are 
   `wd tick --once`), which `wd.cli.main` honours like `create_app` does, so Wikimedia/Openverse searches and image
   downloads are answered from `backend/tests/fixtures` (`wd.smoke_mock`) and nothing leaves the box. `--keep`
   keeps the data dir, `--port` changes the port.
-* `make dev` — `scripts/dev.sh`: backend with auto-reload on :8000 + Vite on :5173 using `./.dev-data`;
-  `WD_DEV_REAL_CLAUDE=1 make dev` uses the real CLI (spends money). Vite binds `localhost` only (`::1` on this box):
-  open `http://localhost:5173`, not `127.0.0.1:5173`; a phone on the LAN cannot reach it — run
-  `cd frontend && npm run dev -- --host` for the 360-px checks (then `http://<LAN-ip>:5173`), or use the built SPA
-  of the installed service on `http://<LAN-ip>:8000`.
+Use `make dev-local` and open `http://127.0.0.1:5173`. The API and Vite bind to IPv4 loopback.
+The former `http://localhost:5173` and `npm run dev -- --host` instructions are retired.
+For phone layouts use browser emulation. The private service has its own
+[release and recovery procedure](PRIVATE_RELEASE.md).
+
 
 Real-Claude acceptance (≤ $0.20 total) and the delivery checks are manual: see [`qa.md`](qa.md).
 

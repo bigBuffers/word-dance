@@ -4,13 +4,10 @@ Checklist for the WP8 pages (`/today`, `/study`, `/screen`, `/screen/:stage`, `/
 `/history/:batchId`). Run against a real backend (`make dev`; the fake Claude via `WD_CLAUDE_BIN` is fine) with
 a user who finished onboarding and has a few bank words. Tick every box on a **phone (360 px)** and on a
 **desktop (1280 px)**; the keyboard column applies to the desktop run. Linked from `docs/qa.md` (WP9).
-Vite binds `localhost` only (open `http://localhost:5173`, not `127.0.0.1`), so a real phone cannot reach `:5173`:
-run `cd frontend && npm run dev -- --host` (then `http://<LAN-ip>:5173`), or use the built SPA of the installed
-service on `http://<LAN-ip>:8000`, or the desktop browser's device emulation at 360 px.
-
-Dev override for the 10-minute step: start Vite with `VITE_REQUEUE_SECONDS=30 npm run dev` — the client then
-shows a requeued card 30 s after its intermediate grade instead of waiting for the server's `requeue_at`
-(the server accepts the second grade at any time, API.md 45).
+Use `make dev-local` and open `http://127.0.0.1:5173`. The API and Vite bind to IPv4 loopback.
+The former `http://localhost:5173` and `npm run dev -- --host` instructions are retired.
+For phone layouts use browser emulation. The private service has its own
+[release and recovery procedure](PRIVATE_RELEASE.md).
 
 ## 1. 今日 (`/today`)
 
@@ -126,10 +123,9 @@ U = 撤销 the last 推荐词 verdict (while its toast is visible).
 - [ ] `/words/went` → the headword `go` with 「已从“went”跳转」; `/words/bases` → 「多个可能的原形，请选择」 with the
       candidate chips `base` / `basis` linking to their detail pages; an unknown word → 「没有找到…」 + 添加生词
       (prefilled).
-- [ ] Image: 换一张 → `POST …/image/refresh` → toast 「正在换图…」 → `GET …/image` polled every 3 s until the URL
-      changes; 不合适 → `report {target:'image'}` → toast 「已收到反馈，谢谢」 and the same poll. Caption shows the
-      attribution (photo), 「AI 生成示意图」 (claude_svg) or 「系统生成卡片」 (card). A 记忆图卡 shows 不合适 only, and a
-      report on it is followed by the toast alone — no poll, the picture stays (§9).
+- [ ] Image feedback includes the displayed image ID. The picture stays in place and no polling starts.
+      Only an authorized fetch starts a poll. Caption shows the attribution (photo), 「AI 生成示意图」
+      (claude_svg) or 「系统生成卡片」 (card). A 记忆图卡 shows 不合适 only (§9).
 - [ ] Content: examples highlighted + 🔊 + 译; `queued` → 「例句生成中…」 + skeleton + 5-s poll; deferred → the
       「明天补齐」 copy without polling; `none`/`failed` → 生成例句 (`word.generateExamples`) → toast
       `word.examplesQueued`; the button is hidden for a 待校验 word (`is_valid_english === null`).
@@ -266,10 +262,9 @@ U = 撤销 the last 推荐词 verdict (while its toast is visible).
 
 「换一张」与「不合适」
 
-- [ ] 记忆图卡的详情页，图片下方只有「不合适」，没有「换一张」；图片说明是「AI 生成示意图」。其他图（照片、旧示意图、系统卡片）两个按钮都在，「换一张」照旧能换。
-- [ ] 记忆图卡上点「不合适」：提示「已收到反馈，谢谢」，图原样留着（带不带单词与开关一致），「记忆」不变，「不合适」按钮不变灰；Network 里只有一条 `POST …/report`，没有随后每 3 秒一次的 `GET …/image`；刷新页面后图卡还在。从「反馈问题」里选「配图无关」或「配图不合适」提交，结果相同。管理员在后台的举报列表里能看到这条反馈。
-- [ ] 管理员（管理 → 内容反馈）：上一条留下的反馈在列表里，状态是未处理。点「忽略」：图卡原样留着。另找一条点「换图」：这个词的记忆图卡下线，稍后换成图库的图或旧式示意图（都取不到就是系统卡片），详情页的「记忆」回到内容里的联想句，图下面「换一张」又出现了。之后运维整份重跑 `wd images-import studio/cards --manifest studio/manifest.json`：这个词列为 `retired`、图不变；加 `--only <词>` 再跑，图卡才回来。
-- [ ] 照片或旧示意图上点「不合适」照旧：同样的提示，随后「换一张」转圈、「不合适」变灰，每 3 秒轮询 `GET …/image`，换上新图（或系统卡片）后两个按钮恢复。
+- [ ] 记忆图卡只显示「不合适」。普通学习者对共享照片使用「建议换图」或「不合适」。两者都携带当前图片 ID，显示「配图反馈已提交，等待审核」。提交后不轮询，刷新后原图仍在，管理员可见反馈。
+- [ ] 允许抓图时，管理员或私人词条所有者可对普通图使用「换一张」，无图时可尝试补图。服务器关闭抓图时隐藏取图按钮，仍能反馈。
+- [ ] 在管理页核对待审记录。忽略或标记处理均保留原图。主动重新取图要求开启抓图，且反馈所指的图片仍为当前图。排队期间或取图失败时原图仍在。用旧页面或旧反馈操作已经更新的图片应被拒绝。
 
 平板和手机上的观感（上线前实际看一眼，结果写进上线记录）
 

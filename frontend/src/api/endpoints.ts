@@ -49,6 +49,7 @@ import type {
   Grade,
   GradeResponse,
   ImageMeta,
+  ImageReportRanking,
   ImportResponse,
   Job,
   ListenPlaylist,
@@ -118,6 +119,7 @@ export interface HealthResponse {
   time: string;
 }
 export interface RegisterBody {
+  captcha?: CaptchaToken;
   username: string;
   password: string;
   display_name?: string;
@@ -403,6 +405,7 @@ export type ReportTarget = 'content' | 'image' | 'dictionary';
 export interface ReportBody {
   target: ReportTarget;
   reason: ReportReason;
+  image_id?: number | null;
   note?: string;
 }
 export interface CreatedResponse {
@@ -589,11 +592,12 @@ export interface PrewarmResponse {
 }
 export type RefetchProvider = 'wikimedia' | 'openverse' | 'pixabay' | 'pexels' | 'claude_svg';
 export interface RefetchImageBody {
+  image_id?: number | null;
   provider?: RefetchProvider;
   query?: string;
 }
 export type ReportStatusFilter = 'open' | 'resolved' | 'dismissed';
-export type AdminReportsQuery = { status?: ReportStatusFilter; page?: number; page_size?: number };
+export type AdminReportsQuery = { status?: ReportStatusFilter; word_id?: number; image_id?: number; target?: ReportTarget; page?: number; page_size?: number };
 export interface AdminReportResolveBody {
   status: 'resolved' | 'dismissed';
   regenerate?: boolean;
@@ -797,7 +801,8 @@ export const batchMark = (body: BatchMarkBody) => api.post<BatchMarkResponse>('/
 // #28 POST /api/words/{id}/report
 export const reportWord = (wordId: number, body: ReportBody) => api.post<CreatedResponse>(`/api/words/${seg(wordId)}/report`, body);
 // #29 POST /api/words/{id}/image/refresh
-export const refreshWordImage = (wordId: number) => api.post<ImageRefreshResponse>(`/api/words/${seg(wordId)}/image/refresh`);
+export const refreshWordImage = (wordId: number, imageId?: number | null) =>
+  api.post<ImageRefreshResponse>(`/api/words/${seg(wordId)}/image/refresh`, imageId === undefined ? undefined : { image_id: imageId });
 // #30 POST /api/words/{id}/content/request
 export const requestWordContent = (wordId: number) => api.post<ContentRequestResponse>(`/api/words/${seg(wordId)}/content/request`);
 // #31 GET /api/screen/next
@@ -901,6 +906,13 @@ export const cardUrl = (wordId: number) => `/media/card/${seg(wordId)}.svg`;
 export const adminOverview = (signal?: AbortSignal) => api.get<AdminOverview>('/api/admin/overview', undefined, signal);
 // #55 GET /api/admin/health
 export const adminHealth = (signal?: AbortSignal) => api.get<AdminHealth>('/api/admin/health', undefined, signal);
+export interface AdminRegistration {
+  mode: ServerFlags['registration_mode'];
+  can_toggle: boolean;
+}
+export const adminRegistration = (signal?: AbortSignal) => api.get<AdminRegistration>('/api/admin/registration', undefined, signal);
+export const adminSetRegistration = (enabled: boolean) => api.post<AdminRegistration>('/api/admin/registration', { enabled });
+
 // #56 GET /api/admin/users
 export const adminUsers = (query: AdminUsersQuery = {}, signal?: AbortSignal) => api.get<Page<AdminUser>>('/api/admin/users', query, signal);
 // #57 POST /api/admin/users/{id}
@@ -932,6 +944,8 @@ export const adminRefetchImage = (wordId: number, body: RefetchImageBody = {}) =
   api.post<JobQueuedResponse>(`/api/admin/words/${seg(wordId)}/refetch-image`, body);
 // #70 GET /api/admin/reports
 export const adminReports = (query: AdminReportsQuery = {}, signal?: AbortSignal) => api.get<Page<Report>>('/api/admin/reports', query, signal);
+export const adminImageRanking = (query: { page?: number; page_size?: number } = {}, signal?: AbortSignal) =>
+  api.get<Page<ImageReportRanking>>('/api/admin/reports/image-ranking', query, signal);
 // #71 POST /api/admin/reports/{id}
 export const adminResolveReport = (reportId: number, body: AdminReportResolveBody) => api.post<Report>(`/api/admin/reports/${seg(reportId)}`, body);
 // #72 GET /api/admin/events

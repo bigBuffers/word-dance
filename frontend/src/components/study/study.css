@@ -468,13 +468,10 @@
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  /* Keep the subject and its context visible in portrait and panoramic photos. */
+  object-fit: contain;
   opacity: 0;
   transition: opacity var(--dur) var(--ease);
-}
-
-.word-image__box--flat .word-image__img {
-  object-fit: contain;
 }
 
 .word-image__img.is-loaded {

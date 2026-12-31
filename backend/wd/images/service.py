@@ -4,13 +4,9 @@
   (``memo.is_memo``: a Claude drawing whose ``prompt_version`` is ``memo-…``, docs/MEMORY_CARDS_DESIGN.md §3) says so with
   ``word_layer: true`` — its URL plus ``?plain=1`` is the same picture without the word (API.md 52) — and carries its
   ``hook_zh`` / ``note_zh``; every other picture and the card answer ``false`` / ``null`` / ``null``.
-* :func:`reject_active_image` — report flow (API.md 28, 71): active image → ``rejected``, ``fetch_image`` enqueued with
-  the rejected image excluded; returns the job id. The learner's route (28) does not come here for a 记忆图卡
-  (:func:`wears_memory_card`): one tap on 不合适 is recorded as a report and the reviewed card stays up; taking it down is
-  the admin's decision when resolving that report (71, ``refetch_image``), which does come here — the card is ``rejected``
-  before the fetch is queued, so that fetch is not held back by the guard of ``handler.handle_fetch_image``.
+* :func:`reject_active_image` — explicit internal removal. Neither feedback nor a refetch takes the current image down.
 * :func:`request_refresh` — 换一张 (API.md 29): ``fetch_image`` with ``exclude`` = the current image's ref/sha.
-* :func:`admin_refetch` — API.md 69 (``provider`` / ``query`` overrides; the job carries ``requested: true`` — the one
+* :func:`admin_refetch` — API.md 69 and 71 (``provider`` / ``query`` overrides; the job carries ``requested: true`` — the one
   ``fetch_image`` that may replace a 记忆图卡, see ``handler.handle_fetch_image``).
 * :func:`word_is_studied` — DESIGN §9: in a bank (``new``/``learning``) or in an open batch.
 * :func:`retry_if_failed` / :func:`retry_failed_studied` — the failed-image retry rules of DESIGN §9 (PLAN §5.1 C7,
@@ -82,10 +78,25 @@ def active_image_row(conn: sqlite3.Connection, word_id: int) -> sqlite3.Row | No
 
 
 def wears_memory_card(conn: sqlite3.Connection, word_id: int) -> bool:
-    """Is the word's active image a 记忆图卡 (``memo.is_memo``)? The question behind ``ImageMeta.word_layer``, asked by the
-    learner's report route before anything is rejected (API.md 28: on a card the report is only recorded) — the same test
-    ``handler.handle_fetch_image`` makes before it lets a fetch run."""
+    """Is the word's active image a 记忆图卡 (``memo.is_memo``), as in ``ImageMeta.word_layer``?"""
     return memo.is_memo(active_image_row(conn, word_id))
+
+
+def owns_private_image(conn: sqlite3.Connection, word_id: int, user_id: int) -> bool:
+    """A private provisional word can still be shared by multiple holders (API.md §1)."""
+    return conn.execute(
+        "SELECT 1 FROM words w WHERE w.id = ? AND w.is_public = 0 AND w.created_by_user_id = ? AND w.merged_into_word_id IS NULL "
+        "AND NOT EXISTS (SELECT 1 FROM user_words uw WHERE uw.word_id = w.id AND uw.user_id <> w.created_by_user_id)",
+        (word_id, user_id),
+    ).fetchone() is not None
+
+
+def refresh_matches(conn: sqlite3.Connection, word_id: int, guard: dict[str, Any]) -> bool:
+    """A fill queued on a template must not replace a picture installed before the download finished."""
+    row = conn.execute("SELECT active_image_id FROM words WHERE id = ? AND merged_into_word_id IS NULL", (word_id,)).fetchone()
+    if row is None or row["active_image_id"] != guard["image_id"]:
+        return False
+    return "owner_id" not in guard or owns_private_image(conn, word_id, guard["owner_id"])
 
 
 def image_meta(conn: sqlite3.Connection, word_id: int) -> dict[str, Any]:
@@ -161,6 +172,8 @@ def merge_fetch_payloads(existing: dict[str, Any], requested: dict[str, Any]) ->
             merged[key] = requested[key]
     if requested.get("requested") is True:
         merged["requested"] = True
+    if "refresh_guard" in requested:
+        merged["refresh_guard"] = requested["refresh_guard"]
     return merged
 
 
@@ -213,6 +226,7 @@ def enqueue_fetch(
     now: str | None = None,
     retry: bool = False,
     requested: bool = False,
+    refresh_guard: dict[str, Any] | None = None,
 ) -> int:
     """``fetch_image {word_id, exclude?, provider?, query?, retry?, requested?}`` on the live key ``image:<word_id>`` + ``image_state='queued'``.
 
@@ -234,6 +248,8 @@ def enqueue_fetch(
         payload["retry"] = True
     if requested:
         payload["requested"] = True
+    if refresh_guard is not None:
+        payload["refresh_guard"] = refresh_guard
     with maybe_tx(conn):  # BEGIN IMMEDIATE: the read-merge-write below cannot interleave with a claim
         job_id = queue.enqueue(conn, "fetch_image", payload, dedupe_key=FETCH_DEDUPE.format(word_id=int(word_id)), priority=int(priority), now=now)
         if not _fold_into_live(conn, job_id, payload, now):
@@ -261,23 +277,32 @@ def reject_active_image(conn: sqlite3.Connection, word_id: int, *, reason: str, 
         return enqueue_fetch(conn, word_id, exclude=exclude, priority=priority, now=now)
 
 
-def request_refresh(conn: sqlite3.Connection, word_id: int, *, priority: int = 10, now: str | None = None) -> int | None:
+def request_refresh(conn: sqlite3.Connection, word_id: int, *, priority: int = 10, now: str | None = None, refresh_guard: dict[str, Any] | None = None) -> int | None:
     """换一张 (API.md 29): keep the current image until a replacement lands; exclude it (and every rejected one)."""
     now = now or now_iso()
     with maybe_tx(conn):
-        if not _word_exists(conn, word_id):
+        word = conn.execute("SELECT active_image_id FROM words WHERE id = ?", (word_id,)).fetchone()
+        if word is None:
             return None
-        return enqueue_fetch(conn, word_id, exclude=exclude_for(conn, word_id), priority=priority, now=now)
+        if refresh_guard is None and word["active_image_id"] is not None:
+            refresh_guard = {"image_id": word["active_image_id"]}
+        return enqueue_fetch(conn, word_id, exclude=exclude_for(conn, word_id), priority=priority, now=now, refresh_guard=refresh_guard)
 
 
-def admin_refetch(conn: sqlite3.Connection, word_id: int, *, provider: str | None = None, query: str | None = None, priority: int = 10, now: str | None = None) -> int | None:
-    """API.md 69: a new image, optionally from one provider (``claude_svg`` goes straight to ``generate_svg``) or for a custom query.
+def admin_refetch(
+    conn: sqlite3.Connection, word_id: int, *, provider: str | None = None, query: str | None = None,
+    priority: int = 10, now: str | None = None, refresh_guard: dict[str, Any] | None = None,
+) -> int | None:
+    """API.md 69, 71: a new image, optionally from one provider (``claude_svg`` goes straight to ``generate_svg``) or for a custom query.
     The job is ``requested``: an admin's decision replaces even a 记忆图卡, which no learner-side fetch does."""
     now = now or now_iso()
     with maybe_tx(conn):
         if not _word_exists(conn, word_id):
             return None
-        return enqueue_fetch(conn, word_id, exclude=exclude_for(conn, word_id), provider=provider, query=(query or "").strip() or None, priority=priority, now=now, requested=True)
+        return enqueue_fetch(
+            conn, word_id, exclude=exclude_for(conn, word_id), provider=provider, query=(query or "").strip() or None,
+            priority=priority, now=now, requested=True, refresh_guard=refresh_guard,
+        )
 
 
 def word_is_studied(conn: sqlite3.Connection, word_id: int, now: str | None = None) -> bool:

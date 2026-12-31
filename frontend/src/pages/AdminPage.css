@@ -419,3 +419,100 @@
 .admin__form--hints > .btn {
   margin-top: calc(var(--text-sm) * 1.5 + var(--space-1));
 }
+
+/* Review the active picture and the feedback attached to that exact version. */
+.report-ranking,
+.report-list {
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.report-ranking {
+  padding-inline-start: 1.75rem;
+}
+
+.report-ranking li::marker {
+  color: var(--brand-ink);
+  font-weight: 700;
+}
+
+.report-ranking li + li,
+.report-list li {
+  border-top: 1px solid var(--line);
+}
+
+.report-ranking__row,
+.report-picture,
+.report-list li {
+  display: grid;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+
+.report-ranking__row {
+  grid-template-columns: 6rem 1fr 12rem auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-ranking__row .muted,
+.report-list__meta {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.report-picture {
+  grid-template-columns: min(44%, 19rem) 1fr;
+  overflow-wrap: anywhere;
+}
+
+.report-ranking__row img,
+.report-picture img {
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  object-fit: contain;
+  border-radius: var(--radius-s);
+  background: var(--bg);
+}
+
+.report-list li {
+  grid-template-columns: 1fr 1.35fr 1fr;
+  align-items: start;
+}
+
+.report-list p,
+.report-picture p {
+  margin: var(--space-1) 0 0;
+  white-space: pre-wrap;
+}
+
+.report-list__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+@media (max-width: 740px) {
+  .report-ranking__row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: var(--space-2);
+  }
+
+  .report-ranking__row img {
+    max-width: 8rem;
+  }
+
+  .report-ranking__row .btn {
+    justify-self: start;
+  }
+
+  .report-picture,
+  .report-list li {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+}

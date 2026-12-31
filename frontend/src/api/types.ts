@@ -13,7 +13,7 @@ export type ContentState = 'none' | 'queued' | 'ready' | 'failed';
 export type ImageState = 'none' | 'queued' | 'ready' | 'failed';
 export type ItemKind = 'review' | 'new' | 'screen' | 'extra';
 export type WordKind = 'word' | 'phrase' | 'abbreviation' | 'proper_noun';
-export type ReportReason = 'wrong_meaning' | 'unnatural_example' | 'bad_translation' | 'irrelevant_image' | 'inappropriate_image' | 'other';
+export type ReportReason = 'wrong_meaning' | 'unnatural_example' | 'bad_translation' | 'irrelevant_image' | 'inappropriate_image' | 'unmemorable_image' | 'ambiguous_image' | 'poor_quality_image' | 'other';
 export type WebhookFormat = 'generic' | 'wecom' | 'feishu' | 'serverchan' | 'bark';
 export type WebhookTestReason = 'dns_failed' | 'host_not_public' | 'connect_failed' | 'timeout' | 'tls_failed' | 'http_error' | 'invalid_url';   // endpoint 17 `reason`
 export type AiProvider = 'claude' | 'fallback';   // ai_calls.provider: the Claude CLI or the fallback HTTP provider (CLAUDE_INTEGRATION §10)
@@ -181,6 +181,7 @@ export interface WordDetail {
   content: Content | null; content_state: ContentState;
   content_deferred_until: string | null;                      // == GET /api/words/{id}/content.deferred_until (budget deferral / AI paused → no polling, 「明天补齐」 copy)
   image: ImageMeta; mine: UserWord | null; redirected_from: string | null;
+  can_replace_image?: boolean;                               // admin or sole owner of a private word (endpoint 29)
   history: ReviewLogItem[];                                   // my last 20 actions on this word
 }
 export interface ReviewLogItem {
@@ -412,6 +413,8 @@ export interface AiCall {
 }
 export interface Report {
   id: number; user: { id: number; username: string }; word: WordBrief; target: 'content' | 'image' | 'dictionary'; reason: ReportReason;
+  image_id?: number | null; image_current?: boolean;         // endpoint 71 rechecks before acting
   note: string | null; status: 'open' | 'resolved' | 'dismissed'; resolution: string | null; created_at: string; resolved_at: string | null;
 }
+export interface ImageReportRanking { word: WordBrief; image_id: number; image_url: string; report_count: number; reporter_count: number; audience_count: number; reporter_rate: number; latest_at: string }
 export interface SystemEvent { id: number; kind: string; detail: Record<string, unknown>; created_at: string }

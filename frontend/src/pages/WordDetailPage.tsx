@@ -1,13 +1,12 @@
 // WordDetailPage — `/words/:idOrLemma` (FRONTEND §5.8, API.md 23–30). Full ECDICT entry, forms chips,
 // Claude content (or the pending / deferred / failed copy with generateExamples), image with refresh-image (refresh →
-// poll `GET …/image`) and flag-image (report target image, then the same poll), SRS panel, my last 20 actions, the actions bar
+// poll `GET …/image`) and flag-image (submit for review), SRS panel, my last 20 actions, the actions bar
 // (unfamiliar / mastered / remove / reset) and the report sheet. A lemma that maps to several headwords (409
 // ambiguous_form) renders the candidate chips; `redirected_from` shows zh.word.redirected(from).
 // Memory cards (docs/MEMORY_CARDS_DESIGN.md §3.7): `settings.image_word` reaches `WordImage` like `show_images` does (off →
 // the picture without its word layer), and the mnemonic lines are the picture's own hook + caveat while it is shown — pictures
-// switched on and this one not failed to load (`failedSrc`). A report on such a picture is only recorded by the server and the
-// card stays up, so after it the page thanks and waits for nothing (`awaitNextImage`): no poll, no parked button, the same picture.
-import { useCallback, useEffect, useRef, useState } from 'react';
+// switched on and this one not failed to load (`failedSrc`). No picture report waits for a replacement.
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { errorMessage, isApiError } from '@/api/client';
 import { getWord, getWordContent, getWordImage, markWord, refreshWordImage, reportWord, requestWordContent } from '@/api/endpoints';
@@ -21,6 +20,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Sheet } from '@/components/ui/Sheet';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { Tabs } from '@/components/ui/Tabs';
 import { cx } from '@/components/ui/cx';
 import { formatDueSentence, StateBadge, stateLabel } from '@/components/word/StateBadge';
 import { WordHeader } from '@/components/word/WordHeader';
@@ -39,12 +39,21 @@ const IMAGE_POLL_MS = 3_000;
 const IMAGE_POLL_MAX = 20;
 
 type ConfirmKind = 'mastered' | 'remove' | 'reset';
+type Picture = { wordId: number; imageId: number | null };
 
-const REPORT_REASONS: readonly ReportReason[] = ['wrong_meaning', 'unnatural_example', 'bad_translation', 'irrelevant_image', 'inappropriate_image', 'other'];
+const REPORT_TABS = [
+  { key: 'content', label: zh.word.reportContent },
+  { key: 'image', label: zh.word.reportImage },
+] as const;
+type ReportTab = (typeof REPORT_TABS)[number]['key'];
+const REPORT_REASONS: Record<ReportTab, readonly ReportReason[]> = {
+  content: ['wrong_meaning', 'unnatural_example', 'bad_translation', 'other'],
+  image: ['irrelevant_image', 'unmemorable_image', 'ambiguous_image', 'poor_quality_image', 'inappropriate_image', 'other'],
+};
 
 /** API.md 28 target for a reason (image reasons → image, dictionary-only words → dictionary). */
 export function reportTargetFor(reason: ReportReason, hasContent: boolean): ReportTarget {
-  if (reason === 'irrelevant_image' || reason === 'inappropriate_image') return 'image';
+  if (reason.endsWith('_image')) return 'image';
   if (reason === 'wrong_meaning' && !hasContent) return 'dictionary';
   return 'content';
 }
@@ -107,23 +116,23 @@ function splitLines(text: string | null | undefined): string[] {
 export default function WordDetailPage() {
   const { idOrLemma = '' } = useParams();
   const key: number | string = /^\d+$/.test(idOrLemma) ? Number(idOrLemma) : idOrLemma;
-  const { settings } = useAuth();
+  const { settings, server, user } = useAuth();
   const toast = useToast();
   const { data, error, loading, reload, setData } = useApi<WordDetail>((signal) => getWord(key, signal), [idOrLemma], { keepPreviousData: false });
   usePageTitle(data ? data.word.display : zh.word.title);
 
   const [confirm, setConfirm] = useState<ConfirmKind | null>(null);
   const [acting, setActing] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
-  const [reason, setReason] = useState<ReportReason>('wrong_meaning');
+  const [reportFor, setReportFor] = useState<Picture | null>(null);
+  const [reportTab, setReportTab] = useState<ReportTab>('content');
+  const [reason, setReason] = useState<ReportReason | null>(null);
   const [note, setNote] = useState('');
   const [reporting, setReporting] = useState(false);
-  const [imageRefreshing, setImageRefreshing] = useState(false);
+  const [refreshFor, setRefreshFor] = useState<(Picture & { queued: boolean }) | null>(null);
   const [requestingContent, setRequestingContent] = useState(false);
   // the picture source that could not be loaded, as `WordImage` reports it — the source and not a flag: this page moves from
   // word to word without remounting, and a flag would take the hook of the next picture; cleared when that source arrives after all
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const imagePoll = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const patch = useCallback(
     (p: Partial<WordDetail>) => {
@@ -132,12 +141,12 @@ export default function WordDetailPage() {
     [setData],
   );
 
-  useEffect(
-    () => () => {
-      if (imagePoll.current) clearInterval(imagePoll.current);
-    },
-    [],
-  );
+  useEffect(() => {
+    setRefreshFor(null);
+    setReportFor(null);
+    setReason(null);
+    setNote('');
+  }, [idOrLemma]);
 
   // ---- content polling (5 s, max 24) while queued and not deferred ----------------------------------
   const wordId = data?.word.id ?? null;
@@ -170,67 +179,64 @@ export default function WordDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pollKey, patch]);
 
-  // ---- image: refresh-image / flag-image then poll until a new image arrives -----------------------------------
-  const startImagePoll = useCallback(
-    (id: number, previousUrl: string) => {
-      if (imagePoll.current) clearInterval(imagePoll.current);
-      let count = 0;
-      setImageRefreshing(true);
-      imagePoll.current = setInterval(async () => {
-        if (++count > IMAGE_POLL_MAX) {
-          if (imagePoll.current) clearInterval(imagePoll.current);
-          imagePoll.current = null;
-          setImageRefreshing(false);
-          return;
-        }
-        try {
-          const image = await getWordImage(id);
-          if (image.url !== previousUrl) {
-            patch({ image });
-            if (imagePoll.current) clearInterval(imagePoll.current);
-            imagePoll.current = null;
-            setImageRefreshing(false);
-          }
-        } catch {
-          /* try again on the next tick */
-        }
-      }, IMAGE_POLL_MS);
-    },
-    [patch],
-  );
+  // Only an accepted fetch gets a bounded poll. A late response must not patch the next word.
+  const imageId = data?.image.id;
+  useEffect(() => {
+    if (!refreshFor) return;
+    if (wordId !== refreshFor.wordId || imageId !== refreshFor.imageId) {
+      setRefreshFor(null);
+      return;
+    }
+    if (!refreshFor.queued) return;
+    let count = 0;
+    let cancelled = false;
+    let pending = false;
+    const timer = setInterval(async () => {
+      if (++count > IMAGE_POLL_MAX) {
+        clearInterval(timer);
+        setRefreshFor(null);
+        return;
+      }
+      if (pending) return;
+      pending = true;
+      try {
+        const image = await getWordImage(wordId);
+        if (cancelled || image.id === imageId) return;
+        setData((d) => (d?.word.id === wordId && d.image.id === imageId ? { ...d, image } : d));
+        setRefreshFor(null);
+      } catch {
+        /* try again on the next tick */
+      } finally {
+        pending = false;
+      }
+    }, IMAGE_POLL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [refreshFor, wordId, imageId, setData]);
 
-  const refreshImage = useCallback(async () => {
-    if (!data) return;
+  const reportError = (e: unknown) => {
+    if (isApiError(e) && e.details?.['reason'] === 'image_changed') {
+      setReportFor(null);
+      toast.error(zh.word.imageChanged);
+      void reload();
+    } else toast.error(errorMessage(e));
+  };
+
+  const refreshImage = async () => {
+    if (!data || refreshFor || reporting) return;
+    const request = { wordId: data.word.id, imageId: data.image.id, queued: false };
+    setRefreshFor(request);
     try {
-      await refreshWordImage(data.word.id);
+      await refreshWordImage(request.wordId, request.imageId);
       toast.toast(zh.word.changingImage);
-      startImagePoll(data.word.id, data.image.url);
+      setRefreshFor((current) => current === request ? { ...request, queued: true } : current);
     } catch (e) {
-      toast.error(errorMessage(e));
+      setRefreshFor((current) => current === request ? null : current);
+      reportError(e);
     }
-  }, [data, startImagePoll, toast]);
-
-  // After a report on the picture (flag-image, or the sheet with a picture reason): a photo or an older drawing is taken down by
-  // the report and another one fetched, so the page waits for it like after refresh-image. A memory card is not — the server
-  // records the report and keeps the card (docs/MEMORY_CARDS_DESIGN.md §8) — so there is nothing to wait for: polling would park
-  // the flag-image button for a minute and then end without a change. The toast (`zh.word.reported`) only thanks, for either.
-  const awaitNextImage = useCallback(
-    (d: WordDetail) => {
-      if (!d.image.word_layer) startImagePoll(d.word.id, d.image.url);
-    },
-    [startImagePoll],
-  );
-
-  const flagImage = useCallback(async () => {
-    if (!data) return;
-    try {
-      await reportWord(data.word.id, { target: 'image', reason: 'irrelevant_image' });
-      toast.success(zh.word.reported);
-      awaitNextImage(data);
-    } catch (e) {
-      toast.error(errorMessage(e));
-    }
-  }, [awaitNextImage, data, toast]);
+  };
 
   // ---- generateExamples ---------------------------------------------------------------------------------------
   const requestContent = useCallback(async () => {
@@ -295,18 +301,33 @@ export default function WordDetailPage() {
     else setConfirm('mastered');
   };
 
+  const openReport = (tab: ReportTab) => {
+    if (!data || reporting) return;
+    setReportFor({ wordId: data.word.id, imageId: data.image.id });
+    setReportTab(tab);
+    setReason(null);
+    setNote('');
+  };
+
   const submitReport = async () => {
-    if (!data) return;
+    if (!data || reporting || !reason) return;
+    const target = reportTab === 'image' ? 'image' : reportTargetFor(reason, data.content !== null);
+    // A refresh may finish while the sheet is open. Report exactly the picture seen at open time.
+    const picture = reportFor;
+    if (!picture || picture.wordId !== data.word.id) return;
     setReporting(true);
     try {
-      const body = { target: reportTargetFor(reason, data.content !== null), reason, ...(note.trim() ? { note: note.trim().slice(0, 300) } : {}) };
-      await reportWord(data.word.id, body);
-      toast.success(zh.word.reported);
-      setReportOpen(false);
+      await reportWord(picture.wordId, {
+        target,
+        reason,
+        ...(target === 'image' ? { image_id: picture.imageId } : {}),
+        ...(note.trim() ? { note: note.trim().slice(0, 300) } : {}),
+      });
+      toast.success(target === 'image' ? zh.word.imageReported : zh.word.reported);
+      setReportFor(null);
       setNote('');
-      if (body.target === 'image') awaitNextImage(data);
     } catch (e) {
-      toast.error(errorMessage(e));
+      reportError(e);
     } finally {
       setReporting(false);
     }
@@ -375,6 +396,7 @@ export default function WordDetailPage() {
   const pos = formatPos(word.pos);
   const showImages = settings?.show_images ?? true;
   const imageWord = settings?.image_word ?? true;
+  const canFetch = server?.images_enabled && (data.image.id === null || data.can_replace_image || user?.role === 'admin');
   // the mnemonic lines do not wait for the content: a memory card's hook comes with the picture (design D5, as on the study
   // card) — and goes with it when the picture could not be loaded: then the content's own mnemonic, as with pictures off
   const memory = memoryLines(data.image, showImages && failedSrc !== imageSrc(data.image, imageWord), content && data.content_state === 'ready' && !deferred ? content.mnemonic_zh : null);
@@ -431,7 +453,7 @@ export default function WordDetailPage() {
             {zh.word.reset}
           </Button>
         )}
-        <Button variant="ghost" onClick={() => setReportOpen(true)}>
+        <Button variant="ghost" disabled={reporting} onClick={() => openReport('content')}>
           {zh.word.report}
         </Button>
       </div>
@@ -490,9 +512,11 @@ export default function WordDetailPage() {
         word={word.display}
         dance={word.dance}
         danceMode={settings?.dance_mode ?? 'full'}
-        onRefresh={() => void refreshImage()}
-        onFlag={() => void flagImage()}
-        refreshing={imageRefreshing}
+        onRefresh={canFetch ? () => void refreshImage() : undefined}
+        refreshLabel={data.image.id === null ? zh.word.fillImage : zh.word.changeImage}
+        onFlag={() => openReport('image')}
+        reporting={reporting}
+        refreshing={refreshFor?.wordId === word.id && refreshFor.imageId === data.image.id}
         onFailed={setFailedSrc}
         onLoaded={(loadedSrc) => setFailedSrc((f) => (f === loadedSrc ? null : f))}
         className="word-detail__image"
@@ -623,30 +647,54 @@ export default function WordDetailPage() {
       />
 
       <Sheet
-        open={reportOpen}
-        onClose={() => setReportOpen(false)}
-        title={zh.word.report}
+        open={reportFor?.wordId === word.id}
+        onClose={() => setReportFor(null)}
+        dismissible={!reporting}
+        title={<>{zh.word.report} · <span lang="en">{word.display}</span></>}
         footer={
           <>
-            <Button variant="secondary" onClick={() => setReportOpen(false)} disabled={reporting}>
+            <Button variant="secondary" onClick={() => setReportFor(null)} disabled={reporting}>
               {zh.common.cancel}
             </Button>
-            <Button variant="primary" loading={reporting} onClick={() => void submitReport()}>
-              {zh.common.confirm}
+            <Button variant="primary" loading={reporting} disabled={!reason} onClick={() => void submitReport()}>
+              {zh.word.submitReport}
             </Button>
           </>
         }
       >
-        <fieldset className="word-detail__reasons">
+        <Tabs
+          items={REPORT_TABS}
+          value={reportTab}
+          aria-label={zh.word.report}
+          fill
+          onChange={(next) => {
+            if (reporting || next === reportTab) return;
+            setReportTab(next);
+            setReason(null);
+          }}
+        />
+        {reportTab === 'image' && <p className="word-detail__report-hint">{zh.word.imageReportHint}</p>}
+        <fieldset className="word-detail__reasons" disabled={reporting}>
           <legend className="visually-hidden">{zh.word.report}</legend>
-          {REPORT_REASONS.map((r) => (
+          {REPORT_REASONS[reportTab].map((r) => (
             <label key={r} className="word-detail__reason">
               <input type="radio" name="report-reason" value={r} checked={reason === r} onChange={() => setReason(r)} />
               <span>{zh.word.reportReasons[r]}</span>
             </label>
           ))}
         </fieldset>
-        <textarea className="word-detail__report-note" rows={3} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} aria-label={zh.bank.note} />
+        <label className="word-detail__report-hint">
+          {zh.word.reportNote}
+          <textarea
+            className="word-detail__report-note"
+            rows={3}
+            maxLength={300}
+            value={note}
+            disabled={reporting}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder={reportTab === 'image' ? zh.word.reportSuggestion : undefined}
+          />
+        </label>
       </Sheet>
     </section>
   );

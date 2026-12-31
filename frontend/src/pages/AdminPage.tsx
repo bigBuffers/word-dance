@@ -12,10 +12,10 @@
 // header, form label and tile caption comes from zh.admin / zh.admin.labels.
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { errorMessage, type ApiError } from '@/api/client';
+import { errorMessage, isApiError, type ApiError } from '@/api/client';
 import * as endpoints from '@/api/endpoints';
 import type { AdminInviteCreated, AdminUserUpdateBody, AiCallsResponse, PrewarmStage, ReportStatusFilter } from '@/api/endpoints';
-import type { AdminHealth, AdminMember, AdminMemberCode, AdminMemberCodesCreated, AdminOverview, AdminUser, AiCall, AiProvider, DisputedIdentity, Job, MemberCodeStatus, Page, Report, SystemEvent } from '@/api/types';
+import type { AdminHealth, AdminMember, AdminMemberCode, AdminMemberCodesCreated, AdminOverview, AdminUser, AiCall, AiProvider, DisputedIdentity, ImageReportRanking, Job, MemberCodeStatus, Page, Report, SystemEvent } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { Pager, usePagedList } from '@/components/list/Pager';
 import { SearchBox } from '@/components/list/SearchBox';
@@ -391,13 +391,53 @@ function OverviewTab() {
 // users & invites
 // ---------------------------------------------------------------------------------------------------
 
+function RegistrationControl({ state }: { state: ReturnType<typeof useApi<endpoints.AdminRegistration>> }) {
+  const [confirm, setConfirm] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+  const { refresh } = useAuth();
+  const text = zh.admin.signup;
+  if (state.error) return <ErrorBox error={state.error} onRetry={() => void state.reload()} />;
+  if (!state.data?.can_toggle) return null;
+  const open = state.data.mode === 'open';
+  const action = open ? text.pause : text.resume;
+  const submit = async () => {
+    setSaving(true);
+    try {
+      state.setData(await endpoints.adminSetRegistration(!open));
+      toast.success(zh.common.saved);
+      void refresh().catch(() => undefined);
+    } catch (e) {
+      toast.error(errorMessage(e));
+      void state.reload();
+    } finally {
+      setConfirm(false);
+      setSaving(false);
+    }
+  };
+  return (
+    <section className="card admin__card" aria-labelledby="admin-registration">
+      <div className="admin__toolbar">
+        <h2 id="admin-registration">{text.title}</h2>
+        <span className={open ? 'tag tag--brand' : 'tag tag--warn'} role="status">{open ? text.open : text.paused}</span>
+        <Button size="sm" onClick={() => setConfirm(true)} disabled={saving || state.loading}>{action}</Button>
+      </div>
+      <p className="muted">{open ? text.allow : text.stopped}</p>
+      <ConfirmDialog open={confirm} title={action} message={open ? text.deny : text.allow} confirmLabel={action}
+        busy={saving} onConfirm={submit} onCancel={() => setConfirm(false)} />
+    </section>
+  );
+}
+
 function UsersTab() {
   const tz = useTz();
   const toast = useToast();
   const { user: me } = useAuth();
   const [q, setQ] = useState('');
   const users = usePagedList<AdminUser, Page<AdminUser>>((page, signal) => endpoints.adminUsers({ ...(q ? { q } : {}), page, page_size: PAGE_SIZE }, signal), [q]);
-  const invites = useApi((signal) => endpoints.adminInvites(signal), []);
+  const registration = useApi(endpoints.adminRegistration, []);
+  const showInvites = registration.data?.mode === 'invite';
+  const invites = useApi((signal) => endpoints.adminInvites(signal), [], { enabled: showInvites });
   const [busyId, setBusyId] = useState<number | null>(null);
   const [resetFor, setResetFor] = useState<AdminUser | null>(null);
   const [newPassword, setNewPassword] = useState('');
@@ -460,6 +500,7 @@ function UsersTab() {
 
   return (
     <div className="admin__stack">
+      <RegistrationControl state={registration} />
       <section className="card admin__card" aria-labelledby="admin-users">
         <h2 id="admin-users">{zh.admin.tabs.users}</h2>
         <div className="admin__toolbar">
@@ -536,7 +577,7 @@ function UsersTab() {
         <Pager page={users.page} pageSize={PAGE_SIZE} total={users.total} loading={users.loading} onChange={users.goTo} />
       </section>
 
-      <section className="card admin__card" aria-labelledby="admin-invites">
+      {showInvites && <section className="card admin__card" aria-labelledby="admin-invites">
         <h2 id="admin-invites">{zh.admin.invite}</h2>
         <form className="admin__form" onSubmit={createInvite}>
           <Field label={L.maxUses}>{(c) => <input {...c} type="number" min={1} max={100} value={maxUses} onChange={(e) => setMaxUses(e.target.value)} />}</Field>
@@ -590,7 +631,7 @@ function UsersTab() {
             </table>
           </div>
         )}
-      </section>
+      </section>}
 
       <DisputedIdentities />
 
@@ -1315,21 +1356,103 @@ function AiTab() {
 // reports
 // ---------------------------------------------------------------------------------------------------
 
+const RANK_PAGE_SIZE = 5;
+const rankCopy = zh.admin.ranking;
+const reportPercent = new Intl.NumberFormat('zh-CN', { style: 'percent', maximumFractionDigits: 1 });
+
 function ReportsTab() {
+  const [selected, setSelected] = useState<ImageReportRanking | null>(null);
+  const ranking = usePagedList<ImageReportRanking, Page<ImageReportRanking>>(
+    (page, signal) => endpoints.adminImageRanking({ page, page_size: RANK_PAGE_SIZE }, signal),
+    [],
+  );
+
+  const select = (picture: ImageReportRanking | null) => {
+    setSelected(picture);
+    window.scrollTo({ top: 0 });
+  };
+
+  return (
+    <div className="admin__stack">
+      {selected ? (
+        <section className="card admin__card">
+          <Button variant="ghost" size="sm" onClick={() => select(null)}>
+            ← {rankCopy.back}
+          </Button>
+          <div className="report-picture">
+            <img src={selected.image_url} alt={selected.word.display} />
+            <div>
+              <Link to={routePaths.word(selected.word.id)} lang="en">{selected.word.display}</Link>
+              <p>{selected.word.translation_short}</p>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section className="card admin__card" aria-labelledby="admin-ranking">
+          <h2 id="admin-ranking">{rankCopy.title}</h2>
+          {ranking.error && <ErrorBox error={ranking.error} onRetry={() => void ranking.reload()} />}
+          {ranking.loading && !ranking.data && <Skeleton lines={3} />}
+          {!ranking.loading && !ranking.error && ranking.total === 0 && <p className="muted">{rankCopy.empty}</p>}
+          {ranking.total > 0 && (
+            <>
+              <ol className="report-ranking" start={(ranking.page - 1) * RANK_PAGE_SIZE + 1}>
+                {ranking.items.map((r) => (
+                  <li key={r.image_id}>
+                    <div className="report-ranking__row">
+                      <img src={r.image_url} alt="" loading="lazy" />
+                      <div>
+                        <Link to={routePaths.word(r.word.id)} lang="en">{r.word.display}</Link>
+                        <span className="muted">{r.word.translation_short}</span>
+                      </div>
+                      <div>
+                        <strong>{rankCopy.people(formatInt(r.reporter_count), formatInt(r.audience_count))}</strong>
+                        <span className="muted">{reportPercent.format(r.reporter_rate)} · {rankCopy.reports(formatInt(r.report_count))}</span>
+                      </div>
+                      <Button size="sm" onClick={() => select(r)} disabled={ranking.loading}>{rankCopy.review}</Button>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <Pager page={ranking.page} pageSize={RANK_PAGE_SIZE} total={ranking.total} loading={ranking.loading} onChange={ranking.goTo} />
+              <p className="admin__footnote">{rankCopy.hint}</p>
+            </>
+          )}
+        </section>
+      )}
+      <ReportInbox key={selected?.image_id ?? 'all'} picture={selected} onReviewed={() => {
+        if (ranking.page > 1 && ranking.items.length === 1) ranking.reset();
+        else void ranking.reload();
+      }} />
+    </div>
+  );
+}
+
+function ReportInbox({ picture, onReviewed }: { picture: ImageReportRanking | null; onReviewed: () => void }) {
+  const { server } = useAuth();
   const tz = useTz();
   const toast = useToast();
   const [status, setStatus] = useState<ReportStatusFilter>('open');
-  const reports = usePagedList<Report, Page<Report>>((page, signal) => endpoints.adminReports({ status, page, page_size: PAGE_SIZE }, signal), [status]);
+  const reports = usePagedList<Report, Page<Report>>(
+    (page, signal) => endpoints.adminReports({ status, page, page_size: PAGE_SIZE, word_id: picture?.word.id, image_id: picture?.image_id }, signal),
+    [status, picture],
+  );
   const [busyId, setBusyId] = useState<number | null>(null);
 
   const resolve = async (r: Report, body: { status: 'resolved' | 'dismissed'; regenerate?: boolean; refetch_image?: boolean }) => {
     setBusyId(r.id);
     try {
-      const res = await endpoints.adminResolveReport(r.id, body);
-      reports.setItems((prev) => prev.map((x) => (x.id === r.id ? res : x)).filter((x) => x.status === status));
-      toast.success(zh.common.saved);
+      await endpoints.adminResolveReport(r.id, body);
+      if (reports.page > 1 && reports.items.length === 1) reports.reset();
+      else void reports.reload();
+      if (r.target === 'image') onReviewed();
+      toast.success(body.refetch_image ? zh.word.changingImage : zh.common.saved);
     } catch (e) {
-      toast.error(errorMessage(e));
+      const reason = isApiError(e) && e.details?.['reason'];
+      if (reason === 'image_changed' || reason === 'report_closed') {
+        toast.error(reason === 'image_changed' ? zh.admin.staleImage : zh.admin.reportClosed);
+        void reports.reload();
+        onReviewed();
+      } else toast.error(reason === 'images_disabled' ? zh.admin.imagesDisabled : errorMessage(e));
     } finally {
       setBusyId(null);
     }
@@ -1342,6 +1465,7 @@ function ReportsTab() {
         <select
           aria-label={L.status}
           value={status}
+          disabled={busyId !== null}
           onChange={(e) => {
             setStatus(e.target.value as ReportStatusFilter);
             reports.reset();
@@ -1349,73 +1473,60 @@ function ReportsTab() {
         >
           {REPORT_STATUSES.map((s) => (
             <option key={s} value={s}>
-              {s}
+              {zh.admin.reportStatuses[s]}
             </option>
           ))}
         </select>
-        <span className="muted">{reports.data ? formatInt(reports.total) : ''}</span>
+        <span className="muted">{reports.data ? rankCopy.reports(formatInt(reports.total)) : ''}</span>
       </div>
       {reports.error && <ErrorBox error={reports.error} onRetry={() => void reports.reload()} />}
-      <div className="table-scroll">
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th>{L.id}</th>
-              <th>{L.word}</th>
-              <th>{L.user}</th>
-              <th>{L.target}</th>
-              <th>{zh.word.report}</th>
-              <th>{L.note}</th>
-              <th>{L.createdAt}</th>
-              <th>{L.status}</th>
-              <th>{zh.word.actions}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {reports.items.map((r) => (
-              <tr key={r.id}>
-                <td className="num">{r.id}</td>
-                <td>
-                  <Link to={routePaths.word(r.word.id)} lang="en">
-                    {r.word.display}
-                  </Link>
-                </td>
-                <td>{r.user.username}</td>
-                <td>{r.target}</td>
-                <td>{zh.word.reportReasons[r.reason]}</td>
-                <td className="wrap">{r.note ?? ''}</td>
-                <td>
-                  <When iso={r.created_at} tz={tz} />
-                </td>
-                <td>
-                  <StatusTag status={r.status} />
-                  {r.resolution ? <code title={r.resolution}> {truncate(r.resolution, 40)}</code> : null}
-                </td>
-                <td>
-                  {r.status === 'open' && (
-                    <div className="actions">
-                      {r.target !== 'image' && (
-                        <Button size="sm" disabled={busyId === r.id} onClick={() => void resolve(r, { status: 'resolved', regenerate: true })}>
-                          {zh.admin.regenerate}
-                        </Button>
-                      )}
-                      {r.target !== 'content' && (
-                        <Button size="sm" disabled={busyId === r.id} onClick={() => void resolve(r, { status: 'resolved', refetch_image: true })}>
-                          {zh.admin.refetchImage}
-                        </Button>
-                      )}
-                      <Button size="sm" variant="ghost" disabled={busyId === r.id} onClick={() => void resolve(r, { status: 'dismissed' })}>
-                        {zh.admin.dismiss}
-                      </Button>
-                    </div>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {!reports.loading && reports.items.length === 0 && <p className="admin__empty">{zh.common.none}</p>}
+      {reports.loading && !reports.data && <Skeleton lines={3} />}
+      {!reports.error && !reports.loading && reports.items.length === 0 && <p className="admin__empty">{zh.common.none}</p>}
+      <ul className="report-list" aria-busy={reports.loading}>
+        {reports.items.map((r) => (
+          <li key={r.id}>
+            <div>
+              <Link to={routePaths.word(r.word.id)} lang="en">{r.word.display}</Link>
+              <span className="tag admin__tag">{zh.admin.reportTargets[r.target]}</span>
+              <div className="report-list__meta">
+                #{r.id} · {r.user.username} · <When iso={r.created_at} tz={tz} />
+              </div>
+            </div>
+            <div>
+              <strong>{zh.word.reportReasons[r.reason]}</strong>
+              {r.note && <p>{r.note}</p>}
+              {r.target === 'image' && r.image_current === false && <small className="muted">{zh.admin.staleImage}</small>}
+            </div>
+            {r.status === 'open' ? (
+              <div className="report-list__actions">
+                {r.target !== 'image' && (
+                  <Button size="sm" disabled={busyId !== null || reports.loading} onClick={() => void resolve(r, { status: 'resolved', regenerate: true })}>
+                    {zh.admin.regenerate}
+                  </Button>
+                )}
+                {server?.images_enabled && r.target === 'image' && r.image_current && (
+                  <Button size="sm" disabled={busyId !== null || reports.loading} onClick={() => void resolve(r, { status: 'resolved', refetch_image: true })}>
+                    {zh.admin.refetchImage}
+                  </Button>
+                )}
+                {r.target === 'image' && (
+                  <Button size="sm" disabled={busyId !== null || reports.loading} onClick={() => void resolve(r, { status: 'resolved' })}>
+                    {zh.admin.markReviewed}
+                  </Button>
+                )}
+                <Button size="sm" variant="ghost" disabled={busyId !== null || reports.loading} onClick={() => void resolve(r, { status: 'dismissed' })}>
+                  {zh.admin.dismiss}
+                </Button>
+              </div>
+            ) : (
+              <div>
+                <span className="tag">{zh.admin.reportStatuses[r.status]}</span>
+                {r.resolution && <code title={r.resolution}> {truncate(r.resolution, 40)}</code>}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
       <Pager page={reports.page} pageSize={PAGE_SIZE} total={reports.total} loading={reports.loading} onChange={reports.goTo} />
     </section>
   );

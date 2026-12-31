@@ -4,6 +4,8 @@
 import { useState } from 'react';
 import type { DanceSpec, ItemKind, Stage, WordBrief } from '@/api/types';
 import { cx } from '@/components/ui/cx';
+import { useFitWord } from '@/hooks/useFitWord';
+import { useLargeWords } from '@/hooks/useLargeWords';
 import type { Accent } from '@/hooks/useSpeech';
 import { zh } from '@/i18n/zh';
 import { DancingWord } from './DancingWord';
@@ -52,16 +54,19 @@ function lengthBucket(display: string): 'long' | 'xlong' | undefined {
 
 export function WordHeader({ word, size = 'md', kind, accent, showStages = true, onlyStages, as: Tag = 'div', className, dance, playToken = 0, autoplay = false, replay = 'form', semanticEnabled = true }: WordHeaderProps) {
   const [replays, setReplays] = useState(0);
+  const [largeWords] = useLargeWords();
+  const large = largeWords && size !== 'sm';
+  const rowRef = useFitWord(word.display, large);
   const dancing = dance !== undefined;
   const chips = dance && dance.letters.length > 1 ? dance : null;
   // StageChips always renders something when shown (a stageless word gets the dashed outside-the-lists chip), so it counts as meta.
   const hasMeta = Boolean(word.phonetic) || kind !== undefined || showStages || chips !== null;
   return (
-    <header className={cx('word-head', `word-head--${size}`, className)} data-len={lengthBucket(word.display)}>
-      <div className="word-head__row">
+    <header className={cx('word-head', `word-head--${size}`, large && 'word-head--large', className)} data-len={lengthBucket(word.display)}>
+      <div className="word-head__row" ref={rowRef}>
         {/* the letter spans are inline-block, so the heading names itself (otherwise screen readers spell r a b b i t) */}
         <Tag className="word-head__display" lang="en" aria-label={dance ? word.display : undefined}>
-          {dancing ? <DancingWord text={word.display} spec={dance} playToken={playToken + replays} autoplay={autoplay} replay={replay} semanticEnabled={semanticEnabled} /> : word.display}
+          {dancing ? <DancingWord key={word.display} text={word.display} spec={dance} emphasize={large} playToken={playToken + replays} autoplay={autoplay} replay={replay} semanticEnabled={semanticEnabled} /> : word.display}
         </Tag>
         <SpeakButton
           text={word.display}

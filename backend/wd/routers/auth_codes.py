@@ -331,7 +331,7 @@ def create_code_account(
     computed before the lock, ``password_set_at NULL`` and — for the e-mail channel — the address set and verified (an UNVERIFIED
     holder of that address loses it first, so ``ux_users_email`` cannot fire), plus the phone identity for the phone channel
     (``verified_at = last_login_at = now``). Returns the new user id; a racing duplicate surfaces as ``sqlite3.IntegrityError``."""
-    mode = cfg.registration_mode
+    mode = security.registration_mode(conn, cfg)
     if mode == "closed":
         raise ApiError("registration_closed")
     if mode == "invite":

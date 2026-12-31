@@ -8,9 +8,9 @@
 // the same way, but nothing is printed: the letters of the picture themselves dance the word's own dance (`spec` — the plans of
 // `word/dances.ts`: letters by syllable, the stress beat, then the meaning motion when it needs no stage object), in em units of
 // the drawn letters. Ids of the file are prefixed per instance, so two drawings on one page never share a gradient or a filter.
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { DanceMode, DanceSpec } from '@/api/types';
-import { OBJECT_OF, SEMANTIC_GAP_MS, danceDuration, dancePlan, semanticPlan } from '@/components/word/dances';
+import { type DanceStep, OBJECT_OF, SEMANTIC_GAP_MS, danceDuration, dancePlan, semanticPlan } from '@/components/word/dances';
 import { cx } from '@/components/ui/cx';
 import { zh } from '@/i18n/zh';
 import { BEAT_MS, HIGHLIGHT_MS, LETTER_ENTER_MS, LETTER_STEP_MS, highlightIndexes, meaningStart, motionSteps, parseStage } from './dancingMotions';
@@ -23,6 +23,8 @@ const MIDDLE = 400;
 const MAX_WORD_WIDTH = 700;
 const INK = '#2a2f45';
 const HOT = '#e8590c';
+const ENTER_RATIO = 0.5;
+const EXIT_RATIO = 0.01;
 
 export interface DancingPictureProps {
   src: string;
@@ -51,10 +53,6 @@ interface Stage {
   drawn: boolean;
   /** `drawn` only: the paths of each letter, by letter index. */
   parts: SVGElement[][];
-}
-
-function reducedMotion(): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 function anchor(el: SVGElement, origin: string) {
@@ -134,31 +132,62 @@ function drawnLetters(art: Element): SVGElement[][] {
   return Array.from(byIndex, (parts) => parts ?? []);
 }
 
+/** Start once half the picture is in view. A small scroll shouldn't restart it, but
+ * a neighbouring slide touching the viewport edge (ratio zero) is off screen. */
+function watchPicture(node: HTMLElement, update: (ratio: number) => void) {
+  if (typeof IntersectionObserver === 'function') {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (entry) update(entry.isIntersecting ? entry.intersectionRatio : 0);
+      },
+      { threshold: [EXIT_RATIO, ENTER_RATIO] },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }
+  // Older webviews: use the viewport and listen for nested scroll containers too.
+  const measure = () => {
+    const box = node.getBoundingClientRect();
+    const width = Math.max(0, Math.min(box.right, window.innerWidth) - Math.max(box.left, 0));
+    const height = Math.max(0, Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0));
+    update(box.width && box.height ? (width * height) / (box.width * box.height) : 1);
+  };
+  window.addEventListener('scroll', measure, true);
+  window.addEventListener('resize', measure);
+  measure();
+  return () => {
+    window.removeEventListener('scroll', measure, true);
+    window.removeEventListener('resize', measure);
+  };
+}
+
 export function DancingPicture({ src, word, twins, spec, mode, alt, onLoaded, onFailed, className }: DancingPictureProps) {
   const host = useRef<HTMLSpanElement>(null);
-  const stage = useRef<Stage | null>(null);
-  const running = useRef<Animation[]>([]);
-  const [ready, setReady] = useState(false);
+  const [stage, setStage] = useState<Stage | null>(null);
+  const replay = useRef<(() => void) | null>(null);
   const callbacks = useRef({ onLoaded, onFailed });
   callbacks.current = { onLoaded, onFailed };
   const twinKey = JSON.stringify(twins ?? []);
+  const specKey = JSON.stringify(spec);
 
-  const play = () => {
-    const s = stage.current;
-    running.current.forEach((a) => a.cancel());
-    running.current = [];
-    if (!s || mode === 'off' || reducedMotion() || typeof s.svg.animate !== 'function') return;
-    const run = (el: Element, frames: Keyframe[], options: KeyframeAnimationOptions) => running.current.push(el.animate(frames, options));
+  const play = (s: Stage, running: Animation[]): number | undefined => {
+    const run = (el: Element, frames: Keyframe[], options: KeyframeAnimationOptions) => running.push(el.animate(frames, options));
     if (s.drawn) {
       // a memory card: the drawn letters perform the word's own dance; a meaning motion that needs a stage object or ghost copies is left out
-      const sp = specRef.current;
+      const sp = spec;
       if (!sp) return;
       const semantic = mode === 'full' && sp.semantic && !OBJECT_OF[sp.semantic.primitive] && !['multiply', 'color', 'dim', 'glow'].includes(sp.semantic.primitive);
-      const steps = [...dancePlan(sp, 'currentColor'), ...(semantic ? semanticPlan(sp, 'currentColor', danceDuration(sp) + SEMANTIC_GAP_MS) : [])];
-      for (const st of steps) {
-        const els = st.target === 'letter' ? (s.parts[st.index] ?? []) : st.target === 'word' && s.wordGroup ? [s.wordGroup] : [];
-        els.forEach((el) => run(el, st.keyframes, st.options));
-      }
+      const perform = (steps: DanceStep[]) => {
+        for (const st of steps) {
+          const els = st.target === 'letter' ? (s.parts[st.index] ?? []) : st.target === 'word' && s.wordGroup ? [s.wordGroup] : [];
+          els.forEach((el) => run(el, st.keyframes, st.options));
+        }
+      };
+      perform(dancePlan(sp, 'currentColor'));
+      // Creating a delayed rise / fall / dash now would apply its transparent first frame
+      // throughout the spelling dance (fill: backwards). Start a separate play instead.
+      if (semantic) return window.setTimeout(() => perform(semanticPlan(sp, 'currentColor')), danceDuration(sp) + SEMANTIC_GAP_MS);
       return;
     }
     const step = (el: SVGElement, m: MotionStep, delay: number) => {
@@ -202,20 +231,64 @@ export function DancingPicture({ src, word, twins, spec, mode, alt, onLoaded, on
     if (s.actor) step(s.actor, steps.actor, start);
     if (s.wordGroup && s.lit.length === 0) step(s.wordGroup, steps.word, start);
   };
-  const playRef = useRef(play);
-  playRef.current = play;
-  const specRef = useRef(spec);
-  specRef.current = spec;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const node = host.current;
+    if (!node || !stage || stage.svg.parentNode !== node || mode === 'off' || typeof stage.svg.animate !== 'function') return;
+    const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const running: Animation[] = [];
+    let timer: number | undefined;
     let live = true;
-    setReady(false);
-    stage.current = null;
+    let visible = false;
+    let played = false;
+    const cancel = () => {
+      window.clearTimeout(timer);
+      running.forEach((a) => a.cancel());
+      running.length = 0;
+      played = false;
+    };
+    const sync = () => {
+      if (!live) return;
+      if (!visible || document.hidden || motion?.matches) return cancel();
+      if (!played) {
+        played = true;
+        timer = play(stage, running);
+      }
+    };
+    const unwatch = watchPicture(node, (ratio) => {
+      visible = ratio >= (visible ? EXIT_RATIO : ENTER_RATIO);
+      sync();
+    });
+    document.addEventListener('visibilitychange', sync);
+    if (motion?.addEventListener) motion.addEventListener('change', sync);
+    else motion?.addListener?.(sync);
+    replay.current = () => {
+      cancel();
+      visible = true; // a tap can arrive before the observer's first callback
+      sync();
+    };
+    return () => {
+      live = false;
+      replay.current = null;
+      unwatch();
+      document.removeEventListener('visibilitychange', sync);
+      if (motion?.removeEventListener) motion.removeEventListener('change', sync);
+      else motion?.removeListener?.(sync);
+      cancel();
+    };
+    // A refreshed card can carry a new object with the same choreography.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, mode, specKey]);
+
+  // Remove the previous word before paint, even when the next drawing is still loading.
+  useLayoutEffect(() => {
+    let live = true;
+    const node = host.current;
+    setStage(null);
     fetch(src, { credentials: 'same-origin' })
       .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
       .then((text) => {
         const svg = live ? readDrawing(text) : null;
-        const node = host.current;
         if (!live) return;
         if (!svg || !node) {
           callbacks.current.onFailed?.();
@@ -237,34 +310,29 @@ export function DancingPicture({ src, word, twins, spec, mode, alt, onLoaded, on
           art.style.setProperty('font-size', `${Math.max(40, Math.round(box?.height || 160))}px`);
           anchor(art, '50% 100%');
           own.flat().forEach((el) => anchor(el, '50% 50%'));
-          stage.current = { svg, record, actor: null, wordGroup: art, letters: own.flat(), lit: [], drawn: true, parts: own };
-          setReady(true);
+          setStage({ svg, record, actor: null, wordGroup: art, letters: own.flat(), lit: [], drawn: true, parts: own });
           callbacks.current.onLoaded?.();
-          playRef.current();
           return;
         }
         let lit = word ? highlightIndexes(word, record.highlight) : [];
         if (word && lit.length === 0) lit = (JSON.parse(twinKey) as [number, number][]).flat();
         const printed = word ? printWord(svg, word, lit) : null;
-        stage.current = { svg, record, actor, wordGroup: printed?.group ?? null, letters: printed?.letters ?? [], lit, drawn: false, parts: [] };
+        setStage({ svg, record, actor, wordGroup: printed?.group ?? null, letters: printed?.letters ?? [], lit, drawn: false, parts: [] });
         // the lettering font may arrive after the first layout: measure again once it is there
         if (printed && document.fonts?.ready) void document.fonts.ready.then(() => live && placeLetters(printed.letters));
-        setReady(true);
         callbacks.current.onLoaded?.();
-        playRef.current();
       })
       .catch(() => {
         if (live) callbacks.current.onFailed?.();
       });
     return () => {
       live = false;
-      running.current.forEach((a) => a.cancel());
-      running.current = [];
+      node?.replaceChildren();
     };
   }, [src, word, twinKey]);
 
   return (
-    <button type="button" className={cx('dpic', ready && 'is-loaded', className)} onClick={() => play()} aria-label={alt ? `${alt} · ${zh.word.replayDance}` : zh.word.replayDance}>
+    <button type="button" className={cx('dpic', !!stage && 'is-loaded', className)} onClick={() => replay.current?.()} aria-label={alt ? `${alt} · ${zh.word.replayDance}` : zh.word.replayDance}>
       <span ref={host} className="dpic__host" />
     </button>
   );

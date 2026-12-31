@@ -180,6 +180,16 @@ def password_problem(password: str, username: str | None = None) -> str | None:
     return None
 
 
+REGISTRATION_PAUSE_KEY = "auth.registration_paused"
+
+
+def registration_mode(conn: sqlite3.Connection, cfg: Settings) -> str:
+    """An administrator may pause open enrollment. A database flag can never open a restricted installation."""
+    if cfg.registration_mode == "open" and db.kv_get(conn, REGISTRATION_PAUSE_KEY, "0") != "0":
+        return "closed"
+    return cfg.registration_mode
+
+
 def check_password(password: str, username: str | None = None) -> None:
     """Raise 400 ``weak_password`` (``details.reason``) when the policy refuses ``password``."""
     problem = password_problem(password, username)

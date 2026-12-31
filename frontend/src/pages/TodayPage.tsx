@@ -33,6 +33,7 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { useToast } from '@/hooks/useToast';
 import { todayActions } from '@/i18n/todayActions';
 import { zh } from '@/i18n/zh';
+import { TodayNotice } from '@/pwa/WebApp';
 import { routePaths } from '@/routes';
 import { MORE_GROUP, REVIEWS_30D, estimateMinutes, moreGroup } from '@/utils/load';
 import { formatMonthDay } from '@/utils/srsPreview';
@@ -220,6 +221,7 @@ export default function TodayPage() {
           </div>
         )}
         {dueLine}
+        <TodayNotice />
         <div className="today__links">
           {!bankEmpty && (
             <Link className="btn btn--secondary btn--md" to={routePaths.screen}>
@@ -358,6 +360,7 @@ export default function TodayPage() {
           </span>
         </Link>
       </div>
+      <TodayNotice />
 
       <Sheet open={discoverOpen} onClose={() => setDiscoverOpen(false)} title={todayActions.discover}>
         <div className="today__choices">
