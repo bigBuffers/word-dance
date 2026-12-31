@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+<title>sole</title>
+<defs>
+<linearGradient id="basicBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFDAAF"/><stop offset="1" stop-color="#FFF7E3"/></linearGradient>
+<linearGradient id="wl-coral" gradientUnits="userSpaceOnUse" x1="0" y1="332.3" x2="0" y2="467.5"><stop offset="0" stop-color="#F26A48"/><stop offset="1" stop-color="#D23C24"/></linearGradient>
+<filter id="ws" x="-10%" y="-15%" width="125%" height="140%"><feDropShadow dx="3" dy="5" stdDeviation="4" flood-color="#8A5A2A" flood-opacity="0.3"/></filter>
+</defs>
+<g id="scene">
+<rect width="800" height="500" fill="url(#basicBg)"/>
+<g transform="translate(383 156) rotate(-9) scale(1)">
+<path d="M-191 0C-191 -115 -84 -47 36 -92C216 -170 259 72 121 88C-43 108 -35 36 -126 65Q-191 74 -191 0" fill="#273760"/>
+<path d="M-161 -33l19 30 -19 39" fill="none" stroke="#778FB9" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-123 -33l19 30 -19 39" fill="none" stroke="#778FB9" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-85 -33l19 30 -19 39" fill="none" stroke="#778FB9" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-47 -33l19 30 -19 39" fill="none" stroke="#778FB9" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-9 -33l19 30 -19 39" fill="none" stroke="#778FB9" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M29 -33l19 30 -19 39" fill="none" stroke="#778FB9" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="117" cy="0" rx="44" ry="44" fill="#EF4661" opacity="1"/>
+<ellipse cx="117" cy="0" rx="32" ry="32" fill="#FFF7E3" opacity="1"/>
+</g>
+<path d="M553 86l25 -23m-17 48h35m-68 -33v-32" fill="none" stroke="#EF4661" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="word-art"><g filter="url(#ws)" stroke="#FFF8E7" stroke-width="7" stroke-linejoin="round" paint-order="stroke"><g fill="url(#wl-coral)"><path id="wa-0-s" d="M300.3 406.3 303.6 386.4Q298.7 384 291.1 381.8Q283.5 379.6 273.2 379.6Q262.3 379.6 255.2 382.6Q248 385.6 243.9 390.1Q239.8 394.5 238.2 399Q236.5 403.6 236.5 406.7Q236.5 412 238.8 416.6Q241 421.1 247.3 424.8Q253.6 428.4 265.6 431Q277.7 433.6 281.6 436.5Q285.5 439.3 285.5 443Q285.5 446 281.7 448.3Q277.9 450.6 271.9 450.6Q264.5 450.6 255.5 447.5Q246.5 444.4 240.3 439.2L235.6 459.9Q241.1 463.8 250.7 466.7Q260.2 469.6 271.5 469.6Q281.8 469.6 290.2 465.8Q298.5 462 303.4 455.5Q308.3 449 308.3 440.9Q308.3 432.9 303.9 427.7Q299.6 422.6 292.3 419.5Q285 416.4 276.2 414.7Q268.7 413.2 265.1 412Q261.6 410.7 260.4 409.3Q259.3 407.9 259.3 405.8Q259.3 403.3 262.1 400.8Q264.9 398.2 272.4 398.2Q281.2 398.2 288.4 401Q295.6 403.8 300.3 406.3Z"/><path id="wa-1-o" d="M332 400.1Q326.2 410.1 326.2 424.7Q326.2 439.2 331.4 449.2Q336.6 459.2 345.7 464.4Q354.8 469.6 366.8 469.6Q378.2 469.6 387.8 464.4Q397.4 459.2 403.2 449.2Q409 439.2 409 424.7Q409 410.1 403.8 400.1Q398.7 390 389.6 384.8Q380.4 379.6 368.4 379.6Q357 379.6 347.4 384.8Q337.8 390 332 400.1ZM354.4 443.7Q349.9 436.8 349.9 424.7Q349.9 412.5 354.6 405.6Q359.4 398.7 367.6 398.7Q376.3 398.7 380.8 405.6Q385.3 412.5 385.3 424.7Q385.3 436.8 380.6 443.7Q375.8 450.6 367.6 450.6Q358.9 450.6 354.4 443.7Z"/><path id="wa-2-l" d="M459.5 427.4V332.3H434.1Q435.8 347.3 435.8 372V467.5H461.1Q460.6 462.9 460.3 455.5Q459.9 448.2 459.7 440.5Q459.5 432.8 459.5 427.4Z"/></g></g><path id="wa-3-e" d="M509.4 429.5H564Q564 428.3 563.9 426Q563.9 423.7 563.9 422.6Q563.9 414.6 562.3 407Q560.7 399.3 556.8 393.2Q552.8 387 545.9 383.3Q539.1 379.6 528.4 379.6Q515.4 379.6 505.9 385.4Q496.5 391.1 491.4 401.4Q486.3 411.7 486.3 425.7Q486.3 440 492.1 449.8Q498 459.6 507.6 464.6Q517.3 469.6 528.4 469.6Q538.3 469.6 546.8 467.7Q555.3 465.8 564.4 461.2L562.6 442.1Q554.8 446.7 546.8 448.7Q538.8 450.6 530.5 450.6Q520 450.6 514.6 444.4Q510.2 439.4 509.4 429.5ZM510 414.3Q511 407.4 513.7 403.7Q518.1 397.4 527.2 397.4Q534.7 397.4 538.6 401.4Q542.4 405.4 542.4 414.3H510Z" fill="#D23C24" fill-opacity=".38" stroke="#D23C24" stroke-width="3.5" stroke-dasharray="7 6" stroke-linejoin="round" stroke-linecap="round"/></g>
+</svg>

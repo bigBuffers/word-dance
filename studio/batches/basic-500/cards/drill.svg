@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+<title>drill</title>
+<defs>
+<linearGradient id="basicBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9F2D8"/><stop offset="1" stop-color="#FFF7E3"/></linearGradient>
+<linearGradient id="wl-coral" gradientUnits="userSpaceOnUse" x1="0" y1="332.3" x2="0" y2="467.5"><stop offset="0" stop-color="#F26A48"/><stop offset="1" stop-color="#D23C24"/></linearGradient>
+<filter id="ws" x="-10%" y="-15%" width="125%" height="140%"><feDropShadow dx="3" dy="5" stdDeviation="4" flood-color="#8A5A2A" flood-opacity="0.3"/></filter>
+</defs>
+<g id="scene">
+<rect width="800" height="500" fill="url(#basicBg)"/>
+<rect x="582" y="27" width="61" height="257" rx="6" fill="#AC593A"/>
+<path d="M391 107H582" fill="none" stroke="#273760" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M451 97l11 19" fill="none" stroke="#778FB9" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M474 97l11 19" fill="none" stroke="#778FB9" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M497 97l11 19" fill="none" stroke="#778FB9" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M520 97l11 19" fill="none" stroke="#778FB9" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M543 97l11 19" fill="none" stroke="#778FB9" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="368" y="68" width="89" height="76" rx="18" fill="#273760"/>
+<rect x="259" y="120" width="78" height="144" rx="19" fill="#273760"/>
+<rect x="229" y="234" width="146" height="51" rx="13" fill="#407BD8"/>
+<rect x="188" y="47" width="211" height="121" rx="34" fill="#FFB82F"/>
+<path d="M221 86h52m-52 25h52" fill="none" stroke="#273760" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M557 65l25 -23m-17 48h35m-68 -33v-32" fill="none" stroke="#EF4661" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="word-art"><g filter="url(#ws)" stroke="#FFF8E7" stroke-width="7" stroke-linejoin="round" paint-order="stroke"><g fill="url(#wl-coral)"><path id="wa-0-d" d="M312.2 422.7V332.3H286.5Q287.7 337.7 288.1 345.4Q288.6 353 288.6 363.2V386.8Q284 384 278.5 381.8Q272.9 379.6 267.9 379.6Q256.5 379.6 247.1 385.7Q237.6 391.7 232.1 402.7Q226.5 413.7 226.5 428.6Q226.5 441 230.9 450.2Q235.4 459.5 243.3 464.5Q251.2 469.6 261.6 469.6Q270.3 469.6 277.7 465.2Q285 460.8 290.7 452.7Q291.8 457.1 293.1 461.3Q294.4 465.5 295.3 467.5H318.6Q315.9 460.4 314.1 449.5Q312.2 438.7 312.2 422.7ZM288.6 405.2V433.7Q286.6 437.9 283 441.8Q279.5 445.7 275.1 448.2Q270.7 450.6 266.2 450.6Q250.2 450.6 250.2 426.1Q250.2 417.8 252.7 412Q255.3 406.2 259.4 403Q263.5 399.9 267.9 399.9Q273.8 399.9 278.3 401.1Q282.8 402.3 288.6 405.2Z"/><path id="wa-1-r" d="M341.2 467.5H364.8V422.7Q366.3 417.5 369.5 412.6Q372.7 407.8 376.3 404.7Q379.9 401.5 382.7 401.5Q388.1 401.5 390.5 405Q392.9 408.5 393.3 414.3L412.1 411.3Q412.1 402.7 409.9 395.5Q407.7 388.3 402.9 384Q398.1 379.6 390.2 379.6Q384.4 379.6 377.1 384.3Q369.7 389 363.5 397.8Q363.3 395.8 362.7 392.6Q362.1 389.4 361.5 386.2Q360.8 383.1 360.2 381.3H336.9Q338.4 385.7 339.8 394.4Q341.2 403.1 341.2 415.5V467.5Z"/><path id="wa-2-i" d="M455.8 381.3H430.9Q431.7 388 432 399.2Q432.2 410.4 432.2 422.7V467.5H457.5Q457 462.9 456.6 455.6Q456.2 448.2 456 440.5Q455.8 432.8 455.8 427.4V381.3ZM433.4 339.9Q429.2 344 429.2 350.5Q429.2 357.1 433.4 361.2Q437.6 365.3 444 365.3Q450.5 365.3 454.6 361.2Q458.8 357.1 458.8 350.5Q458.8 344 454.6 339.9Q450.5 335.7 444 335.7Q437.6 335.7 433.4 339.9Z"/><path id="wa-3-l" d="M513.9 427.4V332.3H488.5Q490.2 347.3 490.2 372V467.5H515.6Q515.1 462.9 514.7 455.5Q514.3 448.2 514.1 440.5Q513.9 432.8 513.9 427.4Z"/><path id="wa-4-l" d="M571.9 427.4V332.3H546.6Q548.3 347.3 548.3 372V467.5H573.6Q573.1 462.9 572.7 455.5Q572.4 448.2 572.2 440.5Q571.9 432.8 571.9 427.4Z"/></g></g><path d="M494.5,482.5Q531,493.5,567.6,482.5" fill="none" stroke="#FFF8E7" stroke-width="9" stroke-linecap="round"/><path d="M494.5,482.5Q531,493.5,567.6,482.5" fill="none" stroke="#F7B93A" stroke-width="4.5" stroke-linecap="round"/></g>
+</svg>

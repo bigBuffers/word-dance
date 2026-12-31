@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+<title>icon</title>
+<defs>
+<linearGradient id="basicBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C5CDFF"/><stop offset="1" stop-color="#FFF7E3"/></linearGradient>
+<linearGradient id="wl-coral" gradientUnits="userSpaceOnUse" x1="0" y1="332.1" x2="0" y2="467.7"><stop offset="0" stop-color="#F26A48"/><stop offset="1" stop-color="#D23C24"/></linearGradient>
+<linearGradient id="wl-indigo" gradientUnits="userSpaceOnUse" x1="0" y1="332.1" x2="0" y2="467.7"><stop offset="0" stop-color="#4A5CC6"/><stop offset="1" stop-color="#2A3590"/></linearGradient>
+<filter id="ws" x="-10%" y="-15%" width="125%" height="140%"><feDropShadow dx="3" dy="5" stdDeviation="4" flood-color="#8A5A2A" flood-opacity="0.3"/></filter>
+</defs>
+<g id="scene">
+<rect width="800" height="500" fill="url(#basicBg)"/>
+<rect x="262.0" y="26.5" width="276" height="267" rx="21" fill="#273760"/>
+<rect x="277.0" y="41.5" width="246" height="237" rx="10" fill="#ABECFA"/>
+<rect x="319" y="76" width="161" height="161" rx="32" fill="#407BD8"/>
+<rect x="341" y="119" width="115" height="83" rx="12" fill="#FFFFFC"/>
+<rect x="372" y="104" width="55" height="35" rx="5" fill="#FFFFFC"/>
+<ellipse cx="399" cy="158" rx="34" ry="34" fill="#273760" opacity="1"/>
+<ellipse cx="399" cy="158" rx="18" ry="18" fill="#ABECFA" opacity="1"/>
+<path d="M448 189L582 233L528 244L510 289Z" fill="#EF4661"/>
+</g>
+<g id="word-art"><g filter="url(#ws)" stroke="#FFF8E7" stroke-width="7" stroke-linejoin="round" paint-order="stroke"><g fill="url(#wl-coral)"><path id="wa-0-i" d="M250.3 379H224.7Q225.6 385.9 225.8 397.4Q226 408.9 226 421.6V467.7H252.1Q251.6 463 251.2 455.4Q250.8 447.9 250.6 439.9Q250.3 432 250.3 426.4V379ZM227.3 336.4Q223 340.6 223 347.3Q223 354.1 227.3 358.3Q231.6 362.5 238.2 362.5Q244.9 362.5 249.1 358.3Q253.4 354.1 253.4 347.3Q253.4 340.6 249.1 336.4Q244.9 332.1 238.2 332.1Q231.6 332.1 227.3 336.4Z"/></g><g fill="url(#wl-indigo)"><path id="wa-1-c" d="M358.3 404.5 362.1 383.5Q357.3 381 350.6 379.1Q343.8 377.3 335.2 377.3Q321.4 377.3 311.2 383.6Q301 389.9 295.4 400.7Q289.8 411.6 289.8 425.1Q289.8 439.4 295.5 449.4Q301.3 459.4 310.9 464.7Q320.6 469.9 332.2 469.9Q342 469.9 349.5 467.7Q357.1 465.6 363 461.6L360.4 440.8Q354.7 445.3 349.1 447.8Q343.4 450.3 335.6 450.3Q325.2 450.3 319.7 443Q314.1 435.7 314.1 424.2Q314.1 411.6 320 404Q325.9 396.4 335.6 396.4Q343 396.4 348.4 398.4Q353.8 400.4 358.3 404.5Z"/><path id="wa-2-o" d="M388.6 398.3Q382.6 408.7 382.6 423.6Q382.6 438.6 388 448.9Q393.3 459.2 402.7 464.5Q412.1 469.9 424.4 469.9Q436.1 469.9 446 464.5Q455.9 459.2 461.9 448.9Q467.8 438.6 467.8 423.6Q467.8 408.7 462.5 398.3Q457.2 388 447.8 382.7Q438.4 377.3 426.1 377.3Q414.4 377.3 404.4 382.7Q394.5 388 388.6 398.3ZM411.6 443.2Q407 436.1 407 423.6Q407 411.1 411.9 404Q416.8 396.9 425.2 396.9Q434.2 396.9 438.8 404Q443.5 411.1 443.5 423.6Q443.5 436.1 438.6 443.2Q433.7 450.3 425.2 450.3Q416.3 450.3 411.6 443.2Z"/><path id="wa-3-n" d="M552.6 467.7H577V413.4Q577 395.5 569.5 386.4Q561.9 377.3 548.7 377.3Q539.5 377.3 531.5 381.5Q523.5 385.7 515.3 395.1Q515 393.1 514.4 390Q513.8 386.9 513.1 383.8Q512.5 380.8 511.8 379H487.9Q489.4 383.6 490.8 392.5Q492.2 401.5 492.2 414.2V467.7H516.6V417.3Q518.1 412.8 521.6 408.5Q525 404.3 529.6 401.4Q534.2 398.6 539.2 398.6Q546.1 398.6 549.4 403.3Q552.6 407.9 552.6 419.9V467.7Z"/></g></g></g>
+</svg>

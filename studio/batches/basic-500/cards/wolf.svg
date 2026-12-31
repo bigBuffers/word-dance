@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+<title>wolf</title>
+<defs>
+<linearGradient id="basicBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4E5D9E"/><stop offset="1" stop-color="#FFF9E8"/></linearGradient>
+<linearGradient id="wl-coral" gradientUnits="userSpaceOnUse" x1="0" y1="332.3" x2="0" y2="467.6"><stop offset="0" stop-color="#F26A48"/><stop offset="1" stop-color="#D23C24"/></linearGradient>
+<filter id="ws" x="-10%" y="-15%" width="125%" height="140%"><feDropShadow dx="3" dy="5" stdDeviation="4" flood-color="#8A5A2A" flood-opacity="0.3"/></filter>
+</defs>
+<g id="scene">
+<rect width="800" height="500" fill="url(#basicBg)"/>
+<ellipse cx="499" cy="130" rx="104" ry="104" fill="#FFF7D8" opacity="1"/>
+<path d="M224 293L274 162L246 47L335 116L452 72L449 123L350 176L433 149L372 211L411 292" fill="#2D2542"/>
+<path d="M326 136l23 -8" fill="none" stroke="#FFBD21" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(487 89) rotate(-18) scale(1)">
+<path d="M18 -16L38 -36M23 0H58M18 16L38 36" fill="none" stroke="#83422F" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+<g id="word-art"><g filter="url(#ws)" stroke="#FFF8E7" stroke-width="7" stroke-linejoin="round" paint-order="stroke"><g fill="url(#wl-coral)"><path id="wa-0-w" d="M306.8 443.8 291.4 382.4H271.3L255.9 443.8L242.8 382.4H218.7Q221.7 392 223.7 398.7Q225.7 405.4 227.5 412.1L242.9 467.6H267.2L281.4 409.6L295.5 467.6H319.8L335.2 412.1Q336.6 407.1 337.9 402.7Q339.1 398.4 340.6 393.6Q342.1 388.8 344 382.4H319.9L306.8 443.8Z"/><path id="wa-1-o" d="M364.1 401Q358.4 410.9 358.4 425.3Q358.4 439.6 363.5 449.5Q368.7 459.4 377.7 464.6Q386.7 469.7 398.5 469.7Q409.8 469.7 419.3 464.6Q428.8 459.4 434.5 449.5Q440.2 439.6 440.2 425.3Q440.2 410.9 435.1 401Q430.1 391 421 385.9Q412 380.8 400.2 380.8Q388.9 380.8 379.4 385.9Q369.9 391 364.1 401ZM386.3 444.1Q381.8 437.2 381.8 425.3Q381.8 413.2 386.5 406.4Q391.2 399.6 399.3 399.6Q407.9 399.6 412.4 406.4Q416.9 413.2 416.9 425.3Q416.9 437.2 412.1 444.1Q407.4 450.9 399.3 450.9Q390.7 450.9 386.3 444.1Z"/><path id="wa-2-l" d="M490.2 427.9V334H465.1Q466.8 348.8 466.8 373.2V467.6H491.8Q491.3 463 491 455.7Q490.6 448.5 490.4 440.9Q490.2 433.3 490.2 427.9Z"/><path id="wa-3-f" d="M537.2 341.9Q528.4 351.5 528.4 369.9V383.7H511.7V400.4H528.4V467.6H554.3Q552.9 461 552.4 449.7Q551.8 438.5 551.8 426.4V400.4H573.1V383.7H551.8V370.8Q551.8 360.6 554.5 356.2Q557.3 351.8 563.3 351.8Q566.4 351.8 570.2 353.3Q574 354.7 576.7 357.2L581.4 338.2Q577.7 335.8 571.9 334Q566.1 332.3 561.4 332.3Q545.9 332.3 537.2 341.9Z"/></g></g></g>
+</svg>
