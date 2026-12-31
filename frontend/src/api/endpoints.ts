@@ -1,11 +1,11 @@
-// word-Dance typed endpoint wrappers — exactly one function per API.md §2 catalogue entry (1–141; 76 `GET /media/audio`
+// word-Dance typed endpoint wrappers — exactly one function per API.md §2 catalogue entry (1–142; 76 `GET /media/audio`
 // builds its URLs in audio/serverAudio.ts and has no wrapper; 114 is the `<img src>` of `WechatTicket.qr_url`; the redirect
 // endpoints 118–122 are plain `<a href>` navigations — `oauthStartUrl` builds 118 / 120 —, so they have no wrapper either and
 // are listed under `// #N —` comments to keep the numbering visible). FROZEN CONTRACT (TASKS P0 step 8). Each wrapper is preceded
 // by `// #N METHOD /path` so coverage is checked mechanically by endpoints.test.ts (52 / 53 / 78 are URL builders for
 // `<img>`). DTOs come from ./types (API.md §9); request bodies and query shapes that API.md defines only in prose are
 // declared here. GET wrappers accept an optional `AbortSignal` as their last argument so `useApi` can cancel stale requests.
-import { api, buildQuery, requestText } from './client';
+import { api, buildQuery, isApiError, requestText } from './client';
 import type {
   AccountKind,
   AssignCreated,
@@ -79,6 +79,7 @@ import type {
   SystemEvent,
   ThirdPartyProvider,
   TodayResponse,
+  TodaySummaryResponse,
   User,
   UserState,
   UserWord,
@@ -835,8 +836,22 @@ export const undoSuggestion = (id: number) => api.post<SuggestionResultResponse>
 // §7 Today, history, stats
 // ---------------------------------------------------------------------------------------------------
 
+// #142 GET /api/today/summary
+export const getTodaySummary = (signal?: AbortSignal) => api.get<TodaySummaryResponse>('/api/today/summary', undefined, signal);
 // #43 GET /api/today
-export const getToday = (signal?: AbortSignal) => api.get<TodayResponse>('/api/today', undefined, signal);
+export function getToday(signal?: AbortSignal): Promise<TodayResponse>;
+export function getToday(signal: AbortSignal, view: 'summary'): Promise<TodayResponse | TodaySummaryResponse>;
+export async function getToday(signal?: AbortSignal, view?: 'summary') {
+  if (view === 'summary') {
+    try {
+      return await getTodaySummary(signal);
+    } catch (error) {
+      // A web client may still be open after a server rollback.
+      if (!isApiError(error) || error.status !== 404) throw error;
+    }
+  }
+  return api.get<TodayResponse>('/api/today', undefined, signal);
+}
 // #44 POST /api/today/build
 export const buildToday = () => api.post<TodayResponse>('/api/today/build');
 // #45 POST /api/today/items/{item_id}/grade

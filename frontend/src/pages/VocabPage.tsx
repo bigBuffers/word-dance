@@ -20,6 +20,7 @@ import { Switch } from '@/components/ui/Switch';
 import { Tabs } from '@/components/ui/Tabs';
 import { STAGE_ORDER, isStage } from '@/components/word/StageChips';
 import { useApi } from '@/hooks/useApi';
+import { useListFilters } from '@/hooks/useListFilters';
 import { useLocalPref } from '@/hooks/useLocalPref';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { UNDO_LIST_MS, UNDO_MASTER_MS, useToast } from '@/hooks/useToast';
@@ -32,6 +33,14 @@ const PAGE_SIZE = 50;
 export const TABS: readonly VocabStageFilter[] = ['all', 'xs', 'zk', 'gk', 'cet4', 'cet6'];
 const STATUSES: readonly VocabStatusFilter[] = ['all', 'unmarked', 'unfamiliar', 'known', 'mastered'];
 const SORTS: readonly VocabSort[] = ['freq', 'alpha', 'difficulty'];
+
+interface VocabFilters {
+  newOnly: boolean;
+  q: string;
+  status: VocabStatusFilter;
+  sort: VocabSort;
+  letter: string | null;
+}
 
 /** Optimistic state after a quick action (the server response replaces it). */
 export function optimisticState(action: MarkAction, prev: UserState | null): UserState | null {
@@ -72,11 +81,9 @@ export default function VocabPage() {
   const { settings } = useAuth();
   const [tabPref, setTabPref] = useLocalPref<string>('wd.vocabTab', 'all');
   const tab: VocabStageFilter = tabPref === 'all' || isStage(tabPref) ? tabPref : 'all';
-  const [newOnly, setNewOnly] = useState(false);
-  const [q, setQ] = useState('');
-  const [status, setStatus] = useState<VocabStatusFilter>('all');
-  const [sort, setSort] = useState<VocabSort>('freq');
-  const [letter, setLetter] = useState<string | null>(null);
+  const [{ newOnly, q, status, sort, letter }, updateFilters] = useListFilters<VocabFilters>('vocab:filters', {
+    newOnly: false, q: '', status: 'all', sort: 'freq', letter: null,
+  });
   const [bulk, setBulk] = useState(false);
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [busyIds, setBusyIds] = useState<ReadonlySet<number>>(new Set());
@@ -95,11 +102,15 @@ export default function VocabPage() {
     [tab, effectiveNewOnly, status, sort],
   );
 
+  const query = { ...baseQuery, ...(q ? { q } : {}), ...(letter ? { letter } : {}), page_size: PAGE_SIZE };
   const list = usePagedList<WordBrief, Page<WordBrief>>(
-    (page, signal) => endpoints.getVocab({ ...baseQuery, ...(q ? { q } : {}), ...(letter ? { letter } : {}), page, page_size: PAGE_SIZE }, signal),
+    (page, signal) => endpoints.getVocab({ ...query, page }, signal),
     [baseQuery, q, letter],
+    { tab: 'vocab', query: JSON.stringify(query) },
   );
-  const letters = useApi((signal) => endpoints.getVocabLetters(baseQuery, signal), [baseQuery]);
+  const letters = useApi((signal) => endpoints.getVocabLetters(baseQuery, signal), [baseQuery], {
+    cacheKey: `letters:${JSON.stringify(baseQuery)}`, keepPreviousData: false,
+  });
 
   const resetList = useCallback(() => {
     list.reset();
@@ -108,28 +119,27 @@ export default function VocabPage() {
 
   const onTab = (next: VocabStageFilter) => {
     setTabPref(next);
-    setLetter(null);
+    updateFilters({ letter: null });
     resetList();
   };
   const onSearch = (value: string) => {
-    setQ(value.trim());
-    setLetter(null);
+    updateFilters({ q: value.trim(), letter: null });
     resetList();
   };
   const onLetter = (value: string | null) => {
-    setLetter(value);
+    updateFilters({ letter: value });
     resetList();
   };
   const onStatus = (value: VocabStatusFilter) => {
-    setStatus(value);
+    updateFilters({ status: value });
     resetList();
   };
   const onSort = (value: VocabSort) => {
-    setSort(value);
+    updateFilters({ sort: value });
     resetList();
   };
   const onNewOnly = (value: boolean) => {
-    setNewOnly(value);
+    updateFilters({ newOnly: value });
     resetList();
   };
 

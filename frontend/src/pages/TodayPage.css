@@ -69,15 +69,50 @@
   font-size: var(--text-lg);
 }
 
-.today__links,
-.today__actions {
+.today__links {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
 
-.today__actions .btn {
-  flex: 1 1 calc(50% - var(--space-2));
+.today__actions,
+.today__choices {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.today__actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.today__cta {
+  grid-column: 1 / -1;
+}
+
+.today__actions .btn,
+.today__choices .btn {
+  padding: var(--space-3);
+  white-space: normal;
+  line-height: 1.4;
+}
+
+.today__choices .btn {
+  justify-content: flex-start;
+  text-align: start;
+  gap: var(--space-3);
+}
+
+.today__hint {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  text-wrap: balance;
+}
+
+.today__cta .today__hint {
+  color: inherit;
 }
 
 .today__hero {
@@ -88,10 +123,22 @@
 }
 
 .today__hero-body {
-  flex: 1 1 200px;
+  flex: 1 1 128px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+
+@media (max-width: 480px) {
+  .today__hero {
+    gap: var(--space-3);
+  }
+
+  .today__hero .ring {
+    max-width: 108px;
+    max-height: 108px;
+  }
 }
 
 .today__chips {
@@ -143,6 +190,17 @@
   font-size: var(--text-sm);
 }
 
+.today .today__load-placeholder {
+  height: 1.5em;
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 570px) {
+  .today .today__load-placeholder {
+    height: 3em;
+  }
+}
+
 .today__note--pending {
   color: var(--hard-ink);
 }
@@ -181,13 +239,8 @@
   filter: brightness(0.98);
 }
 
-.today__cta {
-  margin-top: var(--space-2);
-}
-
-/* 磨耳朵, the second way through today's words: paired with the CTA above it (half the column gap) */
-.today__listen {
-  margin-top: calc(-1 * var(--space-2));
+.today__hero-body > .btn {
+  align-self: flex-start;
 }
 
 .today__done {
@@ -214,12 +267,6 @@
   margin: 0;
   font-size: var(--text-xl);
   font-weight: 700;
-}
-
-@media (min-width: 768px) {
-  .today__actions .btn {
-    flex: 0 1 auto;
-  }
 }
 
 /* 布置词汇: the assigned words of the day under the count chips */

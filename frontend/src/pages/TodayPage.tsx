@@ -1,37 +1,40 @@
-// TodayPage — today's words (FRONTEND §2, §5.3; API.md 43/44/46). States: none ("zh.today.notYet(push_time)" +
+// TodayPage — today's words (FRONTEND §2, §5.3; API.md 142/44/46). States: none ("zh.today.notYet(push_time)" +
 // buildNow, or the empty-bank state), building/ready/published (ring done/total, chips, the due line,
 // "zh.today.pending(n)" only while counts.pending_content > 0, suggestions badge from suggestions_open,
-// more — also while building), complete ("zh.today.done + zh.today.seeYou" + more + goScreen + goVocab) and the
-// "zh.today.continueYesterday(n)" card whenever previous_open_batch is set. `GET /api/today` is polled every
+// more — also while building), complete ("zh.today.done + zh.today.seeYou" + optional extra practice) and the
+// "zh.today.continueYesterday(n)" card whenever previous_open_batch is set. `GET /api/today/summary` is polled every
 // 30 s while content is pending and the tab is visible. While the batch holds a review / new / extra word that is
-// still in the bank the "zh.today.listen" entry (→ /listen, FRONTEND §5.9) sits under the study CTA and on the done card.
-// "zh.today.freeReview" (→ /bank/study, the learning deck; FRONTEND §5.10) is offered in the actions row, on the done card and,
+// still in the bank the "zh.today.listen" entry (→ /listen, FRONTEND §5.9) sits on the progress or done card.
+// "zh.today.freeReview" (→ /bank/study, the learning deck; FRONTEND §5.10) is offered once in the actions row and,
 // before a batch exists, among the links while the bank is not empty; it carries the router state `{ from: 'today' }`.
 // The load (`useBankLoad`: waiting and due words, live) feeds the due line "zh.load.dueLine(n, m)" — one link to the same
 // deck, shown while more is due than today's list still holds (before a batch: than a day's list can hold) — and the note
 // above the actions row that says what one more group of new words costs (after a "more new words" request that added
-// nothing it says that nothing can be added). The first paint waits for the load — `LOAD_SETTLE_MS` at most —, a return
-// to the tab reloads the list and the load together, and an answered "more" / "build now" reads the list once more.
+// nothing it says that nothing can be added). A return to the tab reloads both reads.
 import { Mascot } from '@/components/brand/Mascot';
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { errorMessage, isApiError } from '@/api/client';
-import { buildToday, getToday, requestMore } from '@/api/endpoints';
+import { buildToday, requestMore } from '@/api/endpoints';
 import type { MoreSource } from '@/api/endpoints';
-import type { TodayCounts, TodayResponse } from '@/api/types';
+import { TODAY_SUMMARY_KEY, loadTodaySummary, summarizeToday } from '@/api/todaySummary';
+import type { TodayCounts } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { hasUngradedItems, setTodayUngraded } from '@/components/layout/AppLayout';
 import { ProgressRing } from '@/components/stats/ProgressRing';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ChevronIcon, PlayIcon, PlusIcon, SpeakerIcon } from '@/components/ui/icons';
+import { Sheet } from '@/components/ui/Sheet';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useApi } from '@/hooks/useApi';
 import { useBankLoad } from '@/hooks/useBankLoad';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useToast } from '@/hooks/useToast';
+import { todayActions } from '@/i18n/todayActions';
 import { zh } from '@/i18n/zh';
 import { routePaths } from '@/routes';
-import { REVIEWS_30D, estimateMinutes, moreGroup, openDueInList } from '@/utils/load';
+import { MORE_GROUP, REVIEWS_30D, estimateMinutes, moreGroup } from '@/utils/load';
 import { formatMonthDay } from '@/utils/srsPreview';
 import './TodayPage.css';
 
@@ -55,20 +58,23 @@ export default function TodayPage() {
   usePageTitle(zh.today.title);
   const { settings } = useAuth();
   const toast = useToast();
+  const navigate = useNavigate();
   const [building, setBuilding] = useState(false);
-  const [moreBusy, setMoreBusy] = useState<MoreSource | null>(null);
+  const [discoverOpen, setDiscoverOpen] = useState(false);
+  const [moreBusy, setMoreBusy] = useState<MoreSource | 'study' | null>(null);
+  const [startExtra, setStartExtra] = useState(false);
   // the last "more new words" request of this visit added nothing (the waiting count includes words no group takes): how many
   // words waited then. The note offers no group while no more than that wait, and a later such request that adds a word clears it
   const [exhaustedAt, setExhaustedAt] = useState<number | null>(null);
 
-  const today = useApi<TodayResponse>((signal) => getToday(signal), []);
+  const today = useApi(loadTodaySummary, [], { cacheKey: TODAY_SUMMARY_KEY });
   const { data, reload, setData } = today;
   const batch = data?.batch ?? null;
   const pending = batch?.counts.pending_content ?? 0;
 
   // the empty-bank state needs to know whether the bank has anything to push (FRONTEND §6.1); the same read carries the
   // waiting and due counts of the due line and of the note above the actions row
-  const bank = useBankLoad();
+  const bank = useBankLoad({ cacheKey: 'today:load' });
   const { load } = bank;
   const reloadBank = bank.reload;
   const bankEmpty = data?.status === 'none' && load !== null && load.total === 0;
@@ -102,7 +108,7 @@ export default function TodayPage() {
   const build = useCallback(async () => {
     setBuilding(true);
     try {
-      setData(await buildToday());
+      setData(summarizeToday(await buildToday()));
       void reload(); // aborts a reload still in flight (return to the tab, the poll), whose older answer would put the old list back
     } catch (e) {
       toast.error(errorMessage(e));
@@ -112,14 +118,22 @@ export default function TodayPage() {
   }, [reload, setData, toast]);
 
   const more = useCallback(
-    async (source: MoreSource) => {
-      setMoreBusy(source);
+    async (action: MoreSource | 'study') => {
+      const source = action === 'study' ? 'new' : action;
+      setMoreBusy(action);
+      setDiscoverOpen(false);
       try {
         const res = await requestMore({ source });
-        setData(res);
+        setData(summarizeToday(res));
+        const added = res.added ?? 0;
+        if (action === 'study' && added > 0) {
+          setStartExtra(true);
+          return;
+        }
         void reload(); // as in build(): no older answer may arrive after this one
-        if (source === 'new') setExhaustedAt((res.added ?? 0) === 0 && load ? load.pending : null); // nothing to remember while the load is unknown
-        if ((res.added ?? 0) === 0) toast.toast(zh.today.nothingMore);
+        if (source === 'new') setExhaustedAt(added === 0 && load ? load.pending : null);
+        if (added === 0) toast.toast(zh.today.nothingMore);
+        else toast.success(todayActions.added(added));
       } catch (e) {
         if (isApiError(e) && e.code === 'batch_not_ready') toast.error(zh.today.buildFirst);
         else toast.error(errorMessage(e));
@@ -130,9 +144,13 @@ export default function TodayPage() {
     [load, reload, setData, toast],
   );
 
-  // the first paint waits for the load as well, so its lines do not push the study button down after it was drawn; a read
-  // that never answers settles by itself (LOAD_SETTLE_MS), and its late answer then adds the lines to the drawn page
-  if ((today.loading && !data) || (data && !bank.settled)) {
+  // A late response must not take the learner away from a page they have since opened.
+  useEffect(() => {
+    if (startExtra) void navigate(routePaths.study);
+  }, [navigate, startExtra]);
+
+  // Only the no-batch view needs the bank read to distinguish an empty bank from a scheduled push.
+  if ((today.loading && !data) || (data && !batch && !bank.settled)) {
     return (
       <section className="page today" aria-busy="true">
         <h1 className="page__title">{zh.today.title}</h1>
@@ -166,7 +184,7 @@ export default function TodayPage() {
   // the due line: everything due today (the open reviews of the list included) against what the list still holds — or, before
   // a list exists, against what a day's list can hold; hidden while the load is unknown and when nothing is due
   const due = load?.due ?? 0;
-  const held = batch ? openDueInList(batch.items) : (settings?.max_reviews ?? 60);
+  const held = batch?.open_due ?? settings?.max_reviews ?? 60;
   const dueLine = due > held && (
     <Link className="today__due" to={routePaths.bankStudy('learning')} state={FROM_TODAY}>
       {zh.load.dueLine(due, estimateMinutes(due))}
@@ -190,7 +208,7 @@ export default function TodayPage() {
         {header}
         {continueCard}
         {bankEmpty ? (
-          <EmptyState title={zh.today.emptyBank} action={{ label: zh.today.goScreen, to: routePaths.screen }} />
+          <EmptyState title={zh.today.emptyBank} action={{ label: todayActions.discover, to: routePaths.screen }} />
         ) : (
           <div className="today__none card">
             <p className="today__none-text">{zh.today.notYet(pushTime)}</p>
@@ -203,14 +221,14 @@ export default function TodayPage() {
         )}
         {dueLine}
         <div className="today__links">
-          {bankEmpty && (
-            <Link className="btn btn--secondary btn--md" to={routePaths.vocab}>
-              <span className="btn__label">{zh.today.goVocab}</span>
+          {!bankEmpty && (
+            <Link className="btn btn--secondary btn--md" to={routePaths.screen}>
+              <span className="btn__label">{todayActions.discover}</span>
             </Link>
           )}
           {bankHasWords && (
-            <Link className="btn btn--secondary btn--md" to={routePaths.bankStudy('learning')} state={FROM_TODAY}>
-              <span className="btn__label">{zh.today.freeReview}</span>
+            <Link className="btn btn--secondary btn--md" aria-label={zh.today.freeReview} to={routePaths.bankStudy('learning')} state={FROM_TODAY}>
+              <span className="btn__label">{zh.bank.study.title}</span>
             </Link>
           )}
           {data.suggestions_open > 0 && (
@@ -226,21 +244,27 @@ export default function TodayPage() {
   // ---- batch exists ---------------------------------------------------------------------------------
   const counts = batch.counts;
   const chips = countChips(counts);
-  const allDone = counts.total > 0 && counts.done >= counts.total;
+  const hasOpen = counts.done < counts.total;
+  const allDone = counts.total > 0 && !hasOpen;
   const finished = data.goal_met || allDone || batch.completed_at !== null;
   const canMore = batch.can_request_more;
-  const studyLabel = counts.done > 0 ? zh.today.resume : zh.today.start;
-  // the listen page (`/listen`, endpoint 123) plays the review / new / extra words that are still in the bank — graded ones too,
-  // so the entry stays on the done card. The rule is the playlist's own, read off the items: a screen item is never listened to,
-  // and a word that has left the bank (mastered / known / removed — its state now, not the item's grade) is not either, so a day
-  // whose words were all marked mastered has no entry instead of one that opens an empty list
-  // assignments (API.md 124–129): the items that answer an assignment, listed first by the server
-  const assignedIds = new Set(batch.assigned_item_ids);
-  const assigned = batch.items.filter((it) => assignedIds.has(it.item_id));
-  const listenable = batch.items.some((it) => it.kind !== 'screen' && (it.mine?.state === 'new' || it.mine?.state === 'learning'));
-  // what the first button of the actions row costs: one more group of waiting words, in reviews over the month that follows
+  // Meeting the daily goal leaves the batch open for any ungraded extras.
+  const studyLabel = counts.done > 0 || finished ? zh.today.resume : zh.today.start;
+  const busy = moreBusy !== null;
+  const assigned = batch.assigned_words;
+  const listen = batch.listenable && (
+    <Link className="btn btn--secondary btn--md" to={routePaths.listen}>
+      <SpeakerIcon />
+      <span className="btn__label">{zh.today.listen}</span>
+    </Link>
+  );
+  // What an extra group of waiting words costs in reviews over the month that follows
   // (an upper bound: 0 once a request answered that nothing was added, while no more words wait than at that answer)
-  const group = load && (exhaustedAt === null || load.pending > exhaustedAt) ? moreGroup(load.pending, batch.items) : 0;
+  const group = load && (exhaustedAt === null || load.pending > exhaustedAt) ? moreGroup(load.pending, batch.listed_new) : 0;
+  // Keep a manual retry in Discover in case the bank has changed since the last read.
+  const noWaiting = load !== null && group === 0;
+  const pickFirst = !hasOpen && canMore && noWaiting;
+  const checkingPractice = !hasOpen && canMore && !bank.settled;
 
   return (
     <section className="page today">
@@ -262,9 +286,9 @@ export default function TodayPage() {
           </ul>
           {assigned.length > 0 && (
             <p className="today__note today__note--assigned">
-              <span className="tag tag--brand">{zh.today.assigned}</span> {zh.today.assignedProgress(assigned.filter((it) => it.result !== null).length, assigned.length)}
+              <span className="tag tag--brand">{zh.today.assigned}</span> {zh.today.assignedProgress(batch.assigned_done, assigned.length)}
               <span className="today__assigned-words" lang="en">
-                {assigned.map((it) => it.word.display).join(' · ')}
+                {assigned.join(' · ')}
               </span>
             </p>
           )}
@@ -279,43 +303,23 @@ export default function TodayPage() {
               {zh.today.suggestions(data.suggestions_open)}
             </Link>
           )}
+          {!finished && listen}
         </div>
       </div>
 
-      {finished ? (
+      {finished && (
         <div className="today__done card">
           <div className="today__reward">
             <Mascot pose="wave" />
             <div>
               <p className="today__done-title">{zh.today.done}</p>
-              <p className="muted">{zh.today.seeYou(pushTime)}</p>
+              <p className="muted">
+                {hasOpen ? todayActions.remaining(counts.total - counts.done) : zh.today.seeYou(pushTime)}
+              </p>
             </div>
           </div>
-          {!allDone && (
-            <Link className="btn btn--secondary btn--md" to={routePaths.study}>
-              <span className="btn__label">{zh.today.resume}</span>
-            </Link>
-          )}
-          {listenable && (
-            <Link className="btn btn--secondary btn--md" to={routePaths.listen}>
-              <span className="btn__label">{zh.today.listen}</span>
-            </Link>
-          )}
-          <Link className="btn btn--secondary btn--md" to={routePaths.bankStudy('learning')} state={FROM_TODAY}>
-            <span className="btn__label">{zh.today.freeReview}</span>
-          </Link>
+          {listen}
         </div>
-      ) : (
-        <>
-          <Link className="btn btn--primary btn--lg btn--block today__cta" to={routePaths.study}>
-            <span className="btn__label">{studyLabel}</span>
-          </Link>
-          {listenable && (
-            <Link className="btn btn--secondary btn--lg btn--block today__listen" to={routePaths.listen}>
-              <span className="btn__label">{zh.today.listen}</span>
-            </Link>
-          )}
-        </>
       )}
 
       {load && canMore && (
@@ -323,23 +327,61 @@ export default function TodayPage() {
           {zh.load.counts(load.pending, load.due)} · {group > 0 ? zh.load.moreCost(group, group * REVIEWS_30D.good, group * REVIEWS_30D.hard) : zh.load.nothingToAdd}
         </p>
       )}
+      {!bank.settled && canMore && <Skeleton className="today__load-placeholder" />}
       <div className="today__actions">
-        <Button variant="secondary" disabled={!canMore || moreBusy !== null} loading={moreBusy === 'new'} onClick={() => void more('new')}>
-          {zh.today.moreNew}
+        {!hasOpen && !pickFirst ? (
+          <Button className="today__cta" variant="primary" size="lg" icon={<PlusIcon />} disabled={!canMore || busy}
+            loading={checkingPractice || moreBusy === 'study'} onClick={() => void more('study')}>
+            {studyLabel}
+            <span className="today__hint">
+              {checkingPractice ? zh.common.loading : canMore ? todayActions.practice(group || MORE_GROUP) : todayActions.complete}
+            </span>
+          </Button>
+        ) : (
+          <Link className="btn btn--primary btn--lg today__cta" to={pickFirst ? routePaths.screen : routePaths.study}>
+            <PlayIcon />
+            <span className="btn__label">
+              {studyLabel}
+              {pickFirst && <span className="today__hint">{todayActions.pickFirst}</span>}
+            </span>
+          </Link>
+        )}
+        <Button tone="screen" disabled={busy} aria-haspopup="dialog" aria-describedby="discover-hint" aria-label={todayActions.discover}
+          loading={moreBusy === 'new' || moreBusy === 'screen'} onClick={() => setDiscoverOpen(true)}>
+          {todayActions.discover}
+          <span className="today__hint" id="discover-hint">{todayActions.discoverHint}</span>
         </Button>
-        <Button variant="secondary" tone="screen" disabled={!canMore || moreBusy !== null} loading={moreBusy === 'screen'} onClick={() => void more('screen')}>
-          {zh.today.moreScreen}
-        </Button>
-        <Link className="btn btn--ghost btn--md" to={routePaths.screen}>
-          <span className="btn__label">{zh.today.goScreen}</span>
-        </Link>
-        <Link className="btn btn--ghost btn--md" to={routePaths.vocab}>
-          <span className="btn__label">{zh.today.goVocab}</span>
-        </Link>
-        <Link className="btn btn--ghost btn--md" to={routePaths.bankStudy('learning')} state={FROM_TODAY}>
-          <span className="btn__label">{zh.today.freeReview}</span>
+        <Link className="btn btn--secondary btn--md btn--tone-good" aria-label={zh.today.freeReview} to={routePaths.bankStudy('learning')} state={FROM_TODAY}>
+          <span className="btn__label">
+            {zh.bank.study.title}
+            <span className="today__hint">{todayActions.reviewHint}</span>
+          </span>
         </Link>
       </div>
+
+      <Sheet open={discoverOpen} onClose={() => setDiscoverOpen(false)} title={todayActions.discover}>
+        <div className="today__choices">
+          <Button icon={<PlusIcon />} disabled={!canMore || busy} onClick={() => void more('new')}
+            aria-label={zh.today.moreNew} aria-describedby="more-new-hint">
+            {zh.today.moreNew}
+            <span className="today__hint" id="more-new-hint">
+              {noWaiting ? todayActions.checkNew : todayActions.addNew(group || MORE_GROUP)}
+            </span>
+          </Button>
+          <Button icon={<PlusIcon />} tone="screen" disabled={!canMore || busy} onClick={() => void more('screen')}
+            aria-label={zh.today.moreScreen} aria-describedby="more-screen-hint">
+            {zh.today.moreScreen}
+            <span className="today__hint" id="more-screen-hint">{todayActions.addScreen(MORE_GROUP)}</span>
+          </Button>
+          <Link className="btn btn--secondary btn--md" to={routePaths.screen} aria-label={todayActions.stage} aria-describedby="stage-hint">
+            <ChevronIcon />
+            <span className="btn__label">
+              {todayActions.stage}
+              <span className="today__hint" id="stage-hint">{todayActions.stageHint}</span>
+            </span>
+          </Link>
+        </div>
+      </Sheet>
     </section>
   );
 }

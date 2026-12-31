@@ -1736,7 +1736,7 @@ class EmptyResponse(Model):
 
 
 # ------------------------------------------------------------------------------------- today
-class Batch(Model):
+class _BatchFields(Model):
     id: int
     local_date: str
     timezone: str
@@ -1744,13 +1744,24 @@ class Batch(Model):
     trigger: str
     gradable: bool
     counts: TodayCounts
-    items: list[StudyItem]
-    assigned_item_ids: list[int]  # 布置词汇: the study items that answer an assignment, in list order (they come first in `items`)
     extra_rounds: int
     can_request_more: bool
     built_at: str
     published_at: str | None
     completed_at: str | None
+
+
+class Batch(_BatchFields):
+    items: list[StudyItem]
+    assigned_item_ids: list[int]  # 布置词汇: the study items that answer an assignment, in list order (they come first in `items`)
+
+
+class TodayBatchSummary(_BatchFields):
+    listenable: bool
+    listed_new: int
+    open_due: int
+    assigned_words: list[str]
+    assigned_done: int
 
 
 class PreviousOpenBatch(Model):
@@ -1759,18 +1770,26 @@ class PreviousOpenBatch(Model):
     remaining: int
 
 
-class TodayResponse(Model):
+class _TodayFields(Model, Generic[T]):
     status: Literal["none", "building", "ready", "published"]
     local_date: str
     push_time: str
     next_push_at: str | None
     can_build_now: bool
-    batch: Batch | None
+    batch: T | None
     streak_days: int
     goal_met: bool
     added: int | None
     previous_open_batch: PreviousOpenBatch | None
     suggestions_open: int
+
+
+class TodayResponse(_TodayFields[Batch]):
+    """Full session with study cards."""
+
+
+class TodaySummaryResponse(_TodayFields[TodayBatchSummary]):
+    """Progress and available actions on the Today page."""
 
 
 class ListenItem(Model):

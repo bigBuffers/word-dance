@@ -258,6 +258,16 @@ export interface TodayResponse {
   previous_open_batch: PreviousOpenBatch | null;              // 「继续昨天的学习（还剩 N 个）」 on 今日
   suggestions_open: number;                                   // open 整理建议 (badge on 今日)
 }
+export interface TodayBatchSummary {
+  id: number; local_date: string; timezone: string; status: Batch['status']; trigger: string; gradable: boolean;
+  counts: TodayCounts; extra_rounds: number; can_request_more: boolean; built_at: string; published_at: string | null; completed_at: string | null;
+  listenable: boolean; listed_new: number; open_due: number; assigned_words: string[]; assigned_done: number;
+}
+export interface TodaySummaryResponse {
+  status: TodayResponse['status']; local_date: string; push_time: string; next_push_at: string | null;
+  can_build_now: boolean; batch: TodayBatchSummary | null; streak_days: number; goal_met: boolean; added: number | null;
+  previous_open_batch: PreviousOpenBatch | null; suggestions_open: number;
+}
 export interface ListenItem {
   item_id: number; word_id: number; kind: ItemKind; done: boolean;   // kind: review | new | extra (推荐词 are not listened to); done: the item has its final grade
   assigned: boolean;                    // 布置词汇: the item answers an assignment; assigned items come first in the playlist

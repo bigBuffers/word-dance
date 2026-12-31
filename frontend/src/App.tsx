@@ -1,7 +1,7 @@
 // App — providers + router. Order: Router (so guards can use location) → Auth → Toast → routes.
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { BrowserRouter } from 'react-router';
-import { AuthProvider } from '@/auth/AuthContext';
+import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { ToastProvider } from '@/components/ui/Toast';
 import { zh } from '@/i18n/zh';
 import { NativeBridge } from '@/native/NativeBridge';
@@ -38,15 +38,19 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, BoundaryState>
   }
 }
 
+function SessionRoutes() {
+  const { user } = useAuth();
+  // A queued undo belongs to the account which made the change.
+  return <ToastProvider key={user?.id ?? 'guest'}><AppRoutes /></ToastProvider>;
+}
+
 export default function App() {
   return (
     <AppErrorBoundary>
       <BrowserRouter>
         <AuthProvider>
-          <ToastProvider>
-            <NativeBridge />
-            <AppRoutes />
-          </ToastProvider>
+          <NativeBridge />
+          <SessionRoutes />
         </AuthProvider>
       </BrowserRouter>
     </AppErrorBoundary>

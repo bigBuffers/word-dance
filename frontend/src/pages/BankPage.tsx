@@ -23,6 +23,7 @@ import { PlusIcon } from '@/components/ui/icons';
 import { Sheet } from '@/components/ui/Sheet';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Tabs } from '@/components/ui/Tabs';
+import { useListFilters } from '@/hooks/useListFilters';
 import { useLocalPref } from '@/hooks/useLocalPref';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { UNDO_MASTER_MS, useToast } from '@/hooks/useToast';
@@ -114,8 +115,7 @@ export default function BankPage() {
   const { counters, refreshCounters, settings, user } = useAuth();
   const [tabPref, setTabPref] = useLocalPref<string>('wd.bankTab', 'new');
   const tab: BankTab = isTab(tabPref) ? tabPref : 'new';
-  const [q, setQ] = useState('');
-  const [sort, setSort] = useState<BankSort>('added');
+  const [{ q, sort }, updateFilters] = useListFilters<{ q: string; sort: BankSort }>('bank:filters', { q: '', sort: 'added' });
   const [busyIds, setBusyIds] = useState<ReadonlySet<number>>(new Set());
   const [confirm, setConfirm] = useState<{ item: BankItem; action: 'mastered' | 'reset' } | null>(null);
   const [noteFor, setNoteFor] = useState<BankItem | null>(null);
@@ -123,26 +123,27 @@ export default function BankPage() {
   const [noteBusy, setNoteBusy] = useState(false);
   const [consolidating, setConsolidating] = useState(false);
 
+  const query: BankQuery = { state: tab, sort, ...(q ? { q } : {}), page_size: PAGE_SIZE };
   const list = usePagedList<BankItem, BankResponse>(
-    (page, signal) => {
-      const query: BankQuery = { state: tab, sort, page, page_size: PAGE_SIZE };
-      if (q) query.q = q;
-      return endpoints.getBank(query, signal);
-    },
+    (page, signal) => endpoints.getBank({ ...query, page }, signal),
     [tab, sort, q],
+    { tab: 'bank', query: JSON.stringify(query) },
   );
-  const counts = list.data?.counts ?? null;
+  // The counts cover every tab. Keep the deck shortcuts available while a new filter loads.
+  const [lastCounts, setLastCounts] = useState(list.data?.counts);
+  if (list.data && lastCounts !== list.data.counts) setLastCounts(list.data.counts);
+  const counts = list.data?.counts ?? lastCounts;
 
   const onTab = (next: BankTab) => {
     setTabPref(next);
     list.reset();
   };
   const onSearch = (value: string) => {
-    setQ(value.trim());
+    updateFilters({ q: value.trim() });
     list.reset();
   };
   const onSort = (value: BankSort) => {
-    setSort(value);
+    updateFilters({ sort: value });
     list.reset();
   };
 

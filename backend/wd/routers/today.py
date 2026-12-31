@@ -1,4 +1,4 @@
-"""Today routes (WP4): ``/api/today*`` (API.md 43–47, 123). All are ``O`` endpoints (409 ``onboarding_required`` before onboarding).
+"""Today routes (WP4): ``/api/today*`` (API.md 43–47, 123, 142). All are ``O`` endpoints (409 ``onboarding_required`` before onboarding).
 
 ``GET /api/today`` never builds; ``POST /api/today/build`` is idempotent (``UNIQUE(user_id, local_date)``); grades go
 through ``services.batches.grade_item`` (final vs intermediate grades, DESIGN §7); ``/more`` answers 409
@@ -32,6 +32,16 @@ def today(
     cfg: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     return batches.today_response(conn, int(me["id"]), clock.now_utc(), cfg=cfg)
+
+
+@router.get("/api/today/summary", response_model=schemas.TodaySummaryResponse)
+def summary(
+    me: dict[str, Any] = Depends(require_onboarded),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+    cfg: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    return batches.today_response(conn, int(me["id"]), clock.now_utc(), cfg=cfg, summary=True)
 
 
 @router.get("/api/today/playlist", response_model=schemas.ListenPlaylist)

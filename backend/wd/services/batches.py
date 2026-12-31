@@ -20,6 +20,7 @@ import logging
 import math
 import sqlite3
 import sys
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Any, Callable, Iterable, Mapping, Sequence
@@ -470,7 +471,8 @@ def batch_items(conn: sqlite3.Connection, user_id: int, batch_id: int) -> tuple[
     user's word states."""
     rows = _rows(
         conn,
-        f"SELECT pi.*, w.merged_into_word_id, w.content_state, uw.state AS uw_state, {_SUPERSEDED_SQL}, {assignments.ASSIGNED_SQL} FROM push_items pi "
+        "SELECT pi.*, w.merged_into_word_id, w.content_state, w.display, uw.state AS uw_state, uw.step AS uw_step, "
+        f"{_SUPERSEDED_SQL}, {assignments.ASSIGNED_SQL} FROM push_items pi "
         "JOIN push_batches pb ON pb.id = pi.batch_id JOIN words w ON w.id = pi.word_id "
         "LEFT JOIN user_words uw ON uw.user_id = ? AND uw.word_id = pi.word_id "
         "WHERE pi.batch_id = ? ORDER BY pi.position, pi.id",
@@ -520,20 +522,23 @@ def today_counts(conn: sqlite3.Connection, batch: Mapping[str, Any], items: Sequ
 
 def pending_content(conn: sqlite3.Connection, batch: Mapping[str, Any], items: Sequence[Mapping[str, Any]], *, now: str, cfg: Any = None) -> int:
     """Items whose word is ``queued`` with a live content job runnable before the end of the batch's day (API.md 43)."""
-    if not bank.ai_enabled(conn, cfg) or bank.ai_paused_until(conn, now, cfg=cfg, kind="content") is not None:
+    # A screen item and its follow-up study card can share a job. Count both, but look up the live key once.
+    queued = Counter(f"content:{int(it['word_id'])}" for it in items if it.get("content_state") == "queued")
+    if not queued or not bank.ai_enabled(conn, cfg) or bank.ai_paused_until(conn, now, cfg=cfg, kind="content") is not None:
         return 0
     day_end = day_end_iso(str(batch["local_date"]), str(batch["timezone"]))
-    runnable: dict[int, bool] = {}
+    keys = list(queued)
     pending = 0
-    for it in items:
-        if it.get("content_state") != "queued":
-            continue
-        wid = int(it["word_id"])
-        if wid not in runnable:
-            job = queue.live_job(conn, f"content:{wid}")
-            runnable[wid] = job is not None and str(job.run_after) <= day_end
-        if runnable[wid]:
-            pending += 1
+    for start in range(0, len(keys), 500):
+        chunk = keys[start : start + 500]
+        marks = ",".join("?" * len(chunk))
+        # For longer IN lists SQLite otherwise chooses a status scan of every learner's active jobs.
+        rows = conn.execute(
+            "SELECT dedupe_key FROM jobs INDEXED BY ux_jobs_dedupe_live "
+            f"WHERE dedupe_key IS NOT NULL AND status IN ('queued','running') AND dedupe_key IN ({marks}) AND run_after <= ?",
+            (*chunk, day_end),
+        )
+        pending += sum(queued[row[0]] for row in rows)
     return pending
 
 
@@ -567,12 +572,14 @@ def today_response(
     *,
     cfg: Any = None,
     added: int | None = None,
+    summary: bool = False,
 ) -> dict[str, Any]:
     """API.md ``TodayResponse`` for today's batch (``batch_id`` None) or a given batch (endpoint 50). Side-effect free.
 
     Stale items are hidden from ``items`` and every ``counts`` field; ``Batch.gradable`` is true for today's batch
     and for yesterday's while it has ungraded study items; ``previous_open_batch`` and ``suggestions_open`` are
     filled; ``StudyItem.word.confusables`` / ``content_deferred_until`` come from WP3's ``study_item_dict``.
+    Endpoint 142 uses the same visible rows and order but skips all card hydration.
     """
     now_dt, now_s = bank.coerce_now(now)
     uid = int(user_id)
@@ -597,14 +604,31 @@ def today_response(
     }
     if batch is None:
         return base
-    items = visible_items(conn, uid, int(batch["id"]))
+    items = sorted(visible_items(conn, uid, int(batch["id"])), key=_order_key)
     counts = today_counts(conn, batch, items, now=now_s, cfg=cfg)
     gradable = batch["local_date"] == today or (batch["local_date"] == yesterday and remaining_count(items) > 0)
-    dtos = []
-    for it in sorted(items, key=_order_key):
-        dto = screen.study_item_dict(conn, uid, int(it["id"]), now=now_s, cfg=cfg)
-        if dto is not None:
-            dtos.append(dto)
+    assigned = [it for it in items if it.get("assigned") and it["kind"] in STUDY_KINDS]
+    details: dict[str, Any]
+    if summary:
+        # Same rules as the listen playlist and the study page's moreGroup / openDueInList.
+        study = [it for it in items if it["kind"] in STUDY_KINDS]
+        details = {
+            "listenable": any(it["uw_state"] in bank.BANK_STATES for it in study),
+            "listed_new": sum(it["uw_state"] == "new" for it in study),
+            "open_due": sum(
+                it["result"] is None and it["uw_state"] == "learning" and (it["kind"] == "review" or it["uw_step"] == 1)
+                for it in study
+            ),
+            "assigned_words": [it["display"] for it in assigned],
+            "assigned_done": sum(it["result"] is not None for it in assigned),
+        }
+    else:
+        dtos = []
+        for it in items:
+            dto = screen.study_item_dict(conn, uid, int(it["id"]), now=now_s, cfg=cfg)
+            if dto is not None:
+                dtos.append(dto)
+        details = {"items": dtos, "assigned_item_ids": [int(it["id"]) for it in assigned]}
     base.update(
         {
             "status": str(batch["status"]),
@@ -619,8 +643,7 @@ def today_response(
                 "trigger": str(batch["trigger"]),
                 "gradable": bool(gradable),
                 "counts": counts,
-                "items": dtos,
-                "assigned_item_ids": [int(it["id"]) for it in sorted(items, key=_order_key) if it.get("assigned") and it["kind"] in STUDY_KINDS],
+                **details,
                 "extra_rounds": int(batch.get("extra_rounds") or 0),
                 "can_request_more": batch["local_date"] == today and _rounds_left(batch),
                 "built_at": str(batch["built_at"]),

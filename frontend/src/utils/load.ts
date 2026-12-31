@@ -33,8 +33,8 @@ export const REVIEWS_30D = { good: 3, hard: 7 } as const;
  * Size of the group "more new words" would append now: the waiting words (`BankCounts.new`) without those that already
  * have a study row in today's list — they keep the state `new` until their first grade —, at most MORE_GROUP. 0 = nothing to add.
  */
-export function moreGroup(pending: number, items: readonly StudyItem[]): number {
-  const listed = items.filter((it) => it.kind !== 'screen' && it.mine?.state === 'new').length;
+export function moreGroup(pending: number, items: readonly StudyItem[] | number): number {
+  const listed = typeof items === 'number' ? items : items.filter((it) => it.kind !== 'screen' && it.mine?.state === 'new').length;
   return Math.min(MORE_GROUP, Math.max(0, pending - listed));
 }
 

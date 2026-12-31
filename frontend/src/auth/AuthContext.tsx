@@ -17,7 +17,9 @@ import type { AuthResponse, HealthResponse, RegisterBody, SettingsUpdate } from 
 import { resetServerAudio, setServerAudio } from '@/audio/serverAudio';
 import type { Counters, ServerFlags, SessionInfo, Settings, User } from '@/api/types';
 import { useToast } from '@/hooks/useToast';
+import { setTabAccount } from '@/hooks/tabCache';
 import { zh } from '@/i18n/zh';
+import { watchSessionChanges } from './sessionSync';
 
 export interface AuthState {
   user: User | null;
@@ -66,9 +68,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // the bootstrap /me call (the client dispatches the event for every 401 `unauthorized`).
   const hasSession = useRef(false);
   const sessionVersion = useRef(0);
+  const sessionChannel = useRef<ReturnType<typeof watchSessionChanges> | null>(null);
   useEffect(() => {
     hasSession.current = state.user !== null;
-  }, [state.user]);
+    // Also track timezone edits and onboarding updates without a /me request.
+    if (state.user) setTabAccount(state.user.id, state.settings?.timezone);
+  }, [state.user, state.settings?.timezone]);
 
   const refreshHealth = useCallback(async () => {
     try {
@@ -85,12 +90,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const me = await endpoints.getMe();
       if (version !== sessionVersion.current) return hasSession.current;
+      setTabAccount(me.user.id, me.settings.timezone);
       setServerAudio(me.server.audio, me.server.audio_key, me.server.audio_zh); // the module-level speak() (auto-pronounce, key P) and the listen page's utter() read the flags without the context
       setState((s) => ({ ...s, user: me.user, settings: me.settings, server: me.server, counters: me.counters, session: me.session ?? null }));
       return true;
     } catch (e) {
       if (version !== sessionVersion.current) return hasSession.current;
       if (isApiError(e) && e.status === 401) {
+        setTabAccount(null);
         resetServerAudio();
         setState((s) => ({ ...s, ...signedOut }));
         return false;
@@ -117,12 +124,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [loadMe, refreshHealth]);
 
+  // A different window can replace the shared cookie. Drop rendered personal
+  // data before checking the new session. No account details cross the channel.
+  useEffect(() => {
+    const channel = watchSessionChanges(() => {
+      const version = ++sessionVersion.current;
+      hasSession.current = false;
+      setTabAccount(null);
+      resetServerAudio();
+      setState((s) => ({ ...s, ...signedOut, loading: true }));
+      void loadMe().catch(() => false).then((authed) => {
+        if (version !== sessionVersion.current) return;
+        if (!authed) void refreshHealth();
+        setState((s) => ({ ...s, loading: false }));
+      });
+    });
+    sessionChannel.current = channel;
+    return () => {
+      sessionChannel.current = null;
+      channel.close();
+    };
+  }, [loadMe, refreshHealth]);
+
   // Session expired anywhere → clear the context (guards redirect to /login?next=).
   useEffect(() => {
     const onExpired = () => {
       if (!hasSession.current) return;
       hasSession.current = false;
       sessionVersion.current += 1;
+      setTabAccount(null);
       resetServerAudio();
       setState((s) => ({ ...s, ...signedOut }));
       void refreshHealth();
@@ -134,8 +164,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const applyAuth = useCallback(
     async (res: AuthResponse) => {
       sessionVersion.current += 1;
+      setTabAccount(res.user.id, res.settings.timezone, true);
+      sessionChannel.current?.notify();
       resetServerAudio();
-      setState((s) => ({ ...s, ...signedOut, user: res.user, settings: res.settings }));
+      setState((s) => ({ ...s, ...signedOut, user: res.user, settings: res.settings, loading: false }));
       await loadMe().catch(() => undefined); // server flags + counters + session; the cookie session itself is already established
     },
     [loadMe],
@@ -150,8 +182,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await endpoints.logout();
     } finally {
       sessionVersion.current += 1;
+      setTabAccount(null);
+      sessionChannel.current?.notify();
       resetServerAudio();
-      setState((s) => ({ ...s, ...signedOut }));
+      setState((s) => ({ ...s, ...signedOut, loading: false }));
       window.dispatchEvent(new Event(AUTH_SIGNED_OUT_EVENT)); // an explicit sign-out (the native shell cancels its reminder on it)
       void refreshHealth();
     }

@@ -3,6 +3,7 @@
 // results and never surfaces AbortErrors. Optimistic updates patch `setData` and roll back on error.
 import { useCallback, useEffect, useRef, useState, type DependencyList, type Dispatch, type SetStateAction } from 'react';
 import { ApiError, isAbortError } from '@/api/client';
+import { fetchTabData, readTabData, watchTabReads } from './tabCache';
 import { zh } from '@/i18n/zh';
 
 export interface UseApiOptions {
@@ -10,6 +11,8 @@ export interface UseApiOptions {
   enabled?: boolean;
   /** Keep the previous `data` visible while reloading (default: keep; errors are cleared on each run). */
   keepPreviousData?: boolean;
+  /** Opt in to a short-lived, session-scoped snapshot with background revalidation. */
+  cacheKey?: string;
 }
 
 export interface UseApiResult<T> {
@@ -23,10 +26,31 @@ export interface UseApiResult<T> {
 
 export function useApi<T>(fetcher: (signal: AbortSignal) => Promise<T>, deps: DependencyList, options: UseApiOptions = {}): UseApiResult<T> {
   const { enabled = true, keepPreviousData = true } = options;
-  const [data, setData] = useState<T | null>(null);
+  const key = enabled ? options.cacheKey : undefined;
+  const [activeKey, setActiveKey] = useState(key);
+  const [data, updateData] = useState<T | null>(() => key ? readTabData<T>(key) ?? null : null);
   const [error, setError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState<boolean>(enabled);
   const [tick, setTick] = useState(0);
+  const activeRead = useRef<AbortController | null>(null);
+
+  // Change results in the same render as the filters, so rows from another
+  // query cannot be shown (or acted on) while the new effect is starting.
+  if (activeKey !== key) {
+    setActiveKey(key);
+    updateData(key ? readTabData<T>(key) ?? null : null);
+    setError(null);
+    setLoading(enabled);
+  }
+
+  const setData = useCallback<Dispatch<SetStateAction<T | null>>>((patch) => {
+    // An optimistic edit supersedes the background read of the unedited rows.
+    if (activeRead.current) {
+      activeRead.current.abort();
+      setLoading(false);
+    }
+    updateData(patch);
+  }, []);
 
   // Latest fetcher without re-running the effect when the closure identity changes.
   const fetcherRef = useRef(fetcher);
@@ -35,20 +59,35 @@ export function useApi<T>(fetcher: (signal: AbortSignal) => Promise<T>, deps: De
   });
 
   const waitersRef = useRef<Array<() => void>>([]);
+  const firstLoad = useRef(true);
+  useEffect(() => {
+    if (key) return watchTabReads(() => setTick((t) => t + 1));
+  }, [key]);
 
   useEffect(() => {
     if (!enabled) {
       setLoading(false);
       return;
     }
+    // The badge may have just fetched this summary while the route JS was loading.
+    // Explicit reloads and focus checks always go to the network.
+    const recent = key && firstLoad.current ? readTabData<T>(key, 1_000) : undefined;
+    firstLoad.current = false;
+    if (recent !== undefined) {
+      updateData(recent);
+      setLoading(false);
+      return;
+    }
     const controller = new AbortController();
     setLoading(true);
     setError(null);
-    if (!keepPreviousData) setData(null);
-    fetcherRef.current(controller.signal).then(
+    if (!keepPreviousData && !key) updateData(null);
+    if (key) activeRead.current = controller;
+    const request = key ? fetchTabData(key, fetcherRef.current, controller.signal) : fetcherRef.current(controller.signal);
+    request.then(
       (result) => {
         if (controller.signal.aborted) return;
-        setData(result);
+        updateData(result);
         setLoading(false);
       },
       (e: unknown) => {
@@ -57,10 +96,13 @@ export function useApi<T>(fetcher: (signal: AbortSignal) => Promise<T>, deps: De
         setLoading(false);
       },
     );
-    return () => controller.abort();
+    return () => {
+      activeRead.current = null;
+      controller.abort();
+    };
     // deps are the caller's explicit dependency list (same contract as useEffect)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, tick, enabled, keepPreviousData]);
+  }, [...deps, tick, enabled, keepPreviousData, key]);
 
   // Resolve pending `reload()` promises once a run has settled.
   useEffect(() => {
@@ -79,5 +121,5 @@ export function useApi<T>(fetcher: (signal: AbortSignal) => Promise<T>, deps: De
     [],
   );
 
-  return { data, error, loading, reload, setData };
+  return { data, error, loading: loading && !(key && data !== null), reload, setData };
 }

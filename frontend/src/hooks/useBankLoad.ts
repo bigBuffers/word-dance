@@ -28,9 +28,9 @@ export interface UseBankLoadResult {
   reload: () => Promise<void>;
 }
 
-export function useBankLoad(options: { enabled?: boolean } = {}): UseBankLoadResult {
+export function useBankLoad(options: { enabled?: boolean; cacheKey?: string } = {}): UseBankLoadResult {
   const { enabled = true } = options;
-  const { data, error, reload } = useApi((signal) => getBank({ state: 'active', page_size: 1 }, signal), [], { enabled });
+  const { data, error, reload } = useApi((signal) => getBank({ state: 'active', page_size: 1 }, signal), [], { ...options, enabled });
   // sticky: a reload after a failed first request clears the error while it runs
   const [settled, setSettled] = useState(false);
   if (!settled && (data !== null || error !== null)) setSettled(true);

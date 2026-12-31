@@ -10,9 +10,11 @@
 // `SwitchBar` while `session.guardian` is set (this device was switched into a child account, API.md 104 — `zh.children.switchBar`
 // + the switch-back button → `GateDialog` in switch-back mode → endpoint 105 → `applyAuth` → /children), and the
 // `ProfilePromptDialog` (the legacy profile prompt, endpoints 110 / 111, once per sitting).
-import { Suspense, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
-import * as endpoints from '@/api/endpoints';
+import { TODAY_SUMMARY_KEY, loadTodaySummary } from '@/api/todaySummary';
+import { fetchTabData, tabSession } from '@/hooks/tabCache';
+import { warmTabCode } from '@/tabCode';
 import type { SessionInfo, User } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { GateDialog } from '@/components/account/GateDialog';
@@ -55,8 +57,8 @@ export function useMediaQuery(query: string): boolean {
 
 // ---------------------------------------------------------------------------------------------------
 // Today badge store — "ungraded items exist". Pages that already hold a TodayResponse (today / study,
-// WP8) call `setTodayUngraded(...)` after loading or grading; the shell itself checks GET /api/today
-// (side-effect free, API.md 43) once per route change / tab return, at most every minute — or sooner
+// WP8) call `setTodayUngraded(...)` after loading or grading. The shell shares GET /api/today/summary
+// (API.md 142) with Today's first render, at most every minute — or sooner
 // after `invalidateTodayBadge()`.
 // ---------------------------------------------------------------------------------------------------
 
@@ -103,19 +105,21 @@ export function resetTodayBadge(): void {
   for (const listener of listeners) listener();
 }
 
-function useTodayBadgeCheck(enabled: boolean, pathname: string): void {
+function useTodayBadgeCheck(enabled: boolean, pathname: string, sessionKey: number): void {
+  useLayoutEffect(resetTodayBadge, [sessionKey]);
   useEffect(() => {
     if (!enabled) {
       if (todayUngraded) setTodayUngraded(false);
       return;
     }
+    if (pathname === routePaths.study) return;
     let cancelled = false;
     const controller = new AbortController();
     const check = async () => {
       if (Date.now() - lastCheckedAt < TODAY_BADGE_STALE_MS) return;
       lastCheckedAt = Date.now();
       try {
-        const today = await endpoints.getToday(controller.signal);
+        const today = await fetchTabData(TODAY_SUMMARY_KEY, loadTodaySummary, controller.signal);
         if (!cancelled) setTodayUngraded(hasUngradedItems(today));
       } catch {
         /* 409 before onboarding or a network hiccup: keep the previous value */
@@ -131,7 +135,7 @@ function useTodayBadgeCheck(enabled: boolean, pathname: string): void {
       controller.abort();
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [enabled, pathname]);
+  }, [enabled, pathname, sessionKey]);
 }
 
 /**
@@ -202,7 +206,29 @@ export function AppLayout() {
   const bare = BARE_ROUTES.includes(location.pathname);
   const isPhone = useMediaQuery(PHONE_QUERY);
   const todayBadge = useTodayUngraded();
-  useTodayBadgeCheck(user?.onboarding_state === 'done', location.pathname);
+  const [sessionKey, setSessionKey] = useState(tabSession);
+  const isList = location.pathname === routePaths.bank || location.pathname === routePaths.vocab;
+  const isTab = isList || location.pathname === routePaths.today;
+  useLayoutEffect(() => {
+    if (!isList && window.scrollY) window.scrollTo({ top: 0 });
+  }, [location.pathname, isList]);
+  useEffect(() => {
+    // Refresh the three tab views on a local day change. Never remount a study session mid-card.
+    const check = () => {
+      if (document.visibilityState === 'visible') setSessionKey(tabSession());
+    };
+    check();
+    const timer = window.setInterval(check, 30_000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [location.pathname, user?.id]);
+  useEffect(() => {
+    if (user?.onboarding_state === 'done') return warmTabCode();
+  }, [user?.onboarding_state]);
+  useTodayBadgeCheck(user?.onboarding_state === 'done', location.pathname, sessionKey);
   useTabBarHeight(isPhone && !bare);
 
   const badges: ShellBadges = {
@@ -224,7 +250,7 @@ export function AppLayout() {
             </div>
           }
         >
-          <Outlet />
+          <Outlet key={isTab ? sessionKey : undefined} />
         </Suspense>
       </main>
       {!bare && <TabBar badges={badges} />}

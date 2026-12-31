@@ -7,6 +7,7 @@
 //   `auth:expired` so `AuthContext` can clear the session. A 401 `invalid_credentials` from
 //   the login endpoint is an ordinary error and does NOT dispatch it.
 import { zh } from '@/i18n/zh';
+import { beginTabWrite } from '@/hooks/tabCache';
 import type { ApiError as ApiErrorEnvelope } from './types';
 
 export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -136,8 +137,11 @@ export async function toApiError(res: Response, path: string): Promise<ApiError>
  * rejects with `ApiError` (or the original `AbortError` when `options.signal` aborted).
  */
 export async function request<T>(method: Method, path: string, body?: unknown, options?: RequestOptions): Promise<T> {
+  const committed = method === 'GET' ? undefined : beginTabWrite();
   const res = await send(method, path, body, options);
   if (!res.ok) throw await toApiError(res, path);
+  // Invalidate before the caller can navigate, including writes with a 204 response.
+  committed?.();
   if (res.status === 204) return undefined as T;
   const text = await res.text();
   if (!text) return undefined as T;

@@ -1,0 +1,15 @@
+export const todayActions = {
+  discover: '发现新词',
+  discoverHint: '加练或筛词',
+  reviewHint: '巩固学习中的词',
+  practice: (n: number) => `从生词库加练最多 ${n} 个词`,
+  pickFirst: '先按阶段挑选新词',
+  checkNew: '暂无待学词，点此重新检查',
+  remaining: (n: number) => `还有 ${n} 个词可以继续学`,
+  complete: '今日任务已完成',
+  addNew: (n: number) => `从生词库取最多 ${n} 个待学词，今天学`,
+  addScreen: (n: number) => `按阶段推荐最多 ${n} 个词，今天筛`,
+  stage: '按阶段筛词',
+  stageHint: '自己选阶段，逐个标记认识或不熟悉',
+  added: (n: number) => `已将 ${n} 个词加入今日任务`,
+} as const;

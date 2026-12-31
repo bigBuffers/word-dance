@@ -33,6 +33,10 @@
 node frontend/scripts/brand-icons.mjs
 ```
 
+导出脚本按图标内容生成统一版本号，更新 `frontend/index.html` 和 `frontend/public/manifest.webmanifest` 中的图标地址。站内头像和安装引导复用页面中的地址。应用 ID、清单地址和原图标文件路径保持不变。若直接替换了图标文件，运行 `node frontend/scripts/brand-icons.mjs --sync-urls` 即可同步版本号，无需重新生成图片。
+
+发布后在手机上检查「添加到主屏幕」的图标预览。已安装的网页应用可能保留旧图标。若需重新添加，先确认新入口能打开、账号可登录，再移除旧入口。
+
 打包素材时指定一个新目录。此命令导出五组透明 SVG、1024 × 1024 PNG、图标和可离线打开的 `index.html` 预览页，不写入网页的 public 目录。
 
 ```sh
