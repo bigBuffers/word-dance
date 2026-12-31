@@ -3,6 +3,7 @@
 // unknown account or one without a channel looks the same — no enumeration), so the page simply moves on. Step 2: the
 // 6-digit code + the new password (strength meter of utils/auth) → endpoint 91 → every session revoked → /login?reset=1
 // (keeping `?next`), where the login page shows `zh.auth.resetDone`. The resend goes back to step 1 (a captcha token is single-use).
+import { BrandName } from '@/components/brand/BrandName';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/client';
@@ -90,7 +91,7 @@ export default function ForgotPasswordPage() {
   return (
     <section className="page page--narrow auth">
       <header className="auth__brand">
-        <h1 className="auth__name">{zh.app.name}</h1>
+        <h1 className="auth__name"><BrandName /></h1>
         <p className="auth__tagline">{zh.app.tagline}</p>
       </header>
       <h2 className="auth__title">{zh.auth.forgotTitle}</h2>

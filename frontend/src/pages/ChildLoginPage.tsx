@@ -3,6 +3,7 @@
 // `CodeField` with `length={8}` and no send button (the guardian's screen shows the code) → `POST /api/auth/child-login` → a 90-day
 // session → `AuthContext.applyAuth` (the guest guard redirects). An expired / consumed / unknown code is 400 `invalid_code` with
 // `attempts_left: 0` → `errors.codeExpired`; ten misses an hour from one address → 429 (`errors.rateLimitedIn`). `backToLogin` → /login.
+import { BrandName } from '@/components/brand/BrandName';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { errorMessage } from '@/api/client';
@@ -44,7 +45,7 @@ export default function ChildLoginPage() {
   return (
     <section className="page page--narrow auth">
       <header className="auth__brand">
-        <h1 className="auth__name">{zh.app.name}</h1>
+        <h1 className="auth__name"><BrandName /></h1>
         <p className="auth__tagline">{zh.app.tagline}</p>
       </header>
       <h2 className="auth__title">{zh.auth.childLogin}</h2>

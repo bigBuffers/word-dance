@@ -1,0 +1,48 @@
+.mascot {
+  display: block;
+  flex: none;
+  width: clamp(76px, 23vw, 108px);
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+
+.summary__result {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mascot--wave .bunny__wave { animation: wd-wave .43s ease-in-out 3; }
+  .mascot--cheer .mascot__body {
+    transform-origin: 0 70px;
+    animation: wd-celebrate 1s;
+  }
+  .mascot--cheer .mascot__shadow {
+    transform-origin: 0 81px;
+    animation: wd-shrink 1s;
+  }
+  .mascot--cheer .mascot__sparks { animation: wd-sparks .7s ease-out; }
+}
+
+@keyframes wd-wave {
+  30% { transform: rotate(-15deg); }
+  75% { transform: rotate(22deg); }
+}
+
+@keyframes wd-celebrate {
+  16% { transform: scale(1.08, .84); animation-timing-function: ease-out; }
+  44% { transform: translateY(-20px) rotate(-5deg); animation-timing-function: ease-in; }
+  72% { transform: scale(1.06, .9); }
+  87% { transform: translateY(-4px); }
+}
+
+@keyframes wd-shrink {
+  44% { opacity: .12; transform: scaleX(.62); }
+}
+
+@keyframes wd-sparks {
+  from { opacity: 0; transform: scale(.6); }
+  67% { opacity: 1; transform: scale(1.06); }
+}

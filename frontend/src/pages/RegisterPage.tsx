@@ -5,6 +5,7 @@
 // for `open` / `invite` and for the bootstrap (`needs_setup`: "the first registration becomes admin", no invite field,
 // any mode). A closed server without `needs_setup` shows registration closed. After registration <RequireGuest/>
 // redirects (→ /welcome through RequireOnboarded).
+import { BrandName } from '@/components/brand/BrandName';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/client';
@@ -86,7 +87,7 @@ export default function RegisterPage() {
   return (
     <section className="page page--narrow auth">
       <header className="auth__brand">
-        <h1 className="auth__name">{zh.app.name}</h1>
+        <h1 className="auth__name"><BrandName /></h1>
         <p className="auth__tagline">{zh.app.tagline}</p>
       </header>
       <h2 className="auth__title">{zh.auth.register}</h2>

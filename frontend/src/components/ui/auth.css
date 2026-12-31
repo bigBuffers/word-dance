@@ -16,6 +16,9 @@
 }
 
 .auth__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   font-size: var(--text-2xl);
   color: var(--brand-ink);

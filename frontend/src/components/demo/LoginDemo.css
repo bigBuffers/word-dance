@@ -1,0 +1,262 @@
+.login-demo {
+  container-type: inline-size;
+  isolation: isolate;
+  overflow: hidden;
+  flex: none;
+  margin: 0 0 22px;
+  background: var(--bg);
+  border-radius: 24px;
+  box-shadow: 0 0 0 1px var(--line), 0 9px 30px rgba(38, 65, 114, .09);
+  --scene-ink: #144075;
+  --scene-accent: #2758be;
+  --sky-light: #e3f6ff;
+  --sky-deep: #73cdfa;
+  --sky-bottom: #ffedc8;
+}
+
+.login-demo[data-scene="jump"] {
+  --scene-ink: #105a4d;
+  --scene-accent: #007861;
+  --sky-light: #e9fcdf;
+  --sky-deep: #85e4d9;
+  --sky-bottom: #fff4b8;
+}
+
+.login-demo[data-scene="cold"] {
+  --scene-ink: #2d3986;
+  --scene-accent: #504bc9;
+  --sky-light: #ebefff;
+  --sky-deep: #96a8f2;
+  --sky-bottom: #fad9ee;
+}
+
+.login-demo__card {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  gap: 12px;
+}
+
+.login-demo__meaning { margin: 0; }
+
+.story {
+  position: relative;
+  overflow: hidden;
+  color: var(--scene-ink);
+  background: linear-gradient(155deg, var(--sky-light), transparent 74%),
+              linear-gradient(175deg, var(--sky-deep) 13%, var(--sky-bottom) 93%);
+}
+
+.story__landscape {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.story__label {
+  position: absolute;
+  left: 7%;
+  top: 50%;
+  transform: translateY(-47%);
+}
+
+.story__replay, .login-demo__dots button {
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  border-radius: 12px;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  touch-action: manipulation;
+}
+
+.story__replay {
+  display: block;
+  text-align: left;
+}
+
+.story .word-head__display {
+  display: block;
+  font: 700 15cqi/1.16 "Avenir Next", "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: -.022em;
+  text-shadow: 0 .045em 0 rgba(255,255,255,.8);
+  transform-origin: center 88%;
+}
+
+.story__letter {
+  display: inline-block;
+  transform-origin: center 90%;
+}
+
+.story__meaning {
+  margin: 1cqi 0 0 .6cqi;
+  font-size: clamp(1rem, 5.1cqi, 1.5rem);
+  font-weight: 650;
+  letter-spacing: .07em;
+}
+
+.story__sound {
+  display: flex;
+  align-items: center;
+  margin-left: -8px;
+  font: 500 clamp(.9rem, 4.3cqi, 1.25rem)/1.2 system-ui, sans-serif;
+}
+
+.story__sound .speak {
+  color: inherit;
+  min-width: var(--tap);
+  min-height: var(--tap);
+}
+
+.story__sound .speak:hover { background: #ffffff69; }
+
+.story__example {
+  padding: clamp(10px, 3.4cqi, 18px) 6.5cqi 2px;
+}
+
+.story__example span { display: block; }
+.story__example span:first-child {
+  font: 600 clamp(1rem, 4.6cqi, 1.38rem)/1.4 "Avenir Next", var(--font-ui);
+}
+
+.story__example strong {
+  color: color-mix(in srgb, var(--scene-accent) 50%, var(--ink));
+  font-weight: 750;
+}
+
+.story__example span:last-child {
+  margin-top: 2px;
+  font-size: clamp(.875rem, 3.75cqi, 1.05rem);
+  color: var(--muted);
+}
+
+.login-demo__dots {
+  display: flex;
+  gap: 4px;
+  padding: 3px 4cqi 7px;
+  align-items: center;
+}
+
+.login-demo__dot {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  font: 600 clamp(.95rem, 4cqi, 1.16rem)/1.4 "Avenir Next", var(--font-ui);
+}
+
+.login-demo__dot span {
+  color: var(--muted);
+  border-radius: 12px;
+  padding: 5px;
+  width: 100%;
+}
+
+.login-demo__dot[aria-pressed="true"] span {
+  color: var(--scene-ink);
+  background-color: var(--sky-light);
+}
+
+.login-demo__dot[aria-pressed="false"]:hover span {
+  background-color: var(--bg-2);
+}
+
+.login-demo__pause {
+  display: grid;
+  place-items: center;
+  margin-left: 3cqi;
+}
+
+/* One beat per letter, then a movement that shows the meaning. No motion
+   in a background tab, while filling in the form, or with reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .story__letter {
+    animation: wd-beat .58s cubic-bezier(.29,.06,.3,1) var(--delay, 0s) both;
+  }
+  .story__letter:nth-child(2) { --delay: .11s; }
+  .story__letter:nth-child(3) { --delay: .22s; }
+  .story__letter:nth-child(4) { --delay: .33s; }
+  [data-scene="up"] .word-head__display { animation: wd-rise 2.1s .75s ease-in-out; }
+  .balloon { animation: wd-float 4.8s ease-in-out; }
+  [data-scene="jump"] .word-head__display { animation: wd-hop 1.8s .94s linear; }
+  .story .jumping { animation: wd-leap 2.75s both; }
+  .jump-shadow { transform-origin: 292px 181px; animation: wd-shadow 2.75s both; }
+  .jump-trail { animation: wd-trail 2.75s both; }
+  [data-scene="cold"] .word-head__display,
+  .shivering { animation: wd-shiver .145s .98s 9; transform-origin: center; transform-box: fill-box; }
+  .breath { animation: wd-breath 2.45s ease-out 2 both; }
+  .snow { animation: wd-snow 5.2s linear both; }
+  .bunny__eyes { animation: wd-blink 4.4s; }
+  .bunny__ear { animation: wd-ear 2s ease-in-out 2; }
+  .bunny__scarf { animation: wd-sway 1.6s ease-in-out 3; transform-origin: -16px 23px; }
+  .login-demo:is([data-idle="true"], [data-frozen="true"]) .story * { animation-play-state: paused; }
+}
+
+@keyframes wd-beat {
+  0%, 100% { transform: none; }
+  14% { transform: scale(1.08,.85); }
+  49% { transform: translateY(-.34em) rotate(-6deg) scale(.97,1.05); }
+  76% { transform: scale(1.07,.87); }
+  90% { transform: translateY(-.06em); }
+}
+@keyframes wd-rise {
+  15% { transform: translateY(.1em); }
+  47%, 68% { transform: translateY(-.36em) rotate(-5deg); }
+}
+@keyframes wd-float {
+  0%, 17% { transform: translateY(15px); }
+  37% { transform: translate(-6px,-8px); }
+  66% { transform: translate(5px,3px); }
+  85% { transform: translate(2px,-3px); }
+}
+@keyframes wd-hop {
+  0% { animation-timing-function: ease-in; }
+  10% { transform: scale(1.08,.8); animation-timing-function: ease-out; }
+  35% { transform: translateY(-.42em) rotate(-3deg); animation-timing-function: ease-in; }
+  56% { transform: scale(1.09,.8); animation-timing-function: ease-out; }
+  74% { transform: translateY(-.18em); animation-timing-function: ease-in; }
+  90% { transform: scale(1.03,.93); }
+}
+@keyframes wd-leap {
+  0%, 31% { transform: translate(-48px,19px) rotate(-14deg) scale(.84,.84); }
+  40% { transform: translate(-48px,31px) rotate(-14deg) scale(.91,.65); animation-timing-function: ease-out; }
+  57% { transform: translate(0,-12px) rotate(-3deg) scale(1.04); animation-timing-function: ease-in; }
+  71% { transform: translate(58px,16px) scale(.93,.72); animation-timing-function: ease-out; }
+  82% { transform: translate(58px,-3px) scale(.87); animation-timing-function: ease-in; }
+  90%, 100% { transform: translate(58px,5px) scale(.89); }
+}
+@keyframes wd-shadow {
+  0%, 40% { transform: translate(-45px,0); }
+  57% { transform: scale(.5); opacity: .2; }
+  71%, 100% { transform: translate(51px,-9px); }
+}
+@keyframes wd-trail {
+  0%, 30%, 94%, 100% { opacity: 0; }
+  58% { opacity: .9; }
+}
+@keyframes wd-shiver {
+  25% { transform: translateX(-.055em) rotate(-3deg); }
+  75% { transform: translateX(.055em) rotate(3deg); }
+}
+@keyframes wd-snow {
+  from { transform: translate(-7px,-25px) rotate(-30deg); }
+  to { transform: translate(9px,30px) rotate(80deg); }
+}
+@keyframes wd-breath {
+  0%, 17% { opacity: 0; transform: translate(-31px,0); }
+  50% { opacity: .9; }
+  100% { opacity: 0; transform: translate(10px,-21px); }
+}
+@keyframes wd-blink {
+  0%, 13%, 18%, 67%, 72%, 100% { transform: none; }
+  15%, 70% { transform: scaleY(.1); }
+}
+@keyframes wd-ear { 50% { transform: rotate(6deg); } }
+@keyframes wd-sway { 50% { transform: rotate(8deg); } }
+
+.login-demo--loading .story {
+  aspect-ratio: 400 / 224;
+  background: var(--bg-2);
+}
+.login-demo--loading .login-demo__dots { min-height: calc(var(--tap) + 10px); }

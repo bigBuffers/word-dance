@@ -1,6 +1,7 @@
 // SessionSummary — end-of-session card (FRONTEND §5.1.7): completed ring, counts, unfamiliar words as chips
 // to the detail page, streak, the load line (what one more group of new words costs) above the buttons
 // moreNew / moreScreen (while `can_request_more`) / goScreen / backToToday.
+import { Mascot } from '@/components/brand/Mascot';
 import { Link } from 'react-router';
 import type { SessionSummary as SessionSummaryDto, WordBrief } from '@/api/types';
 import { ProgressRing } from '@/components/stats/ProgressRing';
@@ -44,7 +45,10 @@ export function SessionSummary({ summary, unfamiliarWords = [], onMoreNew, onMor
       <h2 id="summary-title" className="summary__title">
         {zh.study.summary.title}
       </h2>
-      <ProgressRing done={total} total={total} caption={zh.today.done} className="summary__ring" />
+      <div className="summary__result">
+        <Mascot pose="cheer" />
+        <ProgressRing done={total} total={total} caption={zh.today.done} className="summary__ring" />
+      </div>
       {counts.length > 0 && (
         <p className="summary__counts">
           {counts.map((c, i) => (

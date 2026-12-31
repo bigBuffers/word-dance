@@ -1,5 +1,6 @@
 // TopNav — desktop (≥ 768 px) top navigation: the five primary items plus admin for admins, with the
 // same badges as the TabBar (FRONTEND §2).
+import { BrandName } from '@/components/brand/BrandName';
 import { Link, NavLink } from 'react-router';
 import { cx } from '@/components/ui/cx';
 import { zh } from '@/i18n/zh';
@@ -20,7 +21,7 @@ export function TopNav({ badges, isAdmin, userName, className }: TopNavProps) {
     <header className={cx('topnav', className)}>
       <div className="topnav__inner">
         <Link to="/today" className="topnav__brand">
-          {zh.app.name}
+          <BrandName />
         </Link>
         <nav className="topnav__nav" aria-label={zh.app.name}>
           <ul className="topnav__list">

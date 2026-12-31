@@ -12,6 +12,7 @@
 // above the actions row that says what one more group of new words costs (after a "more new words" request that added
 // nothing it says that nothing can be added). The first paint waits for the load — `LOAD_SETTLE_MS` at most —, a return
 // to the tab reloads the list and the load together, and an answered "more" / "build now" reads the list once more.
+import { Mascot } from '@/components/brand/Mascot';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { errorMessage, isApiError } from '@/api/client';
@@ -283,8 +284,13 @@ export default function TodayPage() {
 
       {finished ? (
         <div className="today__done card">
-          <p className="today__done-title">{zh.today.done}</p>
-          <p className="muted">{zh.today.seeYou(pushTime)}</p>
+          <div className="today__reward">
+            <Mascot pose="wave" />
+            <div>
+              <p className="today__done-title">{zh.today.done}</p>
+              <p className="muted">{zh.today.seeYou(pushTime)}</p>
+            </div>
+          </div>
           {!allDone && (
             <Link className="btn btn--secondary btn--md" to={routePaths.study}>
               <span className="btn__label">{zh.today.resume}</span>

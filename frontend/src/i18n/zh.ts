@@ -4,7 +4,7 @@
 // by the fix(frontend) contract-change commit); src/i18n/zh.test.ts pins the two blocks to each other.
 
 export const zh = {
-  app: { name: 'word-Dance', tagline: '每天几个词，稳稳记住' },
+  app: { name: 'word-Dance', mascot: '跳跳', tagline: '每天几个词，稳稳记住' },
   nav: { today: '今日', vocab: '词库', bank: '生词库', history: '记录', me: '我的', admin: '管理', about: '关于' },
   common: { save: '保存', saved: '已保存', cancel: '取消', confirm: '确定', back: '返回', retry: '重试', undo: '撤销', close: '关闭',
             loading: '加载中…', more: '更多', search: '搜索', all: '全部', none: '无', yes: '是', no: '否', delete: '删除', keep: '保留', undone: '已撤销',
