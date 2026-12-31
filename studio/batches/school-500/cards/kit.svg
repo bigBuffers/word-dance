@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+<title>kit</title>
+<defs>
+<linearGradient id="basicBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#AFEACD"/><stop offset="1" stop-color="#FFF6E3"/></linearGradient>
+<linearGradient id="wl-coral" gradientUnits="userSpaceOnUse" x1="0" y1="332.3" x2="0" y2="467.5"><stop offset="0" stop-color="#F26A48"/><stop offset="1" stop-color="#D23C24"/></linearGradient>
+<filter id="ws" x="-10%" y="-15%" width="125%" height="140%"><feDropShadow dx="3" dy="5" stdDeviation="4" flood-color="#8A5A2A" flood-opacity="0.3"/></filter>
+</defs>
+<g id="scene">
+<rect width="800" height="500" fill="url(#basicBg)"/>
+<path d="M339 96V39H462V96" fill="none" stroke="#203D62" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="186" y="76" width="428" height="218" rx="34" fill="#EF543E"/>
+<path d="M401 127V244M342 186H459" fill="none" stroke="#FFFFFF" stroke-width="39" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="245" y="103" width="23" height="42" rx="5" fill="#203D62"/>
+<rect x="551" y="103" width="23" height="42" rx="5" fill="#203D62"/>
+</g>
+<g id="word-art"><g filter="url(#ws)" stroke="#FFF8E7" stroke-width="7" stroke-linejoin="round" paint-order="stroke"><g fill="url(#wl-coral)"><path id="wa-0-k" d="M292.5 467.5H316.2V427L345.4 467.5H376.4L333.5 419.1L373.9 381.3H342.2L316.2 413V332.3H291.3Q292.2 337.8 292.4 348.1Q292.5 358.4 292.5 372V467.5Z"/><path id="wa-1-i" d="M420.1 381.3H395.2Q396 388 396.2 399.2Q396.5 410.4 396.5 422.7V467.5H421.8Q421.3 462.9 420.9 455.6Q420.5 448.2 420.3 440.5Q420.1 432.8 420.1 427.4V381.3ZM397.7 339.9Q393.5 344 393.5 350.5Q393.5 357.1 397.7 361.2Q401.9 365.3 408.3 365.3Q414.8 365.3 418.9 361.2Q423.1 357.1 423.1 350.5Q423.1 344 418.9 339.9Q414.8 335.7 408.3 335.7Q401.9 335.7 397.7 339.9Z"/><path id="wa-2-t" d="M508.6 462.7V443.8Q498.4 450.1 492.3 450.1Q488.5 450.1 486.1 448.7Q483.7 447.3 482.7 442.7Q481.6 438 481.6 428.5V399.5H507.3V382.6H481.6V356H457.9V382.6H441.9V399.5H457.9V444.7Q457.9 454.4 461.8 459.9Q465.8 465.3 472.3 467.5Q478.9 469.6 486.9 469.6Q491.4 469.6 497 468Q502.6 466.5 508.6 462.7Z"/></g></g></g>
+</svg>
