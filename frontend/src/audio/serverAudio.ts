@@ -1,8 +1,7 @@
 // Server-side pronunciation clips (FRONTEND.md §6.4; API.md 76 `GET /media/audio?text&accent`). The fallback for a device without an
 // English voice: Android's WebView has no speechSynthesis, the Android container of HarmonyOS NEXT has no TTS engine the shell's
-// plugin can reach, many domestic ROMs have no English voice. The clip URL is played straight from one shared <audio> element —
-// same-origin, so the session cookie goes along, the browser's HTTP cache keeps a clip for a week, the site's CSP (`default-src
-// 'self'`, no `blob:`) allows it, and `play()` runs synchronously inside the tap, so autoplay policies are satisfied however long the
+// plugin can reach, many domestic ROMs have no English voice. One shared <audio> element plays either a prepared in-memory
+// clip or the ordinary same-origin URL with the session cookie. `play()` runs synchronously inside the tap however long the
 // server takes to synthesise. Only when the element fails is the URL fetched once more to learn why (`diagnose`: the API error →
 // a `ServerAudioReason`). Two ways a clip would otherwise never settle are watched for: the user agent pausing the element by itself
 // (audio focus lost to a call or another app, the headset unplugged → `paused`) and a request that hangs without an error (a
@@ -15,6 +14,7 @@
 // for the session (`zhOff`), so a server without the voice is asked once, not once per word. English is untouched by all of this.
 import { toApiError } from '@/api/client';
 import type { Accent } from '@/hooks/useSpeech';
+import { bufferedClip, clearClips, forgetClip, warmClip } from './clipBuffer';
 
 /** What endpoint 76 can be asked to read: the learner's English accent, or Chinese. */
 export type SpeechLang = Accent | 'zh-CN';
@@ -57,8 +57,10 @@ let zhOff = false; // a Chinese clip came back `failed` / `invalid` in this sess
  * `ServerFlags.audio_zh` (the provider also reads Chinese; missing on an older server → no).
  */
 export function setServerAudio(on: boolean | null | undefined, key?: string | null, zh?: boolean | null): void {
+  const nextKey = typeof key === 'string' ? key : '';
+  if (cacheKey !== nextKey || (enabled && on !== true)) resetServerAudio();
   enabled = on === true;
-  cacheKey = typeof key === 'string' ? key : '';
+  cacheKey = nextKey;
   zhEnabled = zh === true;
 }
 
@@ -77,8 +79,16 @@ export function serverAudioSpeaks(lang: SpeechLang): boolean {
 /** The request URL of a clip (same-origin; the cookie session authenticates it) — with the server's voice fingerprint as `v` when known. */
 export function clipUrl(text: string, accent: SpeechLang): string {
   const params = new URLSearchParams({ text, accent });
-  if (cacheKey) params.set('v', cacheKey); // the server ignores it; a switched provider or voice is a new URL for the browser's HTTP cache
+  if (cacheKey) params.set('v', cacheKey);
   return `/media/audio?${params.toString()}`;
+}
+
+/** Only complete, read-only libraries. A trial grant or a provider capable of
+ * paid synthesis must never be queried speculatively. */
+export async function warmServerAudio(text: string, accent: SpeechLang, signal: AbortSignal): Promise<void> {
+  if (!serverAudioSpeaks(accent) || !text.trim() || !/^(personal|polly)-full-./.test(cacheKey)) return;
+  const path = clipUrl(text, accent);
+  if (path !== playingPath) await warmClip(path, cacheKey.startsWith('personal-'), signal);
 }
 
 /**
@@ -91,6 +101,7 @@ export async function diagnose(text: string, accent: SpeechLang): Promise<Server
   const reason = await explainClip(text, accent);
   if (mine !== generation) return 'interrupted';
   if (reason === 'off') enabled = false;
+  if (reason === 'off' || reason === 'auth') clearClips();
   if (accent === 'zh-CN' && (reason === 'failed' || reason === 'invalid')) zhOff = true; // no Chinese voice after all, or a server that knows no zh-CN
   return reason;
 }
@@ -121,6 +132,7 @@ async function explainClip(text: string, accent: SpeechLang): Promise<ServerAudi
 export const STALL_MS = 20_000;
 
 let element: HTMLAudioElement | null = null;
+let playingPath: string | null = null;
 let current: (() => void) | null = null; // settles the promise of the clip now loading / playing
 let generation = 0; // a play / stop after this one started makes the older call give up
 
@@ -134,9 +146,21 @@ let generation = 0; // a play / stop after this one started makes the older call
 export function playServerAudio(text: string, accent: SpeechLang, rate = 1): Promise<void> {
   stopServerAudio();
   const mine = generation;
+  const path = clipUrl(text, accent);
+  const data = bufferedClip(path);
+  if (data === null) return Promise.reject(new ServerAudioError('missing'));
+  let objectUrl: string | undefined;
+  if (data) {
+    try {
+      objectUrl = URL.createObjectURL(data);
+    } catch {
+      forgetClip(path);
+    }
+  }
   const audio = element ?? (element = new Audio());
+  playingPath = path;
   audio.preload = 'auto';
-  audio.src = clipUrl(text, accent);
+  audio.src = objectUrl ?? path;
   audio.playbackRate = rate;
   (audio as HTMLAudioElement & { preservesPitch?: boolean }).preservesPitch = true;
   return new Promise<void>((resolve, reject) => {
@@ -147,7 +171,11 @@ export function playServerAudio(text: string, accent: SpeechLang, rate = 1): Pro
       audio.removeEventListener('error', onError);
       audio.removeEventListener('pause', onPause);
       audio.removeEventListener('playing', onPlaying);
-      if (current === settle) current = null;
+      if (current === settle) {
+        current = null;
+        playingPath = null;
+      }
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
     const settle = () => {
       if (done) return;
@@ -170,6 +198,13 @@ export function playServerAudio(text: string, accent: SpeechLang, rate = 1): Pro
       }
       done = true;
       cleanup();
+      if (objectUrl) {
+        // A webview may reject blob media. Try the original URL once, and
+        // retain the normal error diagnosis and voice fallback on that path.
+        forgetClip(path);
+        resolve(playServerAudio(text, accent, rate));
+        return;
+      }
       diagnose(text, accent).then(
         (reason) => reject(new ServerAudioError(mine !== generation ? 'interrupted' : reason)), // a newer call took over meanwhile: its outcome matters, not this one's
         () => reject(new ServerAudioError(mine !== generation ? 'interrupted' : 'failed')),
@@ -190,19 +225,17 @@ export function playServerAudio(text: string, accent: SpeechLang, rate = 1): Pro
     audio.addEventListener('error', onError);
     audio.addEventListener('pause', onPause);
     audio.addEventListener('playing', onPlaying);
-    let started: unknown;
-    try {
-      started = audio.play();
-    } catch {
-      explain();
-      return;
-    }
-    Promise.resolve(started).catch((e: unknown) => {
+    const refused = (e: unknown) => {
       const name = (e as { name?: unknown } | null)?.name;
       if (name === 'NotAllowedError') fail('blocked');
       else if (name === 'AbortError') fail('interrupted'); // the source changed under a pending play(): a newer call owns the element
       else explain();
-    });
+    };
+    try {
+      Promise.resolve(audio.play()).catch(refused);
+    } catch (e) {
+      refused(e);
+    }
   });
 }
 
@@ -211,6 +244,7 @@ export function stopServerAudio(): void {
   generation += 1;
   const settle = current;
   current = null;
+  playingPath = null;
   if (element) {
     try {
       element.pause();
@@ -225,6 +259,7 @@ export function stopServerAudio(): void {
 export function resetServerAudio(): void {
   cacheKey = '';
   stopServerAudio();
+  clearClips();
   element = null;
   enabled = false;
   zhEnabled = false;

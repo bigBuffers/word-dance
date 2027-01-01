@@ -1,4 +1,6 @@
 export const webApp = {
+  preload: '提前加载学习资源',
+  preloadHint: '在这台设备上提前准备词卡、图片和朗读。关闭可节省流量。',
   settingsTitle: '桌面与更新',
   installTitle: '把单词之舞放到桌面',
   installHint: '轻点图标，开始今日学习。',
@@ -19,6 +21,10 @@ export const webApp = {
   update: '立即更新',
   reloadHint: '更新会重新加载页面，请先保存修改。',
   patch: '页面有更新，重新加载即可使用。',
+  cheerRelease: [
+    '跳跳在单词上方为你加油，连记 3、5、10、20、30 个词会看到不同的动作。',
+    '学习和复习时，星星旁的数字会记录你连续记住了多少个词。',
+  ],
   companionRelease: [
     '跳跳来陪你学习了！连续记住单词会收到鼓励，掌握更多词能解锁新造型。',
     '点「今日」里的跳跳，查看七天学习周报和连续学习徽章。',

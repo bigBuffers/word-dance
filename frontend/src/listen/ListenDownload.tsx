@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { errorMessage, isApiError } from '@/api/client';
 import { cancelListenExport, getListenExport, listenDownloadUrl, startListenExport } from '@/api/endpoints';
-import type { ListenExportOptions, ListenItem } from '@/api/types';
+import type { ListenExportOptions } from '@/api/types';
 import { Button } from '@/components/ui/Button';
 import { CheckIcon, DownloadIcon } from '@/components/ui/icons';
 import { Segmented } from '@/components/ui/Segmented';
@@ -24,7 +24,7 @@ const contents = (chinese: boolean, sentence: boolean) =>
   [copy.en, chinese && copy.meaning, sentence && copy.sentence, sentence && chinese && copy.translation].filter(Boolean).join(' · ');
 
 interface Props {
-  list: readonly ListenItem[];
+  wordIds: readonly number[];
   source: ListenExportOptions['source'];
   assigned: boolean;
   initialStart: number;
@@ -35,7 +35,7 @@ interface Props {
   onPause: () => void;
 }
 
-export function ListenDownload({ list, source, assigned, initialStart, preview, chinese, sentence, publicDictionary, onPause }: Props) {
+export function ListenDownload({ wordIds, source, assigned, initialStart, preview, chinese, sentence, publicDictionary, onPause }: Props) {
   const [open, setOpen] = useState(false);
   const [minutes, setMinutes] = useState<ListenExportOptions['minutes']>(30);
   const [from, setFrom] = useState('1');
@@ -47,11 +47,11 @@ export function ListenDownload({ list, source, assigned, initialStart, preview, 
   const job = data?.job;
   const running = job?.state === 'running';
   const sameList = job && job.options.source === source && job.options.assigned_only === assigned
-    && job.options.start_word_id === list[job.options.start - 1]?.word_id;
+    && job.options.start_word_id === wordIds[job.options.start - 1];
   const showJob = job && (running || (!editing && sameList));
   const start = Number(from);
-  const first = list[start - 1];
-  const next = job && sameList && job.options.start + job.count <= list.length ? job.options.start + job.count : null;
+  const first = wordIds[start - 1];
+  const next = job && sameList && job.options.start + job.count <= wordIds.length ? job.options.start + job.count : null;
 
   // The server keeps generating even if this view is dismissed, backgrounded or reopened.
   useEffect(() => {
@@ -77,7 +77,7 @@ export function ListenDownload({ list, source, assigned, initialStart, preview, 
     setMessage('');
     try {
       const created = await startListenExport({
-        source, assigned_only: assigned, start, start_word_id: first.word_id, minutes, zh: chinese, sentence, loop,
+        source, assigned_only: assigned, start, start_word_id: first, minutes, zh: chinese, sentence, loop,
       });
       setData({ available: true, job: created });
       setEditing(false);
@@ -155,7 +155,7 @@ export function ListenDownload({ list, source, assigned, initialStart, preview, 
           ) : (
             <>
               <div className="listen-export__summary">
-                <b>{copy.list(label(source, assigned), list.length)}</b>
+                <b>{copy.list(label(source, assigned), wordIds.length)}</b>
                 {preview && <p>{copy.preview}</p>}
                 <p>{contents(chinese, sentence)}</p>
                 {publicDictionary && <p>{copy.publicDictionary}</p>}
@@ -167,10 +167,10 @@ export function ListenDownload({ list, source, assigned, initialStart, preview, 
               />
               <label className="listen-export__row">
                 {copy.from}
-                <input type="number" inputMode="numeric" min={1} max={list.length} step={1} value={from}
+                <input type="number" inputMode="numeric" min={1} max={wordIds.length} step={1} value={from}
                   aria-invalid={!first} onChange={(e) => setFrom(e.target.value)} />
               </label>
-              {!first && <p role="alert">{copy.range(list.length)}</p>}
+              {!first && <p role="alert">{copy.range(wordIds.length)}</p>}
               <Switch checked={loop} onChange={setLoop} label={copy.loop} description={loop ? copy.loopHint : copy.onceHint} />
               <p className="muted">{copy.original}</p>
               <Button variant="primary" block loading={pending} disabled={!first || loading} onClick={generate}>{copy.create}</Button>

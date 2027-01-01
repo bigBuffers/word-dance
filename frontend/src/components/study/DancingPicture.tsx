@@ -12,6 +12,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { DanceMode, DanceSpec } from '@/api/types';
 import { type DanceStep, OBJECT_OF, SEMANTIC_GAP_MS, danceDuration, dancePlan, semanticPlan } from '@/components/word/dances';
 import { cx } from '@/components/ui/cx';
+import { loadDrawing } from '@/media/pictures';
 import { zh } from '@/i18n/zh';
 import { BEAT_MS, HIGHLIGHT_MS, LETTER_ENTER_MS, LETTER_STEP_MS, highlightIndexes, meaningStart, motionSteps, parseStage } from './dancingMotions';
 import type { MotionStep, StageRecord } from './dancingMotions';
@@ -58,14 +59,6 @@ interface Stage {
 function anchor(el: SVGElement, origin: string) {
   el.style.setProperty('transform-box', 'fill-box');
   el.style.setProperty('transform-origin', origin);
-}
-
-/** Parse the fetched file; null when it is not an SVG document. */
-function readDrawing(text: string): SVGSVGElement | null {
-  const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
-  const root = doc.documentElement;
-  if (!root || root.localName !== 'svg' || doc.getElementsByTagName('parsererror').length > 0) return null;
-  return document.importNode(root, true) as unknown as SVGSVGElement;
 }
 
 function printWord(svg: SVGSVGElement, word: string, lit: number[]): { group: SVGGElement; letters: SVGTextElement[] } {
@@ -285,10 +278,8 @@ export function DancingPicture({ src, word, twins, spec, mode, alt, onLoaded, on
     let live = true;
     const node = host.current;
     setStage(null);
-    fetch(src, { credentials: 'same-origin' })
-      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
-      .then((text) => {
-        const svg = live ? readDrawing(text) : null;
+    loadDrawing(src)
+      .then((svg) => {
         if (!live) return;
         if (!svg || !node) {
           callbacks.current.onFailed?.();

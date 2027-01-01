@@ -1,0 +1,74 @@
+/* Inlined in the entry document so the first frame needs no separate assets. */
+body { margin: 0; }
+
+.wd-start {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 36px) 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  background: linear-gradient(#f0f5ff, #fff 76%);
+  color: #525f80;
+  text-align: center;
+  font: 14px/1.6 -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+#root > .wd-start { min-height: 100vh; min-height: 100dvh; }
+.wd-start__art {
+  position: relative;
+  isolation: isolate;
+  width: clamp(92px, min(50vw, 34vh), 208px);
+  aspect-ratio: 1;
+}
+.wd-start__art::before, .wd-start__art::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  z-index: -1;
+}
+.wd-start__art::before {
+  inset: 9%;
+  background: linear-gradient(150deg, #82acff, #3856df 86%);
+  box-shadow: inset 0 1px 1px #fff9, 0 14px 30px #3b5bdb21;
+}
+.wd-start__art::after { inset: 81% 30% 14%; background: #0c216945; }
+.wd-start__art svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.wd-start__name { font: 800 32px/1.22 system-ui, sans-serif; letter-spacing: -1.65px; margin-top: 9px; color: #22325e; }
+.wd-start__name b { color: #3b5bdb; font-weight: inherit; }
+.wd-start__tag { margin-top: 7px; letter-spacing: 3px; }
+.wd-start__message { margin-top: clamp(24px, 9vh, 96px); min-height: 80px; }
+.wd-start__retry {
+  display: block;
+  box-sizing: border-box;
+  width: 126px;
+  min-height: 44px;
+  margin: 12px auto 0;
+  border: 0;
+  border-radius: 13px;
+  background: #3b5bdb;
+  color: white;
+  font: 600 14px/44px system-ui, sans-serif;
+  text-decoration: none;
+}
+
+/* Delay hints only. Neither the app nor the retry button waits on an animation. */
+.wd-start__slow { animation: wd-hint 0s 1.2s backwards; }
+.wd-start a.wd-start__retry { animation: wd-hint 0s 8s backwards; }
+@keyframes wd-hint { from { visibility: hidden; } }
+
+@media (prefers-color-scheme: dark) {
+  .wd-start { background: linear-gradient(#1c2d54, #121620 76%); color: #b8c6e4; }
+  .wd-start__name { color: #f2f5ff; }
+  .wd-start__name b { color: #9bb4ff; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wd-start__art .bunny__wave { animation: wd-wave .65s ease-in-out 3; }
+  .wd-start__art .bunny__ear { animation: wd-ear 1.4s ease-in-out 3; }
+  .wd-start__rabbit { animation: wd-float 1.65s ease-in-out 3; }
+  .wd-start__stars { animation: wd-shine 1.8s ease-in-out 2; }
+}
+@keyframes wd-float { 50% { transform: translateY(-5%); } }
+@keyframes wd-ear { 50% { transform: rotate(5deg); } }
+@keyframes wd-wave { 30% { transform: rotate(-13deg); } 75% { transform: rotate(24deg); } }
+@keyframes wd-shine { 50% { transform: scale(.94); opacity: .7; } }

@@ -11,7 +11,7 @@ from contextlib import closing
 from dataclasses import dataclass
 from urllib.parse import quote
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
 from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 
@@ -146,11 +146,16 @@ def update_access(
     return access(request, me, conn)
 
 
-@router.get("/library", response_model=list[schemas.ListenWord])
-def library(request: Request, me: dict = Depends(require_onboarded), conn: sqlite3.Connection = Depends(get_db)):
+@router.get("/library", response_model=list[schemas.ListenWord] | schemas.ListenLibraryGroup)
+def library(
+    request: Request, me: dict = Depends(require_onboarded), conn: sqlite3.Connection = Depends(get_db),
+    group: int | None = Query(None, ge=0, le=1_000_000),
+):
     cfg = personal_audio.resolve(request.app.state.settings, me)
     if not voice_library.complete(cfg):
         raise ApiError("forbidden")
+    if group is not None:
+        return voice_library.playlist_group(conn, cfg, group)
     return voice_library.playlist(conn, cfg)
 
 

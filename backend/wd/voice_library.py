@@ -1,8 +1,10 @@
 """A bilingual dictionary built strictly from the release seed, independent of learner content."""
 from __future__ import annotations
 
+from collections.abc import Iterator
 from functools import lru_cache
 import hashlib
+from itertools import islice
 import json
 from pathlib import Path
 import sqlite3
@@ -58,13 +60,34 @@ def complete(cfg: Settings) -> bool:
         return False
 
 
+def _ordered(conn: sqlite3.Connection, words: dict[str, dict]) -> Iterator[tuple[int, str]]:
+    """Filter out site additions before slicing, in the same order as an offline export."""
+    rows = conn.execute(
+        "SELECT id, lemma FROM words WHERE merged_into_word_id IS NULL "
+        "ORDER BY stage_min IS NULL, stage_min, learn_rank IS NULL, learn_rank, lemma"
+    )
+    return ((uid, lemma) for uid, lemma in rows if lemma in words)
+
+
 def playlist(conn: sqlite3.Connection, cfg: Settings) -> list[dict]:
     """The seed list follows the site's learning order. Never add records to the learner's bank."""
     if not complete(cfg):
         return []
     words = catalogue(cfg.seed_path)
-    rows = conn.execute(
-        "SELECT id, lemma FROM words WHERE merged_into_word_id IS NULL "
-        "ORDER BY stage_min IS NULL, stage_min, learn_rank IS NULL, learn_rank, lemma"
-    )
-    return [dict(words[lemma], word_id=uid) for uid, lemma in rows if lemma in words]
+    return [dict(words[lemma], word_id=uid) for uid, lemma in _ordered(conn, words)]
+
+
+def playlist_group(conn: sqlite3.Connection, cfg: Settings, group: int) -> dict:
+    """On the first page include the ID index for group selection and offline downloads.
+    Only construct DTOs for the requested group (frontend listen/groups.ts)."""
+    if not complete(cfg):
+        return {"word_ids": [] if group == 0 else None, "items": []}
+    words = catalogue(cfg.seed_path)
+    rows = _ordered(conn, words)
+    size = 20
+    page = [dict(words[lemma], word_id=uid) for uid, lemma in islice(rows, group * size, (group + 1) * size)]
+    ids = None
+    if group == 0:
+        ids = [item["word_id"] for item in page]
+        ids.extend(uid for uid, _ in rows)
+    return {"word_ids": ids, "items": page}

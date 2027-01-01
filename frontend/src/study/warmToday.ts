@@ -1,0 +1,46 @@
+import type { Settings, TodayBatchSummary } from '@/api/types';
+import { tabSession } from '@/hooks/tabCache';
+import { mediaBudget } from '@/media/network';
+import { scheduleMedia } from '@/media/preload';
+import { hasPendingGrades, prepareBatch } from './prepare';
+
+/** Only after the summary has rendered. No building batches, advancing a
+ * bookmark, or running the player's effects from this page. */
+export function warmToday(batch: TodayBatchSummary, settings: Settings): () => void {
+  const owner = tabSession();
+  const cancel: Array<() => void> = [];
+  let live = true;
+  const valid = () => live && owner === tabSession() && !hasPendingGrades();
+  const study = setTimeout(() => {
+    if (!valid() || !mediaBudget() || batch.counts.done >= batch.counts.total || batch.counts.total > 100) return;
+    cancel.push(scheduleMedia([{
+      key: 'study:' + batch.id,
+      async run(signal) {
+        const [data, media] = await Promise.all([prepareBatch(batch, signal), import('./media')]);
+        if (valid() && data && !signal.aborted) cancel.push(media.prepareFirstCards(data, settings));
+      },
+    }]));
+  }, 40);
+  const listen = setTimeout(() => {
+    if (!valid() || !batch.listenable || mediaBudget() < 2 || batch.counts.total > 100) return;
+    cancel.push(scheduleMedia([{
+      key: 'playlist:' + batch.id,
+      async run(signal) {
+        const { warmTodayPlaylist, getNowPlayingToday } = await import('@/listen/playlist');
+        if (!valid() || signal.aborted) return;
+        if (settings.auto_pronounce) await warmTodayPlaylist(signal, settings.accent);
+        else await getNowPlayingToday(signal);
+      },
+    }]));
+  }, 850);
+  return () => {
+    live = false;
+    clearTimeout(study);
+    clearTimeout(listen);
+    // Bridge the handoff from Today to the selected lazy route. In-flight
+    // reads can be adopted by the new page; no other batch gets started.
+    const release = () => cancel.forEach((stop) => stop());
+    if (location.pathname === '/study' || location.pathname === '/listen') setTimeout(release, 150);
+    else release();
+  };
+}

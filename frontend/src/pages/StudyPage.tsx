@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { errorMessage, isApiError } from '@/api/client';
-import { buildToday, completeToday, getBatch, getToday, getWordContent, gradeItem, markWord, requestMore, requestWordContent } from '@/api/endpoints';
+import { buildToday, completeToday, getBatch, getWordContent, gradeItem, markWord, requestMore, requestWordContent } from '@/api/endpoints';
 import type { ContentResponse, GradeBody, MoreSource } from '@/api/endpoints';
 import type { Grade, GradeResponse, ScreenVerdict, SessionSummary as SessionSummaryDto, StudyItem, TodayResponse, WordBrief } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
@@ -29,6 +29,8 @@ import { useApi } from '@/hooks/useApi';
 import { useBankLoad } from '@/hooks/useBankLoad';
 import { useKeyboard } from '@/hooks/useKeyboard';
 import { readPref, removePref, useLocalPref, writePref } from '@/hooks/useLocalPref';
+import { enterToday, hasPendingGrades, PENDING_GRADES_KEY } from '@/study/prepare';
+import { nextCards, warmCards } from '@/study/media';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { speak } from '@/hooks/useSpeech';
 import { useTapLock } from '@/hooks/useTapLock';
@@ -54,7 +56,7 @@ import { localDateOf, previewAll, snapshotOf } from '@/utils/srsPreview';
 import './StudyPage.css';
 
 /** localStorage mirror of unacknowledged grade events (FRONTEND §3). */
-export const PENDING_GRADES_KEY = 'wd.pendingGrades';
+export { PENDING_GRADES_KEY } from '@/study/prepare';
 const ZH_TOGGLE_KEY = 'wd.zhToggle';
 const CONTENT_POLL_MS = 5_000;
 const CONTENT_POLL_MAX = 24;
@@ -163,8 +165,9 @@ export default function StudyPage() {
 
   const { data, error, loading, reload, setData } = useApi<TodayResponse>(
     async (signal) => {
+      const recovering = hasPendingGrades();
       leftoverRef.current = await flushStoredPending();
-      return batchParam !== null ? getBatch(batchParam, signal) : getToday(signal);
+      return batchParam !== null ? getBatch(batchParam, signal) : enterToday(signal, recovering);
     },
     [batchParam],
   );
@@ -233,6 +236,10 @@ export default function StudyPage() {
     setHint(false);
     if (currentId !== null && currentDisplay && autoPronounce) speak(currentDisplay, accent);
   }, [currentId, currentDisplay, autoPronounce, accent]);
+
+  useEffect(() => {
+    if (gradable && current) return warmCards(nextCards(queue, items), settings);
+  }, [current, gradable, items, queue, settings]);
 
   const patchItem = useCallback((itemId: number, patch: Partial<StudyItem>) => {
     setItems((prev) => {

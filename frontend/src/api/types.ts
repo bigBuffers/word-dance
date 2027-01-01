@@ -284,6 +284,7 @@ export interface ListenWord {                                 // one word of a b
   spoken_en: string | null; meaning_zh: string; gloss_zh: string | null;
   sentence_en: string | null; sentence_zh: string | null;
 }
+export interface ListenLibraryGroup { word_ids: number[] | null; items: ListenWord[] }
 export interface BankPlaylist { state: BankStudyState; total: number; items: ListenWord[]; locked: number }   // endpoint 133: the learner's 学习中 or 已认识 set, newest added first (the bank tab's default order); the page cuts it into groups. total = the size of the whole set; locked = the words withheld from a non-member (a preview: items.length + locked === total), 0 for a member or while 会员 is off — then items is the whole set (§9.1)
 export interface BankQuizQuestion { word_id: number; display: string; phonetic: string | null; options: string[]; answer: number }   // endpoint 134: `options` = exactly four Chinese glosses without part-of-speech labels, `answer` = the index (0–3) of the word's own
 export interface BankQuiz { state: BankStudyState; questions: BankQuizQuestion[] }   // endpoint 134: at most 10 questions over the set, drawn at random; fewer (or none) when fewer words can be asked

@@ -56,6 +56,7 @@ import type {
   Job,
   ListenPlaylist,
   ListenWord,
+  ListenLibraryGroup,
   ListenExport,
   ListenExportOptions,
   ListenExportStatus,
@@ -890,6 +891,9 @@ export const setListenAccess = (
 ) => api.put<ListenAccess>(`${exportPath}/access`, body, { signal });
 export const getListenSample = (signal?: AbortSignal) => api.get<ListenWord[]>(`${exportPath}/sample`, undefined, signal);
 export const getListenLibrary = (signal?: AbortSignal) => api.get<ListenWord[]>(`${exportPath}/library`, undefined, signal);
+// Older releases ignore `group` and answer with the complete array.
+export const getListenLibraryGroup = (group: number, signal?: AbortSignal) =>
+  api.get<ListenLibraryGroup | ListenWord[]>(`${exportPath}/library`, { group }, signal);
 export const getListenExport = (signal?: AbortSignal) => api.get<ListenExportStatus>(exportPath, undefined, signal);
 export const startListenExport = (options: ListenExportOptions) => api.post<ListenExport>(exportPath, options);
 export const listenDownloadUrl = (id: string) => `${exportPath}/${encodeURIComponent(id)}`;

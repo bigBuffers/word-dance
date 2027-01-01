@@ -13,6 +13,9 @@ browser keeps the old one), ``Accept-Ranges`` (the client plays the URL in an ``
 ``validation_error`` (``details.fields.text`` / ``.accent``); 503 ``audio_unavailable`` ``{reason: "off" | "busy" | "failed" | "missing"}``
 — ``off`` tells the client to stop asking for the rest of its session, ``missing`` (a read-only provider has no clip for
 this text) to use its own voice for this one. The learner's text is logged at DEBUG only (DESIGN §10).
+
+An optional ``X-WD-Preload: 1`` marks a speculative read. It requires the current full library key in ``v``,
+never synthesises a miss and returns 403 on a provider or grant change. Personal packs always use ``private, no-store``.
 """
 
 from __future__ import annotations
@@ -48,23 +51,33 @@ def pronunciation(
     trial = personal_audio.trial(cfg)
     if trial and not personal_audio.allowed_trial(cfg, user):
         raise ApiError("forbidden")
+    provider = audio.provider_for(cfg)
+    preload = "x-wd-preload" in request.headers
+    if preload:
+        # /me may predate a grant change or a switch to a billable provider.
+        # Only the current account's complete, pre-recorded pack is eligible.
+        key = request.query_params.get("v", "")
+        if provider not in ("personal", "polly") or not key.startswith(f"{provider}-full-") or key != audio.voice_key(cfg):
+            raise ApiError("forbidden")
     if accent not in audio.LANGS:
         raise ApiError("validation_error", details={"fields": {"accent": "只支持 en-US、en-GB 或 zh-CN"}})
     spoken = audio.normalize_text(text, accent)
     if spoken is None:
         hint = f"1–{audio.MAX_TEXT_CHARS} 个字符，需含汉字" if accent == audio.ZH else f"1–{audio.MAX_TEXT_CHARS} 个英文字母、数字或常见标点"
         raise ApiError("validation_error", details={"fields": {"text": hint}})
-    if audio.provider_for(cfg) == "off":
+    if provider == "off":
         raise ApiError("audio_unavailable", details={"reason": "off"})
     try:
         clip = audio.lookup(cfg, accent, spoken)
-        if clip is None and accent != audio.ZH and audio.provider_for(cfg) in ("personal", "polly"):
+        if clip is None and accent != audio.ZH and provider in ("personal", "polly"):
             from ..services.listen import spoken_headword
             expanded = spoken_headword(spoken)
             if expanded and expanded != spoken:
                 clip = audio.lookup(cfg, accent, expanded)
         if clip is None:
-            if audio.provider_for(cfg) not in ("cache", "polly", "personal"):  # no synthesis budget for read-only providers
+            if preload:
+                raise ApiError("audio_unavailable", details={"reason": "missing"})
+            if provider not in ("cache", "polly", "personal"):  # no synthesis budget for read-only providers
                 security.rate_limit(conn, f"audio:user:{user['id']}", limit=SYNTH_PER_MINUTE, window_s=60, now=request.app.state.clock.now_utc())
             clip = audio.synthesize(cfg, accent, spoken)
     except audio.AudioError as e:

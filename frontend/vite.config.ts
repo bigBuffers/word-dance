@@ -1,10 +1,13 @@
 // Local API traffic goes only to the Unix socket created for this launch. Port 8000
 // may be an unrelated personal site, even when the developer backend is stopped.
-import { lstatSync } from 'node:fs';
+import { lstatSync, readFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import type { ProxyOptions } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { StartupScreen } from './src/startup/StartupScreen.tsx';
 
 function localProxy() {
   const path = process.env.DEV_API_SOCKET;
@@ -36,6 +39,22 @@ export default defineConfig(({ command }) => {
     base: '/',
     plugins: [
       react(),
+      {
+        // First paint is self-contained, even before the entry bundle has downloaded.
+        name: 'word-dance-startup',
+        transformIndexHtml(html) {
+          const css = readFileSync(new URL('./src/startup/startup.css', import.meta.url), 'utf8');
+          const screen = renderToStaticMarkup(createElement(StartupScreen), { identifierPrefix: 'startup' });
+          // A stylesheet in <head> blocks even the fully inlined splash. Keep
+          // the entry styles in order, immediately after the initial screen.
+          const entryStyles = /<link rel="stylesheet"[^>]*>/g;
+          const styles = html.match(entryStyles) ?? [];
+          return html.replace(entryStyles, '')
+            .replace('<!-- startup-style -->', () => `<style>\n${css}</style>`)
+            .replace('<!-- startup-screen -->', () => screen)
+            .replace('</body>', () => `${styles.join('\n    ')}\n  </body>`);
+        },
+      },
       local && {
         name: 'word-dance-local-badge',
         transformIndexHtml: () => [{
@@ -62,6 +81,19 @@ export default defineConfig(({ command }) => {
       sourcemap: false,
       // Hashed assets live under dist/assets and are mounted immutable by FastAPI (FRONTEND §1).
       assetsDir: 'assets',
+      // Keep the shared, lazy card UI together. Otherwise a cold tap has to
+      // load ~20 tiny chunks in successive waves on a phone connection.
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            includeDependenciesRecursively: false,
+            groups: [
+              { name: 'study-card', test: /\/src\/components\/(study|word)\// },
+              { name: 'study-tools', test: /\/src\/(study\/(queue|media|streak)|media\/pictures|hooks\/use(Speech|FitWord|LargeWords|TapLock|Keyboard|BottomBarOffset)|utils\/(pos|highlight)|components\/ui\/ConfirmDialog)\./ },
+            ],
+          },
+        },
+      },
     },
     test: {
       environment: 'jsdom',

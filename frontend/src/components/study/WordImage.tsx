@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/Button';
 import { cx } from '@/components/ui/cx';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { zh } from '@/i18n/zh';
+import { imageSrc, inlineDrawing, pictureReady } from '@/media/pictures';
 import { DancingPicture } from './DancingPicture';
 import './study.css';
 
@@ -60,10 +61,7 @@ export function imageCaption(image: ImageMeta): string {
   return line ? `${zh.word.imageSource} · ${line}` : zh.word.imageSource;
 }
 
-/** The <img> source: a memory card whose learner switched `image_word` off is fetched without its word layer (endpoint 52). */
-export function imageSrc(image: ImageMeta, imageWord: boolean): string {
-  return image.word_layer && !imageWord ? `${image.url}?plain=1` : image.url;
-}
+export { imageSrc } from '@/media/pictures';
 
 /**
  * Does the picture's own word dance when it appears? True for a dancing card that prints its word and for a memory card whose
@@ -73,7 +71,7 @@ export function imageSrc(image: ImageMeta, imageWord: boolean): string {
  */
 export function pictureWordDances(image: ImageMeta, opts: { showImages: boolean; imageWord: boolean; dance: DanceSpec | null | undefined; danceMode: DanceMode }): boolean {
   if (!opts.showImages || !opts.imageWord || opts.danceMode === 'off') return false;
-  return image.dancing || (image.word_layer && !!opts.dance);
+  return inlineDrawing(image, opts.imageWord, !!opts.dance);
 }
 
 export interface MemoryLines {
@@ -121,7 +119,8 @@ export function WordImage({ image, showImages, imageWord, alt, word, dance, danc
   // a memory card is not offered for replacement (design D6): the provider chain would put a stock picture in its place
   const refresh = image.word_layer ? undefined : onRefresh;
   // inline: a dancing card always (its word is printed by the page); a memory card while its word layer is shown and the word has a dance
-  const inline = word !== undefined && !inlineFailed && (image.dancing || (image.word_layer && imageWord && !!dance));
+  const inline = word !== undefined && !inlineFailed && inlineDrawing(image, imageWord, !!dance);
+  const warm = pictureReady(src);
 
   return (
     <figure className={cx('word-image', className)}>
@@ -130,7 +129,7 @@ export function WordImage({ image, showImages, imageWord, alt, word, dance, danc
         {inline && (
           <DancingPicture
             key={src}
-            className={cx('word-image__img', loaded && 'is-loaded')}
+            className={cx('word-image__img', warm && 'is-warm', loaded && 'is-loaded')}
             src={src}
             word={image.dancing && imageWord && word !== undefined ? word : null}
             twins={dance?.marks.double}
@@ -147,10 +146,10 @@ export function WordImage({ image, showImages, imageWord, alt, word, dance, danc
         {!inline && !failed && (
           <img
             key={src}
-            className={cx('word-image__img', loaded && 'is-loaded')}
+            className={cx('word-image__img', warm && 'is-warm', loaded && 'is-loaded')}
             src={src}
             alt={altText}
-            loading="lazy"
+            loading={warm ? 'eager' : 'lazy'}
             decoding="async"
             width={image.width ?? undefined}
             height={image.height ?? undefined}

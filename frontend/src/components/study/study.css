@@ -474,6 +474,10 @@
   transition: opacity var(--dur) var(--ease);
 }
 
+.word-image__img.is-warm {
+  transition: none;
+}
+
 .word-image__img.is-loaded {
   opacity: 1;
 }

@@ -1883,6 +1883,13 @@ class ListenWord(Model):
     sentence_zh: str | None
 
 
+class ListenLibraryGroup(Model):
+    """The first 20-word group includes the ordered IDs used to choose an offline export's start."""
+
+    word_ids: list[int] | None
+    items: list[ListenWord]
+
+
 class BankPlaylistQuery(Model):
     state: BankStudyState
 

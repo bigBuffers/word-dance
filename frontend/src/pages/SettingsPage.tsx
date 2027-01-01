@@ -22,7 +22,7 @@
 // alone; for a child account or a device switched into one the row exists only while the account is a member, as plain text
 // without a button. The delete sheet adds `zh.settings.deleteMember` when the account's own membership is in force
 // (`member && via === 'self'`). With the flag off there is no request and no row.
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { errorMessage, errorMessageForCode, isApiError } from '@/api/client';
 import * as endpoints from '@/api/endpoints';
@@ -43,6 +43,7 @@ import { STAGE_ORDER } from '@/components/word/StageChips';
 import { useApi } from '@/hooks/useApi';
 import { useLocalPref } from '@/hooks/useLocalPref';
 import { USAGE_KEY, sampleFeatures } from '@/hooks/useUsage';
+import { PRELOAD_KEY } from '@/media/network';
 import { useLargeWords } from '@/hooks/useLargeWords';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useToast } from '@/hooks/useToast';
@@ -214,8 +215,10 @@ function PushSection({ settings, user }: { settings: Settings; user: User }) {
   const [emailBusy, setEmailBusy] = useState(false);
   const [testingWebhook, setTestingWebhook] = useState(false);
 
-  useEffect(() => setPushDraft(settings.push_time), [settings.push_time]);
-  useEffect(() => setWebhookDraft(settings.webhook_url ?? ''), [settings.webhook_url]);
+  // Synchronize before the inputs become interactive. A late mount effect
+  // could otherwise overwrite an edit made immediately after the page opens.
+  useLayoutEffect(() => setPushDraft(settings.push_time), [settings.push_time]);
+  useLayoutEffect(() => setWebhookDraft(settings.webhook_url ?? ''), [settings.webhook_url]);
   useEffect(() => {
     let cancelled = false;
     endpoints
@@ -489,6 +492,7 @@ function PushSection({ settings, user }: { settings: Settings; user: User }) {
 function LearnSection({ settings }: { settings: Settings }) {
   const { save, saved } = useSectionSaver();
   const [largeWords, setLargeWords] = useLargeWords();
+  const [preload, setPreload] = useLocalPref(PRELOAD_KEY, true);
   const { user } = useAuth();
   const [sharing, setSharing] = useLocalPref(USAGE_KEY, true);
   return (
@@ -515,6 +519,9 @@ function LearnSection({ settings }: { settings: Settings }) {
       </div>
       <div className="settings__row">
         <Switch label={zh.settings.autoPronounce} checked={settings.auto_pronounce} onChange={(v) => void save({ auto_pronounce: v })} />
+      </div>
+      <div className="settings__row">
+        <Switch label={webApp.preload} description={webApp.preloadHint} checked={preload} onChange={setPreload} />
       </div>
       <div className="settings__row">
         <Switch label={zh.settings.largeWords} description={zh.settings.largeWordsHint} checked={largeWords} onChange={(value) => {

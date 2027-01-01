@@ -14,7 +14,8 @@ import { Suspense, useCallback, useEffect, useLayoutEffect, useState, useSyncExt
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { TODAY_SUMMARY_KEY, loadTodaySummary } from '@/api/todaySummary';
 import { fetchTabData, tabSession } from '@/hooks/tabCache';
-import { warmTabCode } from '@/tabCode';
+import { warmLinkCode, warmTabCode } from '@/tabCode';
+import { StartupScreen } from '@/startup/StartupScreen';
 import type { SessionInfo, User } from '@/api/types';
 import { useFeatureSample } from '@/hooks/useUsage';
 import { useAuth } from '@/auth/AuthContext';
@@ -229,8 +230,11 @@ export function AppLayout() {
     };
   }, [location.pathname, user?.id]);
   useEffect(() => {
-    if (user?.onboarding_state === 'done') return warmTabCode();
-  }, [user?.onboarding_state]);
+    // Today schedules its own queue once its summary is on screen. Never
+    // compete with the study or listening player for the first media files.
+    if (bare || location.pathname === routePaths.home || location.pathname === routePaths.today) return;
+    if (user?.onboarding_state === 'done') return warmTabCode(location.pathname);
+  }, [user?.onboarding_state, bare, location.pathname]);
   useTodayBadgeCheck(user?.onboarding_state === 'done', location.pathname, sessionKey);
   useUpdateChecks(location.pathname);
   useTabBarHeight(isPhone && !bare);
@@ -241,19 +245,13 @@ export function AppLayout() {
   };
 
   return (
-    <div className={cx('app-shell', bare && 'app-shell--bare')}>
+    <div className={cx('app-shell', bare && 'app-shell--bare')} onPointerDownCapture={warmLinkCode} onFocusCapture={warmLinkCode}>
       {!bare && <TopNav badges={badges} isAdmin={user?.role === 'admin'} userName={user?.display_name || user?.username} />}
       {!bare && <SwitchBar session={session} user={user} />}
       {!bare && <PasswordBanner user={user} />}
       {!bare && <ProfilePromptDialog />}
       <main className="app-main" id="main">
-        <Suspense
-          fallback={
-            <div className="loading-screen" role="status" aria-busy="true">
-              {zh.common.loading}
-            </div>
-          }
-        >
+        <Suspense fallback={<StartupScreen />}>
           <Outlet key={isTab ? sessionKey : undefined} />
         </Suspense>
       </main>

@@ -9,7 +9,7 @@
 // A 401 `unauthorized` anywhere (the client's `auth:expired` event) clears the context, which makes
 // `<RequireAuth/>` redirect to `/login?next=…`. For guests the public `GET /api/health` flags
 // (`needs_setup`, `registration_mode`) are exposed as `health` for the login/register pages.
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router';
 import { AUTH_EXPIRED_EVENT, AUTH_SIGNED_OUT_EVENT, isApiError } from '@/api/client';
 import * as endpoints from '@/api/endpoints';
@@ -19,6 +19,7 @@ import type { Counters, ServerFlags, SessionInfo, Settings, User } from '@/api/t
 import { useToast } from '@/hooks/useToast';
 import { setTabAccount } from '@/hooks/tabCache';
 import { zh } from '@/i18n/zh';
+import { StartupScreen } from '@/startup/StartupScreen';
 import { watchSessionChanges } from './sessionSync';
 
 export interface AuthState {
@@ -30,11 +31,13 @@ export interface AuthState {
   session: SessionInfo | null;
   /** `GET /api/health` flags, fetched while logged out (login/register pages). */
   health: HealthResponse | null;
-  /** True until the first `/api/auth/me` attempt has settled. */
+  /** True while the initial session check is in flight. */
   loading: boolean;
 }
 
 export interface AuthContextValue extends AuthState {
+  /** A transport failure is not an anonymous session. Block routing until retry. */
+  retryStartup?: () => void;
   login(username: string, password: string): Promise<void>;
   register(body: RegisterBody): Promise<void>;
   /**
@@ -63,21 +66,25 @@ const signedOut = { user: null, settings: null, counters: null, session: null, s
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ user: null, settings: null, server: null, counters: null, session: null, health: null, loading: true });
+  const [attempt, setAttempt] = useState(0);
+  const [unreachable, setUnreachable] = useState(false);
 
   // Whether a session is currently held — lets the auth:expired listener ignore the expected 401 of
   // the bootstrap /me call (the client dispatches the event for every 401 `unauthorized`).
   const hasSession = useRef(false);
   const sessionVersion = useRef(0);
   const sessionChannel = useRef<ReturnType<typeof watchSessionChanges> | null>(null);
-  useEffect(() => {
+  // A child route can start a request in its first passive effect. Mark the
+  // session current before that request is able to report an expired cookie.
+  useLayoutEffect(() => {
     hasSession.current = state.user !== null;
     // Also track timezone edits and onboarding updates without a /me request.
     if (state.user) setTabAccount(state.user.id, state.settings?.timezone);
   }, [state.user, state.settings?.timezone]);
 
-  const refreshHealth = useCallback(async () => {
+  const refreshHealth = useCallback(async (signal?: AbortSignal) => {
     try {
-      const health = await endpoints.getHealth();
+      const health = await endpoints.getHealth(signal);
       setState((s) => ({ ...s, health }));
     } catch {
       /* keep the previous flags; the page shows its own error if it needs them */
@@ -85,10 +92,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   /** Loads /api/auth/me; resolves false when logged out (401), throws on other failures. */
-  const loadMe = useCallback(async (): Promise<boolean> => {
+  const loadMe = useCallback(async (signal?: AbortSignal): Promise<boolean> => {
     const version = sessionVersion.current;
     try {
-      const me = await endpoints.getMe();
+      const me = await endpoints.getMe(signal);
+      if (signal?.aborted) throw new DOMException('Session check aborted', 'AbortError');
       if (version !== sessionVersion.current) return hasSession.current;
       setTabAccount(me.user.id, me.settings.timezone);
       setServerAudio(me.server.audio, me.server.audio_key, me.server.audio_zh); // the module-level speak() (auto-pronounce, key P) and the listen page's utter() read the flags without the context
@@ -106,45 +114,64 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Bootstrap: one /me call; guests also get the public health flags.
+  const retry = useCallback(() => {
+    setState((s) => ({ ...s, loading: true }));
+    setUnreachable(false);
+    setAttempt((n) => n + 1);
+  }, []);
+
+  // A transport error says nothing about the session. Keep the original URL
+  // and let the user reconnect without losing the page or reloading the app.
   useEffect(() => {
+    const version = sessionVersion.current;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 12_000);
     let cancelled = false;
     (async () => {
       try {
-        const authed = await loadMe();
-        if (!authed && !cancelled) await refreshHealth();
+        const authed = await loadMe(controller.signal);
+        if (cancelled || version !== sessionVersion.current) return;
+        if (!authed) await refreshHealth(controller.signal);
+        if (!cancelled && version === sessionVersion.current) setState((s) => ({ ...s, loading: false }));
       } catch {
-        /* server unreachable: stay signed out, pages surface their own errors */
+        if (!cancelled && version === sessionVersion.current) {
+          setUnreachable(true);
+          setState((s) => ({ ...s, loading: false }));
+        }
       } finally {
-        if (!cancelled) setState((s) => ({ ...s, loading: false }));
+        window.clearTimeout(timeout);
       }
     })();
     return () => {
       cancelled = true;
+      window.clearTimeout(timeout);
+      controller.abort();
     };
-  }, [loadMe, refreshHealth]);
+  }, [attempt, loadMe, refreshHealth]);
+
+  useEffect(() => {
+    if (!unreachable) return;
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [unreachable, retry]);
 
   // A different window can replace the shared cookie. Drop rendered personal
   // data before checking the new session. No account details cross the channel.
   useEffect(() => {
     const channel = watchSessionChanges(() => {
-      const version = ++sessionVersion.current;
+      sessionVersion.current += 1;
       hasSession.current = false;
       setTabAccount(null);
       resetServerAudio();
       setState((s) => ({ ...s, ...signedOut, loading: true }));
-      void loadMe().catch(() => false).then((authed) => {
-        if (version !== sessionVersion.current) return;
-        if (!authed) void refreshHealth();
-        setState((s) => ({ ...s, loading: false }));
-      });
+      retry();
     });
     sessionChannel.current = channel;
     return () => {
       sessionChannel.current = null;
       channel.close();
     };
-  }, [loadMe, refreshHealth]);
+  }, [retry]);
 
   // Session expired anywhere → clear the context (guards redirect to /login?next=).
   useEffect(() => {
@@ -206,8 +233,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ ...state, login, register, applyAuth, logout, refresh, refreshCounters: refresh, updateSettings, applySession, refreshHealth }),
-    [state, login, register, applyAuth, logout, refresh, updateSettings, applySession, refreshHealth],
+    () => ({ ...state, ...(unreachable && { retryStartup: retry }), login, register, applyAuth, logout, refresh, refreshCounters: refresh, updateSettings, applySession, refreshHealth }),
+    [state, unreachable, retry, login, register, applyAuth, logout, refresh, updateSettings, applySession, refreshHealth],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -240,20 +267,18 @@ export function safeNext(raw: string | null | undefined, fallback = '/today'): s
   return raw;
 }
 
-function LoadingScreen() {
-  return (
-    <div className="loading-screen" role="status" aria-live="polite" aria-busy="true">
-      {zh.common.loading}
-    </div>
-  );
+// A transition keeps the previous route on screen while its destination
+// suspends. A bare Navigate would leave that entire frame empty.
+export function StartupRedirect({ to }: { to: string }) {
+  return <><StartupScreen /><Navigate to={to} replace /></>;
 }
 
 /** Logged-in users only; guests go to `/login?next=`. */
 export function RequireAuth() {
   const { user, loading } = useAuth();
   const location = useLocation();
-  if (loading) return <LoadingScreen />;
-  if (!user) return <Navigate to={loginPathFor(location)} replace />;
+  if (loading) return <StartupScreen />;
+  if (!user) return <StartupRedirect to={loginPathFor(location)} />;
   return <Outlet />;
 }
 
@@ -261,8 +286,8 @@ export function RequireAuth() {
 export function RequireOnboarded() {
   const { user } = useAuth();
   const location = useLocation();
-  if (!user) return <Navigate to={loginPathFor(location)} replace />;
-  if (user.onboarding_state !== 'done') return <Navigate to="/welcome" replace />;
+  if (!user) return <StartupRedirect to={loginPathFor(location)} />;
+  if (user.onboarding_state !== 'done') return <StartupRedirect to="/welcome" />;
   return <Outlet />;
 }
 
@@ -270,8 +295,8 @@ export function RequireOnboarded() {
 export function RequireNotOnboarded() {
   const { user } = useAuth();
   const location = useLocation();
-  if (!user) return <Navigate to={loginPathFor(location)} replace />;
-  if (user.onboarding_state === 'done') return <Navigate to="/today" replace />;
+  if (!user) return <StartupRedirect to={loginPathFor(location)} />;
+  if (user.onboarding_state === 'done') return <StartupRedirect to="/today" />;
   return <Outlet />;
 }
 
@@ -284,8 +309,8 @@ export function RequireAdmin() {
   useEffect(() => {
     if (forbidden) toast.error(zh.errors.forbidden, { id: 'forbidden' });
   }, [forbidden, toast]);
-  if (!user) return <Navigate to={loginPathFor(location)} replace />;
-  if (forbidden) return <Navigate to="/today" replace />;
+  if (!user) return <StartupRedirect to={loginPathFor(location)} />;
+  if (forbidden) return <StartupRedirect to="/today" />;
   return <Outlet />;
 }
 
@@ -293,7 +318,7 @@ export function RequireAdmin() {
 export function RequireGuest() {
   const { user, loading } = useAuth();
   const [params] = useSearchParams();
-  if (loading) return <LoadingScreen />;
-  if (user) return <Navigate to={safeNext(params.get('next'))} replace />;
+  if (loading) return <StartupScreen />;
+  if (user) return <StartupRedirect to={safeNext(params.get('next'))} />;
   return <Outlet />;
 }

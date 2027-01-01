@@ -69,6 +69,7 @@ import {
   type DeckGrade,
   type DeckSession,
 } from '@/study/deck';
+import { warmCards } from '@/study/media';
 import { backoffMs, newClientEventId } from '@/study/queue';
 import { estimateMinutes } from '@/utils/load';
 import './StudyPage.css';
@@ -268,6 +269,10 @@ export default function BankStudyPage() {
     setHint(false);
     if (shownId !== null && currentDisplay && autoPronounce) speak(currentDisplay, accent);
   }, [shownId, currentDisplay, autoPronounce, accent]);
+
+  useEffect(() => {
+    if (current && session) return warmCards([current, ...session.queue.slice(0, 2).map((id) => cards[id])], settings);
+  }, [cards, current, session, settings]);
 
   // ---- cards (endpoint 131): the next 20 ids without a card whenever fewer than 10 loaded cards lie ahead; one request at
   //      a time; a failure retries with the grade backoff and shows the strip with its retry button ----

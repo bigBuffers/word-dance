@@ -14,27 +14,27 @@
 // 136) — under the shell beside `/settings`, no onboarding guard; the page itself sends the visitor to /settings while
 // `server.membership` is off.
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router';
+import { Route, Routes } from 'react-router';
 import type { BankStudyState } from '@/api/types';
 import type { ListenSource } from '@/listen/groups';
-import { RequireAdmin, RequireAuth, RequireGuest, RequireNotOnboarded, RequireOnboarded } from '@/auth/AuthContext';
+import { RequireAdmin, RequireAuth, RequireGuest, RequireNotOnboarded, RequireOnboarded, StartupRedirect } from '@/auth/AuthContext';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { zh } from '@/i18n/zh';
-import { loadBankPage, loadTodayPage, loadVocabPage } from '@/tabCode';
+import { StartupScreen } from '@/startup/StartupScreen';
+import { loadBankPage, loadBankStudyPage, loadListenPage, loadLoginPage, loadStudyPage, loadTodayPage, loadVocabPage } from '@/tabCode';
 
-const LoginPage = lazy(() => import('@/pages/LoginPage'));
+const LoginPage = lazy(loadLoginPage);
 const RegisterPage = lazy(() => import('@/pages/RegisterPage'));
 const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage'));
 const WelcomePage = lazy(() => import('@/pages/WelcomePage'));
 const TodayPage = lazy(loadTodayPage);
-const StudyPage = lazy(() => import('@/pages/StudyPage'));
-const ListenPage = lazy(() => import('@/pages/ListenPage'));
+const StudyPage = lazy(loadStudyPage);
+const ListenPage = lazy(loadListenPage);
 const ScreenPage = lazy(() => import('@/pages/ScreenPage'));
 const ScreenRunPage = lazy(() => import('@/pages/ScreenRunPage'));
 const VocabPage = lazy(loadVocabPage);
 const WordDetailPage = lazy(() => import('@/pages/WordDetailPage'));
 const BankPage = lazy(loadBankPage);
-const BankStudyPage = lazy(() => import('@/pages/BankStudyPage'));
+const BankStudyPage = lazy(loadBankStudyPage);
 const BankQuizPage = lazy(() => import('@/pages/BankQuizPage'));
 const AddWordsPage = lazy(() => import('@/pages/AddWordsPage'));
 const SuggestionsPage = lazy(() => import('@/pages/SuggestionsPage'));
@@ -91,17 +91,9 @@ export const legalUrls = {
   licenses: '/legal/licenses.html',
 } as const;
 
-function PageFallback() {
-  return (
-    <div className="loading-screen" role="status" aria-busy="true">
-      {zh.common.loading}
-    </div>
-  );
-}
-
 export function AppRoutes() {
   return (
-    <Suspense fallback={<PageFallback />}>
+    <Suspense fallback={<StartupScreen />}>
       <Routes>
         <Route element={<RequireGuest />}>
           <Route path="/login" element={<LoginPage />} />
@@ -117,7 +109,7 @@ export function AppRoutes() {
 
           <Route element={<AppLayout />}>
             <Route element={<RequireOnboarded />}>
-              <Route path="/" element={<Navigate to="/today" replace />} />
+              <Route path="/" element={<StartupRedirect to="/today" />} />
               <Route path="/today" element={<TodayPage />} />
               <Route path="/study" element={<StudyPage />} />
               <Route path="/listen" element={<ListenPage />} />

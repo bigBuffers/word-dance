@@ -28,6 +28,10 @@ import { Sheet } from '@/components/ui/Sheet';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useApi } from '@/hooks/useApi';
 import { useBankLoad } from '@/hooks/useBankLoad';
+import { ownsTab, tabSession } from '@/hooks/tabCache';
+import { rememberBatch } from '@/study/prepare';
+import { warmToday } from '@/study/warmToday';
+import { warmStudyCode } from '@/tabCode';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useToast } from '@/hooks/useToast';
 import { todayActions } from '@/i18n/todayActions';
@@ -81,6 +85,18 @@ export default function TodayPage() {
   const bankEmpty = data?.status === 'none' && load !== null && load.total === 0;
   const bankHasWords = data?.status === 'none' && load !== null && load.total > 0;
 
+  const ready = !!data && !today.loading && !today.error;
+  const study = !!batch && batch.counts.done < batch.counts.total;
+  const canListen = !!batch?.listenable;
+
+  useEffect(() => {
+    if (ready) return warmStudyCode({ study, listen: canListen });
+  }, [ready, study, canListen]);
+
+  useEffect(() => {
+    if (ready && batch && user && ownsTab(user.id) && settings) return warmToday(batch, settings);
+  }, [ready, batch, user, settings]);
+
   // shell today-badge (WP7 AppLayout): mirror "ungraded items exist" from every TodayResponse we hold
   useEffect(() => {
     if (data) setTodayUngraded(hasUngradedItems(data));
@@ -109,7 +125,10 @@ export default function TodayPage() {
   const build = useCallback(async () => {
     setBuilding(true);
     try {
-      setData(summarizeToday(await buildToday()));
+      const owner = tabSession();
+      const res = await buildToday();
+      rememberBatch(res, owner);
+      setData(summarizeToday(res));
       void reload(); // aborts a reload still in flight (return to the tab, the poll), whose older answer would put the old list back
     } catch (e) {
       toast.error(errorMessage(e));
@@ -124,7 +143,9 @@ export default function TodayPage() {
       setMoreBusy(action);
       setDiscoverOpen(false);
       try {
+        const owner = tabSession();
         const res = await requestMore({ source });
+        rememberBatch(res, owner);
         setData(summarizeToday(res));
         const added = res.added ?? 0;
         if (action === 'study' && added > 0) {
@@ -155,8 +176,21 @@ export default function TodayPage() {
     return (
       <section className="page today" aria-busy="true">
         <h1 className="page__title">{zh.today.title}</h1>
-        <Skeleton height={120} width={120} variant="circle" />
-        <Skeleton lines={3} />
+        <div className="today__placeholder card" aria-hidden="true">
+          <Skeleton width={56} variant="circle" />
+          <Skeleton lines={2} />
+        </div>
+        <div className="today__placeholder card" aria-hidden="true">
+          <Skeleton width={108} variant="circle" />
+          <div className="today__hero-body">
+            <Skeleton lines={2} />
+            <Skeleton height={48} />
+          </div>
+        </div>
+        <div className="today__actions" aria-hidden="true">
+          <Skeleton height={44} width="46%" />
+          <Skeleton height={44} width="46%" />
+        </div>
       </section>
     );
   }

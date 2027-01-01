@@ -36,10 +36,22 @@ export function beginTabWrite(): () => void {
   };
 }
 
+const resetListeners = new Set<() => void>();
+
+/** Module-owned media buffers must never follow a learner across sessions. */
+export function onTabReset(clear: () => void): void {
+  resetListeners.add(clear);
+}
+
+export function ownsTab(id: number): boolean {
+  return id === account;
+}
+
 function reset(dayKey: string): void {
   day = dayKey;
   ++session;
   positions.clear();
+  for (const clear of resetListeners) clear();
   invalidateTabData();
 }
 
@@ -81,6 +93,17 @@ export function readTabData<T>(key: string, maxAge = MAX_AGE_MS): T | undefined 
   return entry.expires - MAX_AGE_MS + maxAge > Date.now() ? entry.value as T : undefined;
 }
 
+export function writeTabData<T>(key: string, value: T, owner: number): void {
+  if (account === null || owner !== tabSession()) return;
+  snapshots.delete(key);
+  snapshots.set(key, { value, expires: Date.now() + MAX_AGE_MS });
+  if (snapshots.size > MAX_ENTRIES) snapshots.delete(snapshots.keys().next().value!);
+}
+
+export function discardTabData(key: string): void {
+  snapshots.delete(key);
+}
+
 /** Share a GET, never its caller's cancellation signal. A write can invalidate a read
  * during a tab transition. A still-mounted reader retries against the new data. */
 export async function fetchTabData<T>(key: string, fetcher: (signal: AbortSignal) => Promise<T>, signal: AbortSignal): Promise<T> {
@@ -92,9 +115,7 @@ export async function fetchTabData<T>(key: string, fetcher: (signal: AbortSignal
       const controller = new AbortController();
       const result = fetcher(controller.signal).then((value) => {
         if (!controller.signal.aborted && owner === tabSession()) {
-          snapshots.delete(key);
-          snapshots.set(key, { value, expires: Date.now() + MAX_AGE_MS });
-          if (snapshots.size > MAX_ENTRIES) snapshots.delete(snapshots.keys().next().value!);
+          writeTabData(key, value, owner);
         }
         return value;
       }).finally(() => {

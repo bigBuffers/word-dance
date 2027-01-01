@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { ToastProvider } from '@/components/ui/Toast';
 import { zh } from '@/i18n/zh';
 import { NativeBridge } from '@/native/NativeBridge';
+import { StartupScreen } from '@/startup/StartupScreen';
 import { AppRoutes } from '@/routes';
 
 interface BoundaryState {
@@ -39,7 +40,9 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, BoundaryState>
 }
 
 function SessionRoutes() {
-  const { user } = useAuth();
+  const { user, retryStartup } = useAuth();
+  // Keep the native reminder bridge mounted during a connection failure.
+  if (retryStartup) return <StartupScreen onRetry={retryStartup} />;
   // A queued undo belongs to the account which made the change.
   return <ToastProvider key={user?.id ?? 'guest'}><AppRoutes /></ToastProvider>;
 }

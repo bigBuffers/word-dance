@@ -5,6 +5,20 @@
   gap: var(--space-4);
 }
 
+.today__placeholder {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.today__placeholder > .skeleton {
+  flex-shrink: 0;
+}
+
+.today__placeholder > .skeleton__lines {
+  flex: 1;
+}
+
 .today__head {
   display: flex;
   align-items: flex-start;
