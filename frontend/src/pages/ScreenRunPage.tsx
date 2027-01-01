@@ -26,6 +26,7 @@ import { useScreenPlayback } from '@/hooks/useScreenPlayback';
 import { useTapLock } from '@/hooks/useTapLock';
 import { UNDO_LIST_MS, useToast } from '@/hooks/useToast';
 import { zh } from '@/i18n/zh';
+import { beginVisible, markVisible, NEXT_CARD } from '@/perf/local';
 import { routePaths } from '@/routes';
 import { newClientEventId } from '@/study/queue';
 import { REVIEWS_30D, pileLarge } from '@/utils/load';
@@ -50,7 +51,7 @@ export default function ScreenRunPage() {
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [screened, setScreened] = useState(0);
   // the load as it was when the visit began, plus the words this visit put into the bank as waiting words
-  const { load } = useBankLoad();
+  const { load } = useBankLoad({ cacheKey: 'today:load' });
   const [added, setAdded] = useState(0);
   const [peeked, setPeeked] = useState(false);
   const lastUndo = useRef<(() => Promise<void>) | null>(null);
@@ -83,9 +84,12 @@ export default function ScreenRunPage() {
   }, [stage, fetchMore]);
 
   const current = deck[0] ?? null;
-  const { replay, ...playback } = useScreenPlayback(current, settings);
+  const { replay, ...playback } = useScreenPlayback(deck, settings);
+  const nextWord = useRef<number | undefined>(undefined);
   useEffect(() => {
     setPeeked(false);
+    if (current && current.word.id === nextWord.current) markVisible(NEXT_CARD);
+    nextWord.current = undefined;
   }, [current?.word.id]);
 
   const putBack = useCallback((card: ScreenWord, countsAsScreened: boolean) => {
@@ -100,6 +104,8 @@ export default function ScreenRunPage() {
     async (card: ScreenWord, v: ScreenVerdict) => {
       const { word } = card;
       const stored = v !== 'skip';
+      nextWord.current = deck[1]?.word.id;
+      if (nextWord.current !== undefined) beginVisible(NEXT_CARD);
       setDeck((d) => (d[0]?.word.id === word.id ? d.slice(1) : d));
       tapLock.arm();
       if (stored) {
@@ -141,7 +147,7 @@ export default function ScreenRunPage() {
         putBack(card, stored);
       }
     },
-    [putBack, tapLock, toast],
+    [deck, putBack, tapLock, toast],
   );
 
   /** ScreenCard button / swipe verdicts: dropped for a moment after the deck advanced (double tap). */

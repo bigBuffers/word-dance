@@ -27,7 +27,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import FileResponse
 
-from .. import audio, personal_audio, security
+from .. import audio, personal_audio, security, voice_library
 from ..deps import current_user, get_db
 from ..errors import ApiError
 
@@ -67,6 +67,7 @@ def pronunciation(
         raise ApiError("validation_error", details={"fields": {"text": hint}})
     if provider == "off":
         raise ApiError("audio_unavailable", details={"reason": "off"})
+    served_accent = accent
     try:
         clip = audio.lookup(cfg, accent, spoken)
         if clip is None and accent != audio.ZH and provider in ("personal", "polly"):
@@ -74,6 +75,14 @@ def pronunciation(
             expanded = spoken_headword(spoken)
             if expanded and expanded != spoken:
                 clip = audio.lookup(cfg, accent, expanded)
+            # Full libraries ship US headwords. Keep both lookups inside the
+            # resolved pack and always prefer an available British recording.
+            if clip is None and accent == "en-GB" and voice_library.complete(cfg):
+                clip = audio.lookup(cfg, "en-US", spoken)
+                if clip is None and expanded and expanded != spoken:
+                    clip = audio.lookup(cfg, "en-US", expanded)
+                if clip is not None:
+                    served_accent = "en-US"
         if clip is None:
             if preload:
                 raise ApiError("audio_unavailable", details={"reason": "missing"})
@@ -87,5 +96,8 @@ def pronunciation(
             log.warning("pronunciation unavailable (%s) for a %d-char %s text: %s", e.reason, len(spoken), accent, e.detail or "-", extra={"event": "audio_unavailable"})
         log.debug("pronunciation unavailable for %r", spoken)
         raise ApiError("audio_unavailable", details={"reason": e.reason}) from None
-    cache = "private, no-store" if trial or personal_audio.directory(cfg) else CACHE_CONTROL
-    return FileResponse(clip.path, media_type=clip.media_type, headers={"Cache-Control": cache, "X-Content-Type-Options": "nosniff"})
+    # A future British recording must immediately win at the same URL.
+    cache = "private, no-store" if trial or personal_audio.directory(cfg) or served_accent != accent else CACHE_CONTROL
+    return FileResponse(clip.path, media_type=clip.media_type, headers={
+        "Cache-Control": cache, "Content-Language": served_accent, "X-Content-Type-Options": "nosniff",
+    })

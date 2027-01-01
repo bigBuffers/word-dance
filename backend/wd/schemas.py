@@ -388,6 +388,7 @@ class MeResponse(Model):
     server: ServerFlags
     counters: Counters
     session: SessionInfo  # slice 1-B: the switched-in guardian (if any) and the 家长门 stamp of this session (routers/auth.session_info)
+    landing: TodayLanding | None = None
 
 
 class UserResponse(Model):
@@ -1836,6 +1837,15 @@ class TodayResponse(_TodayFields[Batch]):
 
 class TodaySummaryResponse(_TodayFields[TodayBatchSummary]):
     """Progress and available actions on the Today page."""
+
+
+class TodayLanding(Model):
+    today: TodaySummaryResponse
+    bank: BankCounts
+    progress: list[tuple[int, int, str | None, int, UserState | None, int | None, str | None]] | None = None
+
+
+MeResponse.model_rebuild()  # Resolve the optional landing data now that both shared DTOs are defined.
 
 
 class ListenItem(Model):

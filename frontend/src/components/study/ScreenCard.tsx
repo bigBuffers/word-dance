@@ -92,7 +92,7 @@ export function ScreenCard({ word, onVerdict, onPeek, peeked, busy = false, acce
         <span className="screen-card__swipe screen-card__swipe--left" aria-hidden="true">
           {zh.study.unfamiliar}
         </span>
-        <WordHeader word={word} size="lg" as="h2" kind={inSession ? 'screen' : undefined} accent={accent} showStages={false} className="screen-card__word" dance={dance} playToken={playToken} autoplay="form" semanticEnabled={false} />
+        <WordHeader word={word} size="lg" as="h2" kind={inSession ? 'screen' : undefined} accent={accent} showStages={false} className="screen-card__word" dance={dance} playToken={playToken} autoplay="quick" semanticEnabled={false} />
         {isPeeked ? (
           <p className="screen-card__peek" lang="zh-CN">
             {word.translation_short}

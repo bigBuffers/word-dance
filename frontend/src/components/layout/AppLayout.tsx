@@ -13,10 +13,11 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { TODAY_SUMMARY_KEY, loadTodaySummary } from '@/api/todaySummary';
-import { fetchTabData, tabSession } from '@/hooks/tabCache';
+import { discardTabData, fetchTabData, FRESH_MS, readTabData, tabSession } from '@/hooks/tabCache';
+import { beginVisible, FIRST_CARD } from '@/perf/local';
 import { warmLinkCode, warmTabCode } from '@/tabCode';
 import { StartupScreen } from '@/startup/StartupScreen';
-import type { SessionInfo, User } from '@/api/types';
+import type { SessionInfo, TodaySummaryResponse, User } from '@/api/types';
 import { useFeatureSample } from '@/hooks/useUsage';
 import { useAuth } from '@/auth/AuthContext';
 import { GateDialog } from '@/components/account/GateDialog';
@@ -99,6 +100,7 @@ export function useTodayUngraded(): boolean {
  */
 export function invalidateTodayBadge(): void {
   lastCheckedAt = 0;
+  discardTabData(TODAY_SUMMARY_KEY);
 }
 
 /** Test/integration hook: forget the last check so the next shell mount re-fetches. */
@@ -115,14 +117,17 @@ function useTodayBadgeCheck(enabled: boolean, pathname: string, sessionKey: numb
       if (todayUngraded) setTodayUngraded(false);
       return;
     }
-    if (pathname === routePaths.study) return;
+    // The root immediately redirects to Today. Don't start a request that
+    // will be aborted before the destination can adopt it.
+    if (pathname === routePaths.home || pathname === routePaths.study) return;
     let cancelled = false;
     const controller = new AbortController();
     const check = async () => {
       if (Date.now() - lastCheckedAt < TODAY_BADGE_STALE_MS) return;
       lastCheckedAt = Date.now();
       try {
-        const today = await fetchTabData(TODAY_SUMMARY_KEY, loadTodaySummary, controller.signal);
+        const today = readTabData<TodaySummaryResponse>(TODAY_SUMMARY_KEY, FRESH_MS)
+          ?? await fetchTabData(TODAY_SUMMARY_KEY, loadTodaySummary, controller.signal);
         if (!cancelled) setTodayUngraded(hasUngradedItems(today));
       } catch {
         /* 409 before onboarding or a network hiccup: keep the previous value */
@@ -245,7 +250,12 @@ export function AppLayout() {
   };
 
   return (
-    <div className={cx('app-shell', bare && 'app-shell--bare')} onPointerDownCapture={warmLinkCode} onFocusCapture={warmLinkCode}>
+    <div className={cx('app-shell', bare && 'app-shell--bare')} onPointerDownCapture={warmLinkCode} onFocusCapture={warmLinkCode}
+      onClickCapture={(event) => {
+        const link = event.target instanceof Element && event.target.closest('a[href]');
+        if (link instanceof HTMLAnchorElement && link.origin === window.location.origin && link.pathname === routePaths.study &&
+            !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) beginVisible(FIRST_CARD);
+      }}>
       {!bare && <TopNav badges={badges} isAdmin={user?.role === 'admin'} userName={user?.display_name || user?.username} />}
       {!bare && <SwitchBar session={session} user={user} />}
       {!bare && <PasswordBanner user={user} />}

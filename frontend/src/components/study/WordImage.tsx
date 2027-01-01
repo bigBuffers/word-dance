@@ -9,13 +9,14 @@
 // the picture is on screen, which is why the component tells its parent when a source could not be loaded (`onFailed`).
 // Dancing cards (API.md §9.1 `image.dancing`): the drawing is put into the page by `DancingPicture`, which prints `word` on it and
 // plays its motion; when that file cannot be read inline the same source is shown through the plain <img> below, still.
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { DanceMode, DanceSpec, ImageMeta } from '@/api/types';
 import { Button } from '@/components/ui/Button';
 import { cx } from '@/components/ui/cx';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { zh } from '@/i18n/zh';
 import { imageSrc, inlineDrawing, pictureReady } from '@/media/pictures';
+import { PICTURE, startTiming } from '@/perf/local';
 import { DancingPicture } from './DancingPicture';
 import './study.css';
 
@@ -98,13 +99,22 @@ export function WordImage({ image, showImages, imageWord, alt, word, dance, danc
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [inlineFailed, setInlineFailed] = useState(false);
-  useEffect(() => {
+  const finish = useRef<(() => void) | undefined>(undefined);
+  useLayoutEffect(() => {
+    finish.current = showImages && src ? startTiming(PICTURE) : undefined;
     setLoaded(false);
     setFailed(false);
     setInlineFailed(false);
-  }, [src]);
+  }, [src, showImages]);
 
   if (!showImages) return null;
+  // One sample for the displayed image, including a possible inline-to-img fallback.
+  const arrived = () => {
+    finish.current?.();
+    finish.current = undefined;
+    setLoaded(true);
+    onLoaded?.(src);
+  };
   const caption = imageCaption(image);
   const landing = image.kind === 'photo' ? image.attribution?.landing_url : null;
   // Older stock photos copied their search brief into alt_zh, even on a bad match.
@@ -136,10 +146,7 @@ export function WordImage({ image, showImages, imageWord, alt, word, dance, danc
             spec={dance}
             mode={danceMode}
             alt={altText}
-            onLoaded={() => {
-              setLoaded(true);
-              onLoaded?.(src);
-            }}
+            onLoaded={arrived}
             onFailed={() => setInlineFailed(true)}
           />
         )}
@@ -153,10 +160,7 @@ export function WordImage({ image, showImages, imageWord, alt, word, dance, danc
             decoding="async"
             width={image.width ?? undefined}
             height={image.height ?? undefined}
-            onLoad={() => {
-              setLoaded(true);
-              onLoaded?.(src);
-            }}
+            onLoad={arrived}
             onError={() => {
               setFailed(true);
               onFailed?.(src);

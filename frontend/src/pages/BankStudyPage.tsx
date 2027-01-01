@@ -23,28 +23,34 @@ import { Link, useLocation, useSearchParams } from 'react-router';
 import { errorMessage, isAbortError, isApiError } from '@/api/client';
 import { getBankStudyCards, getBankStudyDeck, getWordContent, gradeBankStudy, markWord, requestWordContent } from '@/api/endpoints';
 import type { BankStudyGradeBody, ContentResponse } from '@/api/endpoints';
-import type { BankStudyCard, BankStudyDeck, BankStudyGrade, BankStudyState, Grade, ScreenVerdict, StudyItem } from '@/api/types';
+import type { BankStudyCard, BankStudyCards, BankStudyDeck, BankStudyGrade, BankStudyState, Grade, ScreenVerdict, StudyItem } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { invalidateTodayBadge } from '@/components/layout/AppLayout';
 import { StudyCard } from '@/components/study/StudyCard';
 import { FinishMascot, StudyMeter, useStudyCheers } from '@/components/study/StudyMeter';
+import { useCardTiming } from '@/components/study/useCardTiming';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Segmented } from '@/components/ui/Segmented';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Tabs } from '@/components/ui/Tabs';
+import { fetchTabData, FRESH_MS, ownsTab, readTabData, tabAccountId, tabSession } from '@/hooks/tabCache';
 import { useApi } from '@/hooks/useApi';
 import { useKeyboard } from '@/hooks/useKeyboard';
-import { useLocalPref } from '@/hooks/useLocalPref';
+import { readPref, useLocalPref } from '@/hooks/useLocalPref';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { speak } from '@/hooks/useSpeech';
 import { useTapLock } from '@/hooks/useTapLock';
 import { UNDO_LIST_MS, UNDO_MASTER_MS, useToast } from '@/hooks/useToast';
 import { zh } from '@/i18n/zh';
+import { cardWindow, mediaBudget } from '@/media/network';
+import { scheduleMedia } from '@/media/preload';
+import { beginVisible, FIRST_CARD } from '@/perf/local';
 import { routePaths } from '@/routes';
 import {
   DEFAULT_SESSION_SIZE,
+  PREFETCH_PAGE,
   SESSION_SIZES,
   deckReducer,
   isSummary,
@@ -89,6 +95,53 @@ const MASTER_TOAST_ID = 'bank-study-master';
 
 type Decks = Record<BankStudyState, BankStudyDeck>;
 
+const DECKS_KEY = 'bank:decks';
+
+async function loadDecks(signal: AbortSignal): Promise<Decks> {
+  const [learning, known] = await Promise.all([getBankStudyDeck('learning', signal), getBankStudyDeck('known', signal)]);
+  return { learning, known };
+}
+
+function pageKey(state: BankStudyState, ids: readonly number[]) {
+  return `bank:cards:${state}:${ids.join(',')}`;
+}
+
+/** A returned page may have lost words on another device. Only complete,
+ * current pages in deck order may shortcut a new review. */
+function recentPage(state: BankStudyState, ids: readonly number[]) {
+  const page = readTabData<BankStudyCards>(pageKey(state, ids), FRESH_MS);
+  if (page && page.items.length === ids.length && page.items.every((card, i) =>
+    card.word.id === ids[i] && card.mine.state === state && card.content_state !== 'queued'
+    && (!card.requeue_at || Date.parse(card.requeue_at) > Date.now())
+  )) return page;
+}
+
+function readPage(state: BankStudyState, ids: readonly number[], signal: AbortSignal): Promise<BankStudyCards> {
+  const cached = recentPage(state, ids);
+  return cached ? Promise.resolve(cached) : fetchTabData(pageKey(state, ids), (s) => getBankStudyCards(ids, s), signal);
+}
+
+function firstPage(deck: BankStudyDeck, size: ReturnType<typeof sanitizeSize>) {
+  return sessionScope(deck, sessionLimit(deck, size)).order.slice(0, PREFETCH_PAGE);
+}
+
+/** Only on a link press or focus in the signed-in shell. The route adopts
+ * both requests through the same account-scoped keys, even mid-flight. */
+export async function warmBankStart(state: BankStudyState) {
+  if (tabAccountId() === null || document.hidden || mediaBudget() < 2) return;
+  const owner = tabSession();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8_000);
+  try {
+    const decks = readTabData<Decks>(DECKS_KEY, FRESH_MS) ?? await fetchTabData(DECKS_KEY, loadDecks, controller.signal);
+    if (owner !== tabSession() || document.hidden || mediaBudget() < 2 || !decks[state].total) return;
+    const ids = firstPage(decks[state], sanitizeSize(readPref(SIZE_KEY, DEFAULT_SESSION_SIZE)));
+    if (ids.length) await readPage(state, ids, controller.signal);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 function gradeBody(ev: DeckEvent): BankStudyGradeBody {
   const body: BankStudyGradeBody = { client_event_id: ev.client_event_id, grade: ev.grade };
   if (ev.elapsed_ms !== null) body.elapsed_ms = ev.elapsed_ms;
@@ -129,7 +182,7 @@ function toItem(card: BankStudyCard): StudyItem {
 
 export default function BankStudyPage() {
   usePageTitle(zh.bank.study.title);
-  const { settings } = useAuth();
+  const { settings, user } = useAuth();
   const toast = useToast();
   const { streak, milestone, count: streakCount, dismiss } = useStudyCheers();
   const location = useLocation();
@@ -141,15 +194,11 @@ export default function BankStudyPage() {
   const exitLabel = fromToday ? zh.common.backToToday : zh.bank.study.backToBank;
 
   // both decks at once: the id lists are small, and the start screen shows each one's size
-  const decks = useApi<Decks>(
-    async (signal) => {
-      const [learning, known] = await Promise.all([getBankStudyDeck('learning', signal), getBankStudyDeck('known', signal)]);
-      return { learning, known };
-    },
-    [],
-    { keepPreviousData: false },
-  );
+  const decks = useApi(loadDecks, [], { cacheKey: DECKS_KEY, keepPreviousData: false });
   const { reload: reloadDecks, setData: setDecks } = decks;
+  const [starting, setStarting] = useState(false);
+  const startCheck = useRef<AbortController | null>(null);
+  useEffect(() => () => startCheck.current?.abort(), [state]);
 
   // ---- the session: the pure reducer of study/deck.ts behind a ref that is current the moment an action ran, so handlers
   //      and settled requests always decide on the latest state (null = the start screen) ----
@@ -198,6 +247,7 @@ export default function BankStudyPage() {
 
   const currentId = session?.current ?? null;
   const current = currentId !== null ? (cards[currentId] ?? null) : null;
+  const timeAdvance = useCardTiming(currentId, current !== null);
   const revealed = session?.revealed ?? false;
   const running = session !== null;
   const summary = session !== null && isSummary(session);
@@ -270,8 +320,36 @@ export default function BankStudyPage() {
     if (shownId !== null && currentDisplay && autoPronounce) speak(currentDisplay, accent);
   }, [shownId, currentDisplay, autoPronounce, accent]);
 
+  // The selected deck is available before the learner presses Start. Join
+  // its first page if the tap comes while the request is still in flight.
+  const selected = decks.data?.[state];
   useEffect(() => {
-    if (current && session) return warmCards([current, ...session.queue.slice(0, 2).map((id) => cards[id])], settings);
+    if (running || decks.error || !selected?.total || !user || !ownsTab(user.id) || mediaBudget() < 2) return;
+    const owner = tabSession();
+    if (readTabData<Decks>(DECKS_KEY, FRESH_MS)?.[state] !== selected) return;
+    const ids = firstPage(selected, size);
+    if (!ids.length) return;
+    let stopMedia: (() => void) | undefined;
+    let live = true;
+    const stopPage = scheduleMedia([{
+      key: pageKey(state, ids),
+      async run(signal) {
+        if (owner !== tabSession() || mediaBudget() < 2 || readTabData<Decks>(DECKS_KEY, FRESH_MS)?.[state] !== selected) return;
+        const page = await readPage(state, ids, signal);
+        if (!live || signal.aborted || owner !== tabSession()) return;
+        stopMedia = warmCards(page.items, settings, true);
+      },
+    }]);
+    return () => {
+      live = false;
+      stopPage();
+      stopMedia?.();
+    };
+  }, [selected, state, size, decks.error, running, user, settings]);
+
+  useEffect(() => {
+    const count = cardWindow();
+    if (count && current && session) return warmCards([current, ...session.queue.slice(0, count - 1).map((id) => cards[id])], settings);
   }, [cards, current, session, settings]);
 
   // ---- cards (endpoint 131): the next 20 ids without a card whenever fewer than 10 loaded cards lie ahead; one request at
@@ -280,11 +358,12 @@ export default function BankStudyPage() {
     if (!session || fetching.current || fetchTimer.current !== null) return;
     const ids = selectToFetch(session, (id) => id in cards);
     if (ids.length === 0) return;
+    const owner = tabSession();
     const seq = (fetchSeq.current += 1);
     const controller = new AbortController();
     fetching.current = true;
     fetchAbort.current = controller;
-    getBankStudyCards(ids, controller.signal).then(
+    readPage(state, ids, controller.signal).then(
       (res) => {
         if (seq !== fetchSeq.current) return;
         fetching.current = false;
@@ -302,8 +381,13 @@ export default function BankStudyPage() {
         setFetchTick((t) => t + 1);
       },
       (e: unknown) => {
-        if (seq !== fetchSeq.current || isAbortError(e)) return;
+        if (seq !== fetchSeq.current) return;
         fetching.current = false;
+        if (isAbortError(e)) {
+          // A day change can abort the shared read while this page is still mounted.
+          if (owner !== tabSession() && user && ownsTab(user.id)) setFetchTick((t) => t + 1);
+          return;
+        }
         fetchAttempts.current += 1;
         setFetchError(errorMessage(e));
         fetchTimer.current = setTimeout(() => {
@@ -312,7 +396,7 @@ export default function BankStudyPage() {
         }, backoffMs(fetchAttempts.current));
       },
     );
-  }, [session, cards, fetchTick, dispatch]);
+  }, [session, cards, fetchTick, dispatch, state, user]);
 
   const retryFetch = useCallback(() => {
     if (fetchTimer.current !== null) clearTimeout(fetchTimer.current);
@@ -437,6 +521,7 @@ export default function BankStudyPage() {
     (card: BankStudyCard, grade: DeckGrade): boolean => {
       const s = sessionRef.current;
       if (!s || s.current !== card.word.id) return false;
+      timeAdvance(card.word.id);
       dismiss();
       const nowIso = new Date().toISOString();
       // a card of the known set graded unfamiliar / hard enters study and the server cannot take that back: held 5 s
@@ -478,7 +563,7 @@ export default function BankStudyPage() {
       toast.toast(zh.bank.study.toLearning, { id: HELD_TOAST_ID, durationMs: UNDO_LIST_MS, front: true, action: { label: zh.common.undo, onClick: undo } });
       return true;
     },
-    [deliver, dismiss, dispatch, flushHeld, streak, tapLock, toast],
+    [deliver, dismiss, dispatch, flushHeld, streak, tapLock, timeAdvance, toast],
   );
 
   // ---- user actions ----------------------------------------------------------------------------------
@@ -623,19 +708,50 @@ export default function BankStudyPage() {
       stopFetching();
       streak.reset();
       const started = startSession(deck, new Date().toISOString(), limit, hold);
+      const page = recentPage(deck.state, selectToFetch(started, () => false));
       sessionRef.current = started;
       setSession(started);
-      setCards({});
+      setCards(page ? Object.fromEntries(page.items.map((card) => [card.word.id, card])) : {});
       setFetchError(null);
       setNow(Date.now());
     },
     [stopFetching, streak],
   );
 
+  // The last count can paint immediately. A stale order (e.g. after another
+  // device graded a word) must wait for the shared deck refresh before Start.
+  const beginSelected = async (deck: BankStudyDeck) => {
+    if (startCheck.current) return;
+    beginVisible(FIRST_CARD);
+    const cached = readTabData<Decks>(DECKS_KEY, FRESH_MS);
+    if (cached && user && ownsTab(user.id)) {
+      if (cached[state] !== deck) setDecks(cached);
+      deck = cached[state];
+    } else if (user && ownsTab(user.id)) {
+      const controller = new AbortController();
+      startCheck.current = controller;
+      setStarting(true);
+      try {
+        const fresh = await fetchTabData(DECKS_KEY, loadDecks, controller.signal);
+        if (controller.signal.aborted) return;
+        setDecks(fresh);
+        deck = fresh[state];
+      } catch (e) {
+        if (!isAbortError(e)) toast.error(errorMessage(e));
+        return;
+      } finally {
+        startCheck.current = null;
+        setStarting(false);
+      }
+    }
+    if (deck.total) begin(deck, sessionLimit(deck, size));
+  };
+
   /** The next group, straight from the summary: the deck it asked for, without the start screen. */
   const beginNext = useCallback(
     (deck: BankStudyDeck, hold: ReadonlySet<number>) => {
       dismissUndoToasts();
+      beginVisible(FIRST_CARD);
       begin(deck, sessionLimit(deck, size, hold), hold);
     },
     [begin, dismissUndoToasts, size],
@@ -768,7 +884,9 @@ export default function BankStudyPage() {
                 aria-labelledby={sizeLabel}
               />
             </div>
-            <Button variant="primary" size="lg" block onClick={() => begin(deck, sessionLimit(deck, size))}>
+            <Button variant="primary" size="lg" block loading={starting}
+              onPointerDown={() => void warmBankStart(state).catch(() => {})}
+              onClick={() => void beginSelected(deck)}>
               {deck.pending > 0 ? zh.bank.study.start : zh.bank.study.again}
             </Button>
             {/* the spot check of this set; it hands the state this page was entered with back on its way out, so the exit above stays what it is */}

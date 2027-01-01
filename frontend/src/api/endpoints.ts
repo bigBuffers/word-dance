@@ -5,7 +5,7 @@
 // by `// #N METHOD /path` so coverage is checked mechanically by endpoints.test.ts (52 / 53 / 78 are URL builders for
 // `<img>`). DTOs come from ./types (API.md §9); request bodies and query shapes that API.md defines only in prose are
 // declared here. GET wrappers accept an optional `AbortSignal` as their last argument so `useApi` can cancel stale requests.
-import { api, CSRF_HEADER, buildQuery, isApiError, requestText } from './client';
+import { api, CSRF_HEADER, buildQuery, isApiError, request, requestText } from './client';
 import type {
   AccountKind,
   AssignCreated,
@@ -29,6 +29,7 @@ import type {
   AiProvider,
   BankPlaylist,
   BankQuiz,
+  BankCounts,
   BankResponse,
   BankStudyCards,
   BankStudyDeck,
@@ -139,6 +140,11 @@ export interface AuthResponse {
 }
 /** Endpoint 5. `session` (slice 1-B): the guardian who switched this device into a child account, and a guardian's own gate stamp. */
 export interface MeResponse {
+  landing?: {
+    today: TodaySummaryResponse;
+    bank: BankCounts;
+    progress?: Array<[number, number, string | null, number, string | null, number | null, string | null]> | null;
+  };
   user: User;
   settings: Settings;
   server: ServerFlags;
@@ -634,7 +640,8 @@ export const login = (body: LoginBody) => api.post<AuthResponse>('/api/auth/logi
 // #4 POST /api/auth/logout
 export const logout = () => api.post<void>('/api/auth/logout');
 // #5 GET /api/auth/me
-export const getMe = (signal?: AbortSignal) => api.get<MeResponse>('/api/auth/me', undefined, signal);
+export const getMe = (signal?: AbortSignal, landing = false) =>
+  request<MeResponse>('GET', '/api/auth/me', undefined, { signal, headers: landing ? { 'X-WD-Landing': 'today' } : undefined });
 // #6 PUT /api/account
 export const updateAccount = (body: AccountUpdateBody) => api.put<{ user: User }>('/api/account', body);
 // #7 POST /api/account/password
@@ -863,7 +870,19 @@ export async function getToday(signal?: AbortSignal, view?: 'summary') {
 // #44 POST /api/today/build
 export const buildToday = () => api.post<TodayResponse>('/api/today/build');
 // #45 POST /api/today/items/{item_id}/grade
-export const gradeItem = (itemId: number, body: GradeBody) => api.post<GradeResponse>(`/api/today/items/${seg(itemId)}/grade`, body);
+// Only these idempotent writes have a delivery deadline. The queues retry
+// with the original client_event_id even if the reply was lost after commit.
+async function postGrade<T>(path: string, body: GradeBody | BankStudyGradeBody): Promise<T> {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 12_000);
+  try {
+    return await api.post<T>(path, body, { signal: controller.signal });
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
+
+export const gradeItem = (itemId: number, body: GradeBody) => postGrade<GradeResponse>(`/api/today/items/${seg(itemId)}/grade`, body);
 // #46 POST /api/today/more
 export const requestMore = (body: MoreBody) => api.post<TodayResponse>('/api/today/more', body);
 // #47 POST /api/today/complete
@@ -1010,7 +1029,7 @@ export const getBankStudyDeck = (state: BankStudyState, signal?: AbortSignal) =>
 // #131 GET /api/bank/study/cards — `ids`: 1–30 distinct word ids, sent comma-separated; an id the server leaves out is no longer in the deck
 export const getBankStudyCards = (ids: readonly number[], signal?: AbortSignal) => api.get<BankStudyCards>('/api/bank/study/cards', { ids: ids.join(',') }, signal);
 // #132 POST /api/bank/study/{word_id}/grade
-export const gradeBankStudy = (wordId: number, body: BankStudyGradeBody) => api.post<BankStudyGrade>(`/api/bank/study/${seg(wordId)}/grade`, body);
+export const gradeBankStudy = (wordId: number, body: BankStudyGradeBody) => postGrade<BankStudyGrade>(`/api/bank/study/${seg(wordId)}/grade`, body);
 
 // 磨耳朵 over a bank set (API.md 133): the whole set in one answer — `state` is the only query parameter the server takes
 // #133 GET /api/bank/playlist

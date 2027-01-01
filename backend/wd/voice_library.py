@@ -8,6 +8,7 @@ from itertools import islice
 import json
 from pathlib import Path
 import sqlite3
+import zlib
 
 from .config import Settings
 
@@ -46,6 +47,24 @@ def fingerprint(seed_path: Path) -> str:
     return hashlib.sha256(data.encode()).hexdigest()
 
 
+def _has_marker(proof: Path) -> bool:
+    return not proof.is_symlink() and proof.is_file() and proof.stat().st_size == 64
+
+
+def warm_up(cfg: Settings) -> None:
+    """Build the shared seed index before serving concurrent requests for a full pack.
+
+    A marker only hints that the index will be useful. Never cache a grant or
+    the result of checking a pack against the index.
+    """
+    if cfg.audio_provider_effective != "polly":
+        return
+    public = cfg.data_dir / "polly" / cfg.polly_engine / "library.sha256"
+    private = cfg.data_dir / "personal-audio"
+    if _has_marker(public) or (not private.is_symlink() and any(_has_marker(p) for p in private.glob("*/*/library.sha256"))):
+        fingerprint(cfg.seed_path)
+
+
 def complete(cfg: Settings) -> bool:
     from .personal_audio import directory
 
@@ -54,9 +73,8 @@ def complete(cfg: Settings) -> bool:
     root = directory(cfg) or cfg.data_dir / "polly" / cfg.polly_engine
     proof = root / "library.sha256"
     try:
-        return (not proof.is_symlink() and proof.is_file() and proof.stat().st_size == 64
-                and proof.read_text(encoding="ascii") == fingerprint(cfg.seed_path))
-    except (OSError, ValueError):
+        return _has_marker(proof) and proof.read_text(encoding="ascii") == fingerprint(cfg.seed_path)
+    except (OSError, ValueError, EOFError, zlib.error):
         return False
 
 

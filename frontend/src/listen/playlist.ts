@@ -1,20 +1,30 @@
-import { getListenPlaylist } from '@/api/endpoints';
-import type { ListenItem, ListenPlaylist } from '@/api/types';
-import { warmServerAudio } from '@/audio/serverAudio';
-import { fetchTabData, readTabData, tabSession } from '@/hooks/tabCache';
+import { getBankPlaylist, getListenPlaylist } from '@/api/endpoints';
+import type { BankPlaylist, BankStudyState, ListenItem, ListenPlaylist } from '@/api/types';
+import { audioWindow, canWarmServerAudio, warmServerAudio } from '@/audio/serverAudio';
+import { tabSession } from '@/hooks/tabCache';
 import { readPref } from '@/hooks/useLocalPref';
 import type { Accent } from '@/hooks/useSpeech';
 import { audioJob, type MediaJob } from '@/media/preload';
+import { clipWindow } from '@/media/network';
 import { DEFAULT_OPTIONS, sanitizeOptions, segmentsFor, type ListenOptions, type ListenState } from './player';
+import { listenSnapshot } from './snapshot';
 
 export const LISTEN_PREF_KEY = 'wd.listen';
 const TODAY = 'listen:today';
 
-/** One short-lived, account/day-scoped read. Revalidating under a running player
- * would restart it. Successful writes already invalidate the tab cache. */
-export async function getNowPlayingToday(signal: AbortSignal, checkMembership = false): Promise<ListenPlaylist> {
-  const cached = !checkMembership && readTabData<ListenPlaylist>(TODAY, 15_000);
-  return cached || fetchTabData(TODAY, getListenPlaylist, signal);
+// Gated sources need a fresh permission check. Also avoid trapping a
+// listener in yesterday's preview or an empty set while a new one is ready.
+function playable(list: ListenPlaylist | BankPlaylist): boolean {
+  return !list.locked && list.items.length > 0;
+}
+
+export function getNowPlayingToday(signal: AbortSignal, checkMembership = false): Promise<ListenPlaylist> {
+  return checkMembership ? getListenPlaylist(signal) : listenSnapshot(TODAY, getListenPlaylist, signal, playable);
+}
+
+export function getNowPlayingBank(state: BankStudyState, signal: AbortSignal, checkMembership = false): Promise<BankPlaylist> {
+  if (checkMembership) return getBankPlaylist(state, signal);
+  return listenSnapshot(`listen:bank:${state}`, (s) => getBankPlaylist(state, s), signal, playable);
 }
 
 /** Called as an idle job on Today. The first playable segment may be a gloss
@@ -43,6 +53,8 @@ export function upcomingAudio(
   accent: Accent,
   nextGroup: readonly ListenItem[] = [],
 ): MediaJob[] {
+  const limit = audioWindow(clipWindow());
+  if (!limit || !canWarmServerAudio(accent)) return [];
   const jobs: MediaJob[] = [];
   const seen = new Set<string>();
   const end = items.length + (options.mode === 'follow' ? nextGroup.length : 0);
@@ -52,10 +64,11 @@ export function upcomingAudio(
     let ahead = index !== state.index || state.status === 'blocked';
     for (const part of segmentsFor(item, options)) {
       if (part.kind !== 'gap') {
-        const job = audioJob(part.text, part.lang === 'zh' ? 'zh-CN' : accent);
-        if (ahead && !seen.has(job.key)) {
+        const lang = part.lang === 'zh' ? 'zh-CN' : accent;
+        const job = audioJob(part.text, lang);
+        if (ahead && canWarmServerAudio(lang) && !seen.has(job.key)) {
           jobs.push(job);
-          if (jobs.length === 3) return jobs;
+          if (jobs.length === limit) return jobs;
         }
         seen.add(job.key);
       }

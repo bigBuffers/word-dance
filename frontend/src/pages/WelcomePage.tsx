@@ -312,7 +312,7 @@ export default function WelcomePage() {
   }, [step, loadCards]);
 
   const card = cards[0];
-  const { replay, ...playback } = useScreenPlayback(step === 2 ? card : undefined, settings);
+  const { replay, ...playback } = useScreenPlayback(step === 2 ? cards : undefined, settings);
 
   const undo = useCallback(
     async (undone: ScreenWord) => {

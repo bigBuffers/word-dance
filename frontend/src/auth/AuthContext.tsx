@@ -17,7 +17,10 @@ import type { AuthResponse, HealthResponse, RegisterBody, SettingsUpdate } from 
 import { resetServerAudio, setServerAudio } from '@/audio/serverAudio';
 import type { Counters, ServerFlags, SessionInfo, Settings, User } from '@/api/types';
 import { useToast } from '@/hooks/useToast';
-import { setTabAccount } from '@/hooks/tabCache';
+import { setTabAccount, tabSession, writeTabData } from '@/hooks/tabCache';
+import { TODAY_SUMMARY_KEY } from '@/api/batchSummary';
+import { beginVisible, clearTimings, FIRST_CARD } from '@/perf/local';
+import { clearDeviceStudy, connectDeviceStudy } from '@/study/deviceStudy';
 import { zh } from '@/i18n/zh';
 import { StartupScreen } from '@/startup/StartupScreen';
 import { watchSessionChanges } from './sessionSync';
@@ -95,10 +98,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loadMe = useCallback(async (signal?: AbortSignal): Promise<boolean> => {
     const version = sessionVersion.current;
     try {
-      const me = await endpoints.getMe(signal);
+      const path = window.location.pathname;
+      const landing = !!signal && (path === '/' || path === '/today' || path === '/study');
+      const me = await endpoints.getMe(signal, landing);
       if (signal?.aborted) throw new DOMException('Session check aborted', 'AbortError');
       if (version !== sessionVersion.current) return hasSession.current;
-      setTabAccount(me.user.id, me.settings.timezone);
+      setTabAccount(me.user.id, me.settings.timezone, !!signal);
+      if (landing && me.user.onboarding_state === 'done') {
+        beginVisible(path === '/study' ? FIRST_CARD : 'today', version === 0 ? 0 : performance.now());
+        if (me.landing) {
+          const { today, bank } = me.landing;
+          const owner = tabSession();
+          writeTabData(TODAY_SUMMARY_KEY, today, owner);
+          writeTabData('today:load', { counts: bank, total: bank.new + bank.learning }, owner);
+        }
+      }
+      connectDeviceStudy(me, landing);
       setServerAudio(me.server.audio, me.server.audio_key, me.server.audio_zh); // the module-level speak() (auto-pronounce, key P) and the listen page's utter() read the flags without the context
       setState((s) => ({ ...s, user: me.user, settings: me.settings, server: me.server, counters: me.counters, session: me.session ?? null }));
       return true;
@@ -106,6 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (version !== sessionVersion.current) return hasSession.current;
       if (isApiError(e) && e.status === 401) {
         setTabAccount(null);
+        clearDeviceStudy();
         resetServerAudio();
         setState((s) => ({ ...s, ...signedOut }));
         return false;
@@ -159,6 +175,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // data before checking the new session. No account details cross the channel.
   useEffect(() => {
     const channel = watchSessionChanges(() => {
+      clearTimings();
       sessionVersion.current += 1;
       hasSession.current = false;
       setTabAccount(null);
@@ -177,6 +194,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const onExpired = () => {
       if (!hasSession.current) return;
+      clearTimings();
       hasSession.current = false;
       sessionVersion.current += 1;
       setTabAccount(null);
@@ -190,6 +208,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const applyAuth = useCallback(
     async (res: AuthResponse) => {
+      clearTimings();
       sessionVersion.current += 1;
       setTabAccount(res.user.id, res.settings.timezone, true);
       sessionChannel.current?.notify();
@@ -208,6 +227,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await endpoints.logout();
     } finally {
+      clearTimings();
       sessionVersion.current += 1;
       setTabAccount(null);
       sessionChannel.current?.notify();

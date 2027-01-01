@@ -6,7 +6,7 @@ import { hasPendingGrades, prepareBatch } from './prepare';
 
 /** Only after the summary has rendered. No building batches, advancing a
  * bookmark, or running the player's effects from this page. */
-export function warmToday(batch: TodayBatchSummary, settings: Settings): () => void {
+export function warmToday(batch: TodayBatchSummary, settings: Settings, membership = false): () => void {
   const owner = tabSession();
   const cancel: Array<() => void> = [];
   let live = true;
@@ -22,7 +22,7 @@ export function warmToday(batch: TodayBatchSummary, settings: Settings): () => v
     }]));
   }, 40);
   const listen = setTimeout(() => {
-    if (!valid() || !batch.listenable || mediaBudget() < 2 || batch.counts.total > 100) return;
+    if (membership || !valid() || !batch.listenable || mediaBudget() < 2 || batch.counts.total > 100) return;
     cancel.push(scheduleMedia([{
       key: 'playlist:' + batch.id,
       async run(signal) {

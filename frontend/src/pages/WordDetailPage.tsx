@@ -6,7 +6,7 @@
 // Memory cards (docs/MEMORY_CARDS_DESIGN.md §3.7): `settings.image_word` reaches `WordImage` like `show_images` does (off →
 // the picture without its word layer), and the mnemonic lines are the picture's own hook + caveat while it is shown — pictures
 // switched on and this one not failed to load (`failedSrc`). No picture report waits for a replacement.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { errorMessage, isApiError } from '@/api/client';
 import { getWord, getWordContent, getWordImage, markWord, refreshWordImage, reportWord, requestWordContent } from '@/api/endpoints';
@@ -118,7 +118,9 @@ export default function WordDetailPage() {
   const key: number | string = /^\d+$/.test(idOrLemma) ? Number(idOrLemma) : idOrLemma;
   const { settings, server, user } = useAuth();
   const toast = useToast();
-  const { data, error, loading, reload, setData } = useApi<WordDetail>((signal) => getWord(key, signal), [idOrLemma], { keepPreviousData: false });
+  const { data, error, loading, reload, setData } = useApi<WordDetail>((signal) => getWord(key, signal), [idOrLemma], {
+    cacheKey: `word:${key}`, keepPreviousData: false,
+  });
   usePageTitle(data ? data.word.display : zh.word.title);
 
   const [confirm, setConfirm] = useState<ConfirmKind | null>(null);
@@ -134,19 +136,23 @@ export default function WordDetailPage() {
   // word to word without remounting, and a flag would take the hook of the next picture; cleared when that source arrives after all
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
-  const patch = useCallback(
-    (p: Partial<WordDetail>) => {
-      setData((d) => (d ? { ...d, ...p } : d));
-    },
-    [setData],
-  );
-
-  useEffect(() => {
+  // A late mark or undo must not cancel another word's background fetch.
+  const currentKey = useRef(key);
+  useLayoutEffect(() => {
+    currentKey.current = key;
+    setConfirm(null);
     setRefreshFor(null);
     setReportFor(null);
     setReason(null);
     setNote('');
-  }, [idOrLemma]);
+  }, [key]);
+
+  const patch = useCallback(
+    (p: Partial<WordDetail>) => {
+      if (currentKey.current === key) setData((d) => (d ? { ...d, ...p } : d));
+    },
+    [key, setData],
+  );
 
   // ---- content polling (5 s, max 24) while queued and not deferred ----------------------------------
   const wordId = data?.word.id ?? null;
@@ -270,9 +276,9 @@ export default function WordDetailPage() {
         const undo = async () => {
           try {
             const r = await markWord(id, { action: 'restore', context: 'detail' });
-            setData((d) => (d ? { ...d, mine: r.mine, word: { ...d.word, my_state: r.state } } : d));
+            if (currentKey.current === key) setData((d) => (d ? { ...d, mine: r.mine, word: { ...d.word, my_state: r.state } } : d));
             toast.success(action === 'mastered' ? zh.study.restored : zh.common.undone);
-            void reload();
+            if (currentKey.current === key) void reload();
           } catch (e) {
             toast.error(errorMessage(e));
           }
@@ -286,14 +292,14 @@ export default function WordDetailPage() {
         } else {
           toast.success(zh.common.saved);
         }
-        void reload();
+        if (currentKey.current === key) void reload();
       } catch (e) {
         toast.error(errorMessage(e));
       } finally {
         setActing(false);
       }
     },
-    [data, patch, reload, setData, toast],
+    [data, key, patch, reload, setData, toast],
   );
 
   const onMastered = () => {

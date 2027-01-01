@@ -3,6 +3,7 @@
 // request, and `total` tells an empty bank from one with words.
 import { useEffect, useMemo, useState } from 'react';
 import { getBank } from '@/api/endpoints';
+import type { BankResponse } from '@/api/types';
 import { useApi } from './useApi';
 
 /** How long a page waits for the first answer at most: the API client has no timeout, and a read that never answers must not hold the page back for ever. */
@@ -30,7 +31,9 @@ export interface UseBankLoadResult {
 
 export function useBankLoad(options: { enabled?: boolean; cacheKey?: string } = {}): UseBankLoadResult {
   const { enabled = true } = options;
-  const { data, error, reload } = useApi((signal) => getBank({ state: 'active', page_size: 1 }, signal), [], { ...options, enabled });
+  const { data, error, reload } = useApi<Pick<BankResponse, 'counts' | 'total'>>(
+    (signal) => getBank({ state: 'active', page_size: 1 }, signal), [], { ...options, enabled },
+  );
   // sticky: a reload after a failed first request clears the error while it runs
   const [settled, setSettled] = useState(false);
   if (!settled && (data !== null || error !== null)) setSettled(true);

@@ -40,7 +40,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/client';
-import { getBankPlaylist, getListenSample, getMembership } from '@/api/endpoints';
+import { getListenSample, getMembership } from '@/api/endpoints';
 import type { BankStudyState, ListenExportOptions, ListenItem } from '@/api/types';
 import { stopUtter, utter, utterAvailable, utterSample } from '@/audio/utter';
 import { useAuth } from '@/auth/AuthContext';
@@ -67,9 +67,10 @@ import { ListenDownload } from '@/listen/ListenDownload';
 import { clearBookmark, groupBounds, groupCount, groupSlice, LISTEN_SOURCES, readBookmark, resumePoint, sourceOf, standingAt, writeBookmark, type ListenSource } from '@/listen/groups';
 import { LibraryChanged, openLibrary, readLibraryGroup, toItem, type LibraryIndex } from '@/listen/library';
 import { bindMediaSession, describeMediaSession } from '@/listen/mediaSession';
-import { getNowPlayingToday, LISTEN_PREF_KEY, upcomingAudio } from '@/listen/playlist';
+import { getNowPlayingBank, getNowPlayingToday, LISTEN_PREF_KEY, upcomingAudio } from '@/listen/playlist';
 import { DEFAULT_OPTIONS, INITIAL_STATE, LISTEN_GAPS, LISTEN_REPEATS, ListenPlayer, sanitizeOptions, timerWait, WORD_PAUSE_MS, type ListenMode, type ListenOptions, type ListenState, type SegmentKind, type SegmentLang } from '@/listen/player';
 import { keepScreenAwake } from '@/listen/screenAwake';
+import { clipWindow } from '@/media/network';
 import { scheduleMedia } from '@/media/preload';
 import { routePaths } from '@/routes';
 import { lapsedDayLabel, mayRedeem, redeemHere } from '@/utils/membership';
@@ -128,7 +129,7 @@ function line(base: string, segment: SegmentKind | null, kind: SegmentKind) {
 
 export default function ListenPage() {
   const { user, server } = useAuth();
-  return <AccountListenPage key={`${user?.id}-${server?.audio_key}`} />;
+  return <AccountListenPage key={`${user?.id}-${server?.audio_key}-${!!server?.membership}`} />;
 }
 
 function AccountListenPage() {
@@ -166,18 +167,18 @@ function AccountListenPage() {
   const studyTo = bank ? routePaths.bankStudy(bank) : isLibrary ? exitTo : routePaths.study;
   const studyLabel = bank ? zh.bank.study.title : isLibrary ? exitLabel : zh.listen.goStudy;
 
-  // one request per visit of a source. Nothing of the source that was left is kept (`keepPreviousData: false`, and the tag
-  // covers the render before that takes effect): its list must not stay on stage while the next one loads
+  // A visit opens one fixed playlist. A cached response belongs only to
+  // its source and the tag keeps the previous source off stage during a switch.
   const regular = useApi<Loaded | null>(
     async (signal) => {
       // Clear the last list during a sound check so returning cannot start it twice, before and after the new response.
       if (isSample) return null;
-      if (isLibrary) return { source, ...await openLibrary(signal), locked: 0 };
+      if (isLibrary) return { source, ...await openLibrary(signal, server?.audio_key ?? ''), locked: 0 };
       if (!bank) {
         const today = await getNowPlayingToday(signal, server?.membership);
         return { source, items: today.items, locked: today.locked };
       }
-      const set = await getBankPlaylist(bank, signal);
+      const set = await getNowPlayingBank(bank, signal, server?.membership);
       return { source, items: set.items.map(toItem), locked: set.locked };
     },
     [source],
@@ -306,6 +307,9 @@ function AccountListenPage() {
   useEffect(() => {
     if (sourceWas.current === source) return;
     sourceWas.current = source;
+    // A fast return may reuse the very same array. Its old group is no
+    // longer open, even if the intervening request has not finished.
+    setOpened(null);
     setAhead(null);
     setRequest(null);
     playerRef.current?.load([], effectiveRef.current);
@@ -392,7 +396,7 @@ function AccountListenPage() {
   const ready = total > 0 && canSpeak;
   // Keep at most one group ahead of the dictionary group on stage.
   // Reading ahead must never call enter(), affect a bookmark or start playback.
-  const nearEnd = total - state.index <= 5;
+  const nearEnd = total - state.index <= clipWindow();
   useEffect(() => {
     if (!library || !more || !nearEnd || !playing) return;
     const next = group + 1;

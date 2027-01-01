@@ -32,7 +32,7 @@ export function screenedFraction(info: StageInfo): number {
 export default function ScreenPage() {
   usePageTitle(zh.screen.title);
   const { data, error, loading, reload } = useApi((signal) => getStages(signal), []);
-  const { load } = useBankLoad();
+  const { load } = useBankLoad({ cacheKey: 'today:load' });
   // the quota is unknown outside a session (a standalone render): the line then stops after the counts
   const perDay = useOptionalAuth()?.settings?.daily_new_count;
   const pace = !load || load.pending <= 0 || perDay === undefined ? null : perDay > 0 ? zh.load.pace(perDay, daysToClear(load.pending, perDay)) : zh.load.paceOff;

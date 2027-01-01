@@ -28,7 +28,8 @@ import { Sheet } from '@/components/ui/Sheet';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useApi } from '@/hooks/useApi';
 import { useBankLoad } from '@/hooks/useBankLoad';
-import { ownsTab, tabSession } from '@/hooks/tabCache';
+import { FRESH_MS, ownsTab, readTabData, tabSession } from '@/hooks/tabCache';
+import { beginVisible, FIRST_CARD, markVisible } from '@/perf/local';
 import { rememberBatch } from '@/study/prepare';
 import { warmToday } from '@/study/warmToday';
 import { warmStudyCode } from '@/tabCode';
@@ -61,7 +62,7 @@ export function countChips(counts: TodayCounts): Chip[] {
 
 export default function TodayPage() {
   usePageTitle(zh.today.title);
-  const { settings, user } = useAuth();
+  const { settings, user, server } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [building, setBuilding] = useState(false);
@@ -86,6 +87,9 @@ export default function TodayPage() {
   const bankHasWords = data?.status === 'none' && load !== null && load.total > 0;
 
   const ready = !!data && !today.loading && !today.error;
+  useEffect(() => {
+    if (ready && (batch || bank.settled)) markVisible('today');
+  }, [ready, batch, bank.settled]);
   const study = !!batch && batch.counts.done < batch.counts.total;
   const canListen = !!batch?.listenable;
 
@@ -93,9 +97,14 @@ export default function TodayPage() {
     if (ready) return warmStudyCode({ study, listen: canListen });
   }, [ready, study, canListen]);
 
+  // A background summary refresh often returns the same progress in a
+  // new object. Keep the in-flight prefetch alive in that case.
+  const progress = batch && [batch.id, batch.local_date, batch.status, batch.gradable, batch.completed_at,
+    batch.listenable, batch.counts.total, batch.counts.done, batch.counts.pending_content].join(':');
   useEffect(() => {
-    if (ready && batch && user && ownsTab(user.id) && settings) return warmToday(batch, settings);
-  }, [ready, batch, user, settings]);
+    if (ready && batch && user && ownsTab(user.id) && settings) return warmToday(batch, settings, server?.membership);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, progress, user?.id, server?.membership, settings]);
 
   // shell today-badge (WP7 AppLayout): mirror "ungraded items exist" from every TodayResponse we hold
   useEffect(() => {
@@ -111,12 +120,13 @@ export default function TodayPage() {
     return () => clearInterval(timer);
   }, [pending, reload]);
 
-  // live on return: a tab left open on this page reloads the list and the load together (the due line compares one with the other)
+  // A quick app switch can reuse recent answers. A write marks the
+  // corresponding entry stale even within the freshness window.
   useEffect(() => {
     const onVisibility = () => {
       if (document.visibilityState !== 'visible') return;
-      void reload();
-      void reloadBank();
+      if (!readTabData(TODAY_SUMMARY_KEY, FRESH_MS)) void reload();
+      if (!readTabData('today:load', FRESH_MS)) void reloadBank();
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
@@ -140,6 +150,7 @@ export default function TodayPage() {
   const more = useCallback(
     async (action: MoreSource | 'study') => {
       const source = action === 'study' ? 'new' : action;
+      if (action === 'study') beginVisible(FIRST_CARD);
       setMoreBusy(action);
       setDiscoverOpen(false);
       try {

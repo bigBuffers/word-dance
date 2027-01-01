@@ -3,7 +3,7 @@
 // results and never surfaces AbortErrors. Optimistic updates patch `setData` and roll back on error.
 import { useCallback, useEffect, useRef, useState, type DependencyList, type Dispatch, type SetStateAction } from 'react';
 import { ApiError, isAbortError } from '@/api/client';
-import { fetchTabData, readTabData, watchTabReads } from './tabCache';
+import { discardTabData, fetchTabData, FRESH_MS, readTabData, tabAccountId, tabSession, watchTabReads } from './tabCache';
 import { zh } from '@/i18n/zh';
 
 export interface UseApiOptions {
@@ -59,26 +59,29 @@ export function useApi<T>(fetcher: (signal: AbortSignal) => Promise<T>, deps: De
   });
 
   const waitersRef = useRef<Array<() => void>>([]);
-  const firstLoad = useRef(true);
+  const previousKey = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (key) return watchTabReads(() => setTick((t) => t + 1));
+    if (key) return watchTabReads(key, () => setTick((t) => t + 1));
   }, [key]);
 
   useEffect(() => {
     if (!enabled) {
+      previousKey.current = undefined;
       setLoading(false);
       return;
     }
-    // The badge may have just fetched this summary while the route JS was loading.
-    // Explicit reloads and focus checks always go to the network.
-    const recent = key && firstLoad.current ? readTabData<T>(key, 1_000) : undefined;
-    firstLoad.current = false;
+    // Back navigation and revisiting a filter can reuse a recent answer.
+    // Explicit reloads, focus checks and write notifications still revalidate.
+    const recent = key && previousKey.current !== key ? readTabData<T>(key, FRESH_MS) : undefined;
+    previousKey.current = key;
     if (recent !== undefined) {
       updateData(recent);
       setLoading(false);
       return;
     }
     const controller = new AbortController();
+    const viewer = tabAccountId();
+    const session = tabSession();
     setLoading(true);
     setError(null);
     if (!keepPreviousData && !key) updateData(null);
@@ -91,7 +94,19 @@ export function useApi<T>(fetcher: (signal: AbortSignal) => Promise<T>, deps: De
         setLoading(false);
       },
       (e: unknown) => {
-        if (controller.signal.aborted || isAbortError(e)) return;
+        if (controller.signal.aborted) return;
+        if (isAbortError(e)) {
+          // Midnight can cancel a shared read while the view remains mounted.
+          if (viewer !== null && viewer === tabAccountId() && session !== tabSession()) {
+            updateData(null);
+            setTick((t) => t + 1);
+          } else setLoading(false);
+          return;
+        }
+        if (key && e instanceof ApiError && [401, 403, 404, 410].includes(e.status)) {
+          discardTabData(key);
+          updateData(null);
+        }
         setError(e instanceof ApiError ? e : new ApiError('internal_error', 0, zh.errors.server));
         setLoading(false);
       },

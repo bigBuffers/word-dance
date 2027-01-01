@@ -9,7 +9,7 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import type { DanceSpec } from '@/api/types';
 import { cx } from '@/components/ui/cx';
-import { OBJECT_OF, SEMANTIC_GAP_MS, danceDuration, dancePlan, ghostCount, poseColor, semanticPlan, type DanceColors, type DancePlayKind, type DanceStep } from './dances';
+import { OBJECT_OF, SEMANTIC_GAP_MS, danceDuration, dancePlan, ghostCount, poseColor, quickPlan, semanticPlan, type DanceColors, type DancePlayKind, type DanceStep } from './dances';
 import './word.css';
 
 export interface DancingWordProps {
@@ -73,7 +73,7 @@ function play(root: HTMLElement, spec: DanceSpec, kind: DancePlayKind, emphasize
     run(semanticPlan(spec, accent, 0, colors, emphasize));
     return null;
   }
-  run(dancePlan(spec, accent, emphasize));
+  run(kind === 'quick' ? quickPlan(spec, accent) : dancePlan(spec, accent, emphasize));
   if (kind === 'full' && spec.semantic) return window.setTimeout(() => run(semanticPlan(spec, accent, 0, colors, emphasize)), danceDuration(spec, emphasize) + SEMANTIC_GAP_MS);
   return null;
 }

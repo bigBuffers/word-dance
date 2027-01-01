@@ -6,6 +6,7 @@ import '@/components/brand/Mascot.css';
 import { Sheet } from '@/components/ui/Sheet';
 import { ChevronIcon } from '@/components/ui/icons';
 import { useApi } from '@/hooks/useApi';
+import { FRESH_MS, readTabData } from '@/hooks/tabCache';
 import { readPref, writePref } from '@/hooks/useLocalPref';
 import { buddy as t } from '@/i18n/companion';
 import './CompanionCard.css';
@@ -137,15 +138,18 @@ function Entry({ userId, date, guide, finished }: Props) {
   const key = 'wd.buddy.greeting.' + userId;
   const [first] = useState(() => readPref(key, '') !== date);
   const [open, setOpen] = useState(false);
-  const { data, reload } = useApi(companion, [], { cacheKey: 'companion:' + userId + ':' + date });
+  const cacheKey = 'companion:' + userId + ':' + date;
+  const { data, reload } = useApi(companion, [], { cacheKey });
   useEffect(() => {
     if (first) writePref(key, date);
   }, [date, first, key]);
   useEffect(() => {
-    const refresh = () => { if (document.visibilityState === 'visible') void reload(); };
+    const refresh = () => {
+      if (document.visibilityState === 'visible' && !readTabData(cacheKey, FRESH_MS)) void reload();
+    };
     document.addEventListener('visibilitychange', refresh);
     return () => document.removeEventListener('visibilitychange', refresh);
-  }, [reload]);
+  }, [reload, cacheKey]);
 
   const fresh = data && !data.mastered && !data.longest_streak && !data.current.graded;
   const { stage, name, next, percent } = growth(data?.mastered ?? 0);

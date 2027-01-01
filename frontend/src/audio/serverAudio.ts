@@ -14,6 +14,7 @@
 // for the session (`zhOff`), so a server without the voice is asked once, not once per word. English is untouched by all of this.
 import { toApiError } from '@/api/client';
 import type { Accent } from '@/hooks/useSpeech';
+import { startTiming } from '@/perf/local';
 import { bufferedClip, clearClips, forgetClip, warmClip } from './clipBuffer';
 
 /** What endpoint 76 can be asked to read: the learner's English accent, or Chinese. */
@@ -85,8 +86,18 @@ export function clipUrl(text: string, accent: SpeechLang): string {
 
 /** Only complete, read-only libraries. A trial grant or a provider capable of
  * paid synthesis must never be queried speculatively. */
+export function canWarmServerAudio(accent: SpeechLang): boolean {
+  return serverAudioSpeaks(accent) && /^(personal|polly)-full-./.test(cacheKey);
+}
+
+/** A private clip is valid for just 30 seconds. Keep longer queues for the
+ * public dictionary so a slow reader needn't download private clips twice. */
+export function audioWindow(limit: number): number {
+  return cacheKey.startsWith('personal-') ? Math.min(limit, 4) : limit;
+}
+
 export async function warmServerAudio(text: string, accent: SpeechLang, signal: AbortSignal): Promise<void> {
-  if (!serverAudioSpeaks(accent) || !text.trim() || !/^(personal|polly)-full-./.test(cacheKey)) return;
+  if (!canWarmServerAudio(accent) || !text.trim()) return;
   const path = clipUrl(text, accent);
   if (path !== playingPath) await warmClip(path, cacheKey.startsWith('personal-'), signal);
 }
@@ -150,13 +161,14 @@ export function playServerAudio(text: string, accent: SpeechLang, rate = 1): Pro
   const data = bufferedClip(path);
   if (data === null) return Promise.reject(new ServerAudioError('missing'));
   let objectUrl: string | undefined;
-  if (data) {
+  if (data && data !== 'pending') {
     try {
       objectUrl = URL.createObjectURL(data);
     } catch {
       forgetClip(path);
     }
   }
+  const finishTiming = startTiming(objectUrl ? 'audioHit' : data === 'pending' ? 'audioPending' : 'audioDirect');
   const audio = element ?? (element = new Audio());
   playingPath = path;
   audio.preload = 'auto';
@@ -218,13 +230,16 @@ export function playServerAudio(text: string, accent: SpeechLang, rate = 1): Pro
       if (done || mine !== generation || audio.ended || !audio.paused) return;
       fail('paused');
     };
-    const onPlaying = () => clearTimeout(stall);
+    const onPlaying = () => {
+      clearTimeout(stall);
+      if (!done && mine === generation) finishTiming();
+    };
     const stall = setTimeout(() => fail('network'), STALL_MS); // neither sound nor an error: the request hangs — a diagnosis would hang with it
     current = settle;
     audio.addEventListener('ended', onEnd);
     audio.addEventListener('error', onError);
     audio.addEventListener('pause', onPause);
-    audio.addEventListener('playing', onPlaying);
+    audio.addEventListener('playing', onPlaying, { once: true });
     const refused = (e: unknown) => {
       const name = (e as { name?: unknown } | null)?.name;
       if (name === 'NotAllowedError') fail('blocked');

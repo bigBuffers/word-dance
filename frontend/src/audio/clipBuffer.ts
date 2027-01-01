@@ -1,21 +1,27 @@
 import { onTabReset, tabSession } from '@/hooks/tabCache';
+import { mediaLimits, observeClipDownload } from '@/media/network';
 
 // A small look-ahead window for prepared recordings only. No persistent app
 // storage, and no second <audio> that would need its own gesture on iOS.
-const MAX_CLIPS = 16;
-const MAX_BYTES = 256 * 1024; // at most 4 MiB retained
+const MAX_BYTES = 256 * 1024; // single clip
 const clips = new Map<string, { data: Blob | null; expires: number; timer: ReturnType<typeof setTimeout> }>();
 const pending = new Map<string, AbortController>();
+let retainedBytes = 0;
+let backoffUntil = 0;
 
 export function forgetClip(path: string): void {
   const clip = clips.get(path);
-  if (clip) clearTimeout(clip.timer);
+  if (clip) {
+    clearTimeout(clip.timer);
+    retainedBytes -= clip.data?.size ?? 0;
+  }
   clips.delete(path);
   pending.get(path)?.abort();
   pending.delete(path);
 }
 
 export function clearClips(): void {
+  backoffUntil = 0;
   for (const path of clips.keys()) forgetClip(path);
   for (const path of pending.keys()) forgetClip(path);
 }
@@ -28,23 +34,41 @@ function lookup(path: string): Blob | null | undefined {
   tabSession();
   const clip = clips.get(path);
   // Timers on a suspended phone can fire late.
-  if (clip && clip.expires <= Date.now()) forgetClip(path);
-  return clips.get(path)?.data;
+  if (!clip) return undefined;
+  if (clip.expires <= Date.now()) {
+    forgetClip(path);
+    return undefined;
+  }
+  // Move recent hits to the end without extending the permission window.
+  clips.delete(path);
+  clips.set(path, clip);
+  return clip.data;
 }
 
-/** Never await speculative I/O on a tap. Let the element request the URL
- * itself if the download has not finished. null means a confirmed miss. */
-export function bufferedClip(path: string): Blob | null | undefined {
+/** A moving window may retain a job for longer than its recording. */
+export function clipExpiresAt(path: string): number | undefined {
+  return clips.get(path)?.expires;
+}
+
+/** Take a prepared recording or yield the request to the media element
+ * synchronously. Waiting for fetch here would lose the tap on iOS. */
+export function bufferedClip(path: string): Blob | null | 'pending' | undefined {
   const data = lookup(path);
-  if (pending.has(path)) forgetClip(path);
+  if (data === undefined && pending.has(path)) {
+    forgetClip(path);
+    return 'pending';
+  }
   return data;
 }
 
 export async function warmClip(path: string, personal: boolean, signal: AbortSignal): Promise<void> {
   if (typeof URL.createObjectURL !== 'function' || typeof URL.revokeObjectURL !== 'function') return;
-  if (lookup(path) !== undefined || pending.has(path) || signal.aborted) return;
+  if (Date.now() < backoffUntil) return;
+  if (lookup(path) !== undefined || signal.aborted) return;
+  const previous = pending.get(path);
+  if (previous && !previous.signal.aborted) return;
   const controller = new AbortController();
-  const expires = Date.now() + (personal ? 30_000 : 90_000);
+  const started = Date.now();
   pending.set(path, controller);
   const cancel = () => controller.abort();
   signal.addEventListener('abort', cancel, { once: true });
@@ -58,6 +82,9 @@ export async function warmClip(path: string, personal: boolean, signal: AbortSig
     let data: Blob | null;
     if (response.status === 401 || response.status === 403) {
       clearClips();
+      // A stale library grant applies to the whole look-ahead window. Keep
+      // the normal player available, but avoid speculative retries for each word.
+      backoffUntil = Date.now() + 30_000;
       return;
     } else if (response.status === 503) {
       // Skip a second failed media request and diagnosis for a known gap.
@@ -74,9 +101,19 @@ export async function warmClip(path: string, personal: boolean, signal: AbortSig
       data = await response.blob();
       if (!data.size || data.size > MAX_BYTES) return;
     }
-    if (controller.signal.aborted || Date.now() >= expires) return;
-    if (clips.size >= MAX_CLIPS) forgetClip(clips.keys().next().value!);
-    clips.set(path, { data, expires, timer: setTimeout(() => forgetClip(path), expires - Date.now()) });
+    // Reuse ordinary dictionary clips across short visits. Private grants,
+    // accent substitutions and known gaps must be checked again sooner.
+    const brief = personal || !data || response.headers.get('Cache-Control')?.includes('no-store');
+    const expires = started + (brief ? 30_000 : 300_000);
+    const ttl = expires - Date.now();
+    if (controller.signal.aborted || ttl <= 0) return;
+    if (data) observeClipDownload(Date.now() - started);
+    const bytes = data?.size ?? 0;
+    while (clips.size >= mediaLimits.clips || retainedBytes + bytes > mediaLimits.clipBytes) {
+      forgetClip(clips.keys().next().value!);
+    }
+    retainedBytes += bytes;
+    clips.set(path, { data, expires, timer: setTimeout(() => forgetClip(path), ttl) });
   } catch {
     // Offline, cancellation and bad responses leave ordinary playback intact.
   } finally {

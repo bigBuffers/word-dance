@@ -26,8 +26,8 @@ from ..clock import to_iso
 from ..config import Settings
 from ..deps import client_ip, current_user, get_db
 from ..errors import ApiError
-from ..schemas import AuthResponse, LoginRequest, MeResponse, RegisterRequest
-from ..services import bank, suggestions
+from ..schemas import AuthResponse, LoginRequest, MeResponse, RegisterRequest, TodayLanding
+from ..services import bank, batches, suggestions
 
 log = logging.getLogger("wd.routers.auth")
 
@@ -237,13 +237,14 @@ def logout(request: Request, user: dict[str, Any] = Depends(current_user), conn:
     return response
 
 
-@router.get("/api/auth/me", response_model=MeResponse)
+@router.get("/api/auth/me", response_model=MeResponse, response_model_exclude_unset=True)
 def me(request: Request, user: dict[str, Any] = Depends(current_user), conn: sqlite3.Connection = Depends(get_db)):
     cfg: Settings = request.app.state.settings
     now = request.app.state.clock.now_utc()
-    return {
+    uid = int(user["id"])
+    payload: dict[str, Any] = {
         "user": security.user_dto_for(conn, user, now=now),
-        "settings": security.settings_dto(conn, int(user["id"])),
+        "settings": security.settings_dto(conn, uid),
         "server": server_flags(
             conn,
             personal_audio.resolve(cfg, user),
@@ -252,6 +253,19 @@ def me(request: Request, user: dict[str, Any] = Depends(current_user), conn: sql
             qq=getattr(request.app.state, "qq", None),
             apple=getattr(request.app.state, "apple", None),
         ),
-        "counters": counters(conn, int(user["id"]), to_iso(now)),
         "session": session_info(conn, user, now),
     }
+    if request.headers.get("X-WD-Landing") == "today" and user["onboarding_state"] == "done":
+        try:
+            # One read snapshot for the two views. Validate here so even an invalid
+            # optional response can fall back to the ordinary session check.
+            with db.maybe_tx(conn, immediate=False):
+                landing = TodayLanding.model_validate(batches.today_landing(conn, uid, now, cfg=cfg))
+        except Exception as exc:
+            log.warning("Today landing unavailable (%s)", type(exc).__name__, extra={"event": "landing_unavailable"})
+        else:
+            payload["landing"] = landing
+            payload["counters"] = {"suggestions_open": landing.today.suggestions_open, "attention": landing.bank.attention}
+            return payload
+    payload["counters"] = counters(conn, uid, to_iso(now))
+    return payload

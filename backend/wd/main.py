@@ -38,7 +38,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from . import __version__, audio, dance, db, security
+from . import __version__, audio, dance, db, security, voice_library
 from .services.site_metrics import SiteMetrics
 from .ai import ledger
 from .clock import Clock, SystemClock, now_iso
@@ -549,6 +549,10 @@ def startup(app: FastAPI) -> None:
             log.info("pronunciation clips: provider cache — a read-only mirror of say clips (%s)", cfg.audio_cache_voices, extra={"event": "audio_provider"})
         elif cfg.audio_provider_effective == "polly":
             log.info("pronunciation clips: read-only Polly (%s)", cfg.polly_engine, extra={"event": "audio_provider"})
+            try:
+                voice_library.warm_up(cfg)
+            except Exception:
+                log.exception("Could not prepare the voice library at startup", extra={"event": "voice_library_warmup_failed"})
         else:
             log.info("pronunciation clips: provider %s (WD_AUDIO_PROVIDER=%s, cache cap %d MB)", cfg.audio_provider_effective, cfg.audio_provider, cfg.audio_cache_mb, extra={"event": "audio_provider"})
         app.state.audio_warm_up = audio.warm_up_async(cfg)  # `say -v ?` and the voice probes (1–3 s) on a daemon thread: before the first tap, never on its request

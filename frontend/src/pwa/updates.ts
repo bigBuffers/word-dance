@@ -83,23 +83,24 @@ export function checkForUpdate(): Promise<Release | null> {
 export function useUpdateChecks(path: string) {
   useEffect(() => {
     if (!running || isNative()) return;
+    let timer: number | undefined;
     const check = () => {
-      if (!document.hidden && Date.now() - checkedAt >= 1000) void checkForUpdate();
+      window.clearTimeout(timer);
+      // Keep release polling out of the first round of API and media reads.
+      if (document.hidden || Date.now() - checkedAt < 60_000) return;
+      timer = window.setTimeout(() => {
+        if (!document.hidden && Date.now() - checkedAt >= 60_000) void checkForUpdate();
+      }, 3500);
     };
     check();
     window.addEventListener('pageshow', check);
     window.addEventListener('online', check);
     document.addEventListener('visibilitychange', check);
     return () => {
+      window.clearTimeout(timer);
       window.removeEventListener('pageshow', check);
       window.removeEventListener('online', check);
       document.removeEventListener('visibilitychange', check);
     };
-  }, []);
-
-  useEffect(() => {
-    if (path === '/today' && running && !isNative() && !document.hidden && Date.now() - checkedAt >= 30_000) {
-      void checkForUpdate();
-    }
   }, [path]);
 }

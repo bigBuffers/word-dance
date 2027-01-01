@@ -1,4 +1,5 @@
 import { mediaBudget } from '@/media/network';
+import { tabSession } from '@/hooks/tabCache';
 
 // Reuse exactly the same split points for the router and for idle preloading.
 export const loadTodayPage = () => import('@/pages/TodayPage');
@@ -8,12 +9,22 @@ export const loadStudyPage = () => import('@/pages/StudyPage');
 export const loadListenPage = () => import('@/pages/ListenPage');
 export const loadBankStudyPage = () => import('@/pages/BankStudyPage');
 export const loadLoginPage = () => import('@/pages/LoginPage');
+const loadWordPage = () => import('@/pages/WordDetailPage');
+const loadScreenPage = () => import('@/pages/ScreenPage');
+const loadScreenRunPage = () => import('@/pages/ScreenRunPage');
 
 const routes = new Map<string, () => Promise<unknown>>([
   ['/today', loadTodayPage], ['/vocab', loadVocabPage], ['/bank', loadBankPage],
   ['/study', loadStudyPage], ['/listen', loadListenPage], ['/bank/study', loadBankStudyPage],
-  ['/login', loadLoginPage],
+  ['/bank/quiz', () => import('@/pages/BankQuizPage')], ['/settings', () => import('@/pages/SettingsPage')],
+  ['/login', loadLoginPage], ['/screen', loadScreenPage],
 ]);
+
+function codeFor(path: string) {
+  if (path.startsWith('/words/')) return loadWordPage;
+  if (path.startsWith('/screen/')) return loadScreenRunPage;
+  return routes.get(path === '/' ? '/today' : path);
+}
 
 function canWarm() {
   return mediaBudget() > 0 && document.visibilityState === 'visible';
@@ -22,16 +33,22 @@ function canWarm() {
 /** Start only the requested route alongside the cookie check. No account data. */
 export function warmLandingCode() {
   if (!canWarm()) return;
-  const path = window.location.pathname;
-  const load = routes.get(path === '/' ? '/today' : path);
-  void load?.().catch(() => {});
+  void codeFor(window.location.pathname)?.().catch(() => {});
 }
 
 /** Pointer or keyboard intent beats the idle queue, without delaying navigation. */
 export function warmLinkCode({ target }: { target: EventTarget }) {
   const link = target instanceof Element ? target.closest('a[href]') : null;
   if (!(link instanceof HTMLAnchorElement) || link.origin !== window.location.origin || !canWarm()) return;
-  void routes.get(link.pathname)?.().catch(() => {});
+  if (link.pathname === '/bank/study' && mediaBudget() > 1) {
+    const owner = tabSession();
+    const state = new URLSearchParams(link.search).get('state') === 'known' ? 'known' : 'learning';
+    void loadBankStudyPage().then(({ warmBankStart }) => {
+      if (owner === tabSession()) return warmBankStart(state);
+    }).catch(() => {});
+    return;
+  }
+  void codeFor(link.pathname)?.().catch(() => {});
 }
 
 // Wait for the previous split point, including its styles, before scheduling
@@ -69,6 +86,8 @@ export function warmStudyCode({ study, listen }: { study: boolean; listen: boole
 }
 
 export function warmTabCode(path: string) {
+  if (path === '/screen') return warmWhenIdle([loadScreenRunPage, loadTodayPage, loadVocabPage, loadBankPage]);
+  if (path === '/vocab') return warmWhenIdle([loadScreenPage, loadTodayPage, loadBankPage]);
   return warmWhenIdle(path === '/bank'
     ? [loadBankStudyPage, loadListenPage, loadTodayPage, loadVocabPage]
     : [loadTodayPage, loadVocabPage, loadBankPage]);

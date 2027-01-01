@@ -157,6 +157,28 @@ export function dancePlan(spec: DanceSpec, accent: string, emphasize = false): D
   return steps;
 }
 
+/** Reviews and rapid screening start with the entire spelling at full contrast.
+ * Keep a small ripple, a stress beat and the paired-letter bounce within 500 ms.
+ * The learner can still replay the regular spelling dance with the speaker. */
+export function quickPlan(spec: DanceSpec, accent: string): DanceStep[] {
+  const syllables = syllableIndexes(spec);
+  const silent = new Set(spec.marks.silent);
+  const steps = syllables.map((_, i) => letter(i, [
+    { transform: 'none' }, { transform: 'scaleY(0.95)' }, { transform: 'none' },
+  ], { duration: 90, delay: 60 * i / syllables.length, easing: SETTLE }));
+  syllables.forEach((s, i) => {
+    if (silent.has(i)) return;
+    const peak = s === spec.stress ? { transform: 'translateY(-0.12em)', color: accent } : { transform: 'translateY(-0.04em)' };
+    steps.push(letter(i, [{ transform: 'none' }, peak, { transform: 'none' }],
+      { duration: 140, delay: 150 + 70 * s / spec.letters.length, easing: BEAT_EASING }));
+  });
+  for (const i of spec.marks.double.flat()) {
+    steps.push(letter(i, [{ transform: 'none' }, { transform: 'translateY(-0.08em) rotate(-3deg)' }, { transform: 'none' }],
+      { duration: 140, delay: 360, easing: BEAT_EASING }));
+  }
+  return steps;
+}
+
 /** Total length of the spelling + stress choreography in ms (design principle 2: ≤ 2.5 s for the words a pupil meets). */
 export function danceDuration(spec: DanceSpec, emphasize = false): number {
   return formTiming(spec, emphasize).duration;
@@ -388,7 +410,7 @@ export function semanticDuration(spec: DanceSpec, accent = 'currentColor'): numb
   return Math.max(0, ...semanticPlan(spec, accent).map((s) => Number(s.options.delay ?? 0) + Number(s.options.duration ?? 0) * Number(s.options.iterations ?? 1)));
 }
 
-export type DancePlayKind = 'form' | 'semantic' | 'full';
+export type DancePlayKind = 'form' | 'quick' | 'semantic' | 'full';
 
 /** What one play of DancingWord performs: 'form' = dancePlan, 'semantic' = semanticPlan, 'full' = the form dance now and the
  * semantic dance as a second play `danceDuration + SEMANTIC_GAP_MS` later (DancingWord.play sequences the two halves itself — a

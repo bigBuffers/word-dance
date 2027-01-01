@@ -177,6 +177,8 @@ export function StudyCard({
   // never held against another picture (the other variant after `imageWord` changed); cleared when that source arrives after all
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const isScreen = item.kind === 'screen';
+  const firstLook = (item.kind === 'new' || item.kind === 'extra') && !item.skip_count && !item.requeue_at && !mine?.srs.last_graded_at;
+  const entrance = !danceAutoplay ? false : firstLook ? 'form' : 'quick';
   const forms = [word.lemma, word.display, ...word.forms];
   const firstExample = content?.examples.find((ex) => containsForm(ex.en, forms)) ?? content?.examples[0] ?? null;
   const mode = contentMode(item);
@@ -217,8 +219,7 @@ export function StudyCard({
         {header}
         <div className="study-card__face study-card__front">
           <StudyCheer cheer={showBack ? null : cheer} />
-          {/* a new word's first show: the spelling + stress dance, like a card front — no stage object, pose colour or ghosts, and 🔊 / P replay 'form' only */}
-          <WordHeader word={word} size="lg" as="h2" accent={accent} onlyStages={onlyStages} className="study-card__word" dance={dance} playToken={danceToken} autoplay={danceAutoplay ? 'form' : false} semanticEnabled={false} />
+          <WordHeader word={word} size="lg" as="h2" accent={accent} onlyStages={onlyStages} className="study-card__word" dance={dance} playToken={danceToken} autoplay={entrance} semanticEnabled={false} />
           {showBack ? (
             <p className="study-card__peek" lang="zh-CN">
               {meaning}
@@ -255,7 +256,7 @@ export function StudyCard({
         <div key="front" className="study-card__face study-card__front study-card__front--tappable" onClick={onReveal}>
           <StudyCheer cheer={cheer} />
           {/* semanticEnabled={false}: the front never shows the meaning — no stage object, pose colour or ghost copies before the reveal */}
-          <WordHeader word={word} size="lg" as="h2" accent={accent} onlyStages={onlyStages} className="study-card__word" dance={dance} playToken={danceToken} autoplay={danceAutoplay ? 'form' : false} semanticEnabled={false} />
+          <WordHeader word={word} size="lg" as="h2" accent={accent} onlyStages={onlyStages} className="study-card__word" dance={dance} playToken={danceToken} autoplay={entrance} semanticEnabled={false} />
           {hint && hintText && (
             <p className="study-card__hint" lang="en">
               {hintText}

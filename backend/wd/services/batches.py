@@ -471,7 +471,7 @@ def batch_items(conn: sqlite3.Connection, user_id: int, batch_id: int) -> tuple[
     user's word states."""
     rows = _rows(
         conn,
-        "SELECT pi.*, w.merged_into_word_id, w.content_state, w.display, uw.state AS uw_state, uw.step AS uw_step, "
+        "SELECT pi.*, w.merged_into_word_id, w.content_state, w.display, uw.state AS uw_state, uw.step AS uw_step, uw.due_at AS uw_due_at, "
         f"{_SUPERSEDED_SQL}, {assignments.ASSIGNED_SQL} FROM push_items pi "
         "JOIN push_batches pb ON pb.id = pi.batch_id JOIN words w ON w.id = pi.word_id "
         "LEFT JOIN user_words uw ON uw.user_id = ? AND uw.word_id = pi.word_id "
@@ -581,6 +581,35 @@ def today_response(
     filled; ``StudyItem.word.confusables`` / ``content_deferred_until`` come from WP3's ``study_item_dict``.
     Endpoint 142 uses the same visible rows and order but skips all card hydration.
     """
+    response, _ = _today_with_items(conn, user_id, now, batch_id, cfg=cfg, added=added, summary=summary)
+    return response
+
+
+def today_landing(conn: sqlite3.Connection, user_id: int, now: datetime, *, cfg: Any) -> dict[str, Any]:
+    """Read an opening summary and a bounded progress check from the same visible rows."""
+    today, items = _today_with_items(conn, user_id, now, None, cfg=cfg, added=None, summary=True)
+    landing: dict[str, Any] = {
+        "today": today,
+        "bank": bank.bank_counts(conn, user_id, now=now, tz=bank.user_timezone(conn, user_id)),
+    }
+    if today["batch"] is not None and len(items) <= 100:
+        landing["progress"] = [
+            (it["id"], it["word_id"], it["result"], it["skip_count"], it["uw_state"], it["uw_step"], it["uw_due_at"])
+            for it in items
+        ]
+    return landing
+
+
+def _today_with_items(
+    conn: sqlite3.Connection,
+    user_id: int,
+    now: datetime | str | None,
+    batch_id: int | None,
+    *,
+    cfg: Any,
+    added: int | None,
+    summary: bool,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     now_dt, now_s = bank.coerce_now(now)
     uid = int(user_id)
     s, tz, today, yesterday = _user_dates(conn, uid, now_dt)
@@ -603,7 +632,7 @@ def today_response(
         "suggestions_open": suggestions.open_count(conn, uid, now_s),
     }
     if batch is None:
-        return base
+        return base, []
     items = sorted(visible_items(conn, uid, int(batch["id"])), key=_order_key)
     counts = today_counts(conn, batch, items, now=now_s, cfg=cfg)
     gradable = batch["local_date"] == today or (batch["local_date"] == yesterday and remaining_count(items) > 0)
@@ -652,7 +681,7 @@ def today_response(
             },
         }
     )
-    return base
+    return base, items
 
 
 # ----------------------------------------------------------------------------------- appending
@@ -1256,6 +1285,7 @@ __all__ = [
     "similar",
     "spread_similar",
     "today_counts",
+    "today_landing",
     "today_response",
     "user_batch",
     "visible_items",

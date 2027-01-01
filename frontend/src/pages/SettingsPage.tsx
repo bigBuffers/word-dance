@@ -44,6 +44,8 @@ import { useApi } from '@/hooks/useApi';
 import { useLocalPref } from '@/hooks/useLocalPref';
 import { USAGE_KEY, sampleFeatures } from '@/hooks/useUsage';
 import { PRELOAD_KEY } from '@/media/network';
+import { Timings } from '@/perf/Timings';
+import { DEVICE_STUDY, setDeviceStudy } from '@/study/deviceStudy';
 import { useLargeWords } from '@/hooks/useLargeWords';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useToast } from '@/hooks/useToast';
@@ -493,7 +495,9 @@ function LearnSection({ settings }: { settings: Settings }) {
   const { save, saved } = useSectionSaver();
   const [largeWords, setLargeWords] = useLargeWords();
   const [preload, setPreload] = useLocalPref(PRELOAD_KEY, true);
-  const { user } = useAuth();
+  const [deviceStudy, setRemember] = useLocalPref(DEVICE_STUDY, true);
+  const { user, server, session } = useAuth();
+  const showAccentHint = server?.audio && /^(personal|polly)-full-./.test(server.audio_key ?? '');
   const [sharing, setSharing] = useLocalPref(USAGE_KEY, true);
   return (
     <Section title={zh.settings.learn} saved={saved}>
@@ -523,6 +527,15 @@ function LearnSection({ settings }: { settings: Settings }) {
       <div className="settings__row">
         <Switch label={webApp.preload} description={webApp.preloadHint} checked={preload} onChange={setPreload} />
       </div>
+      {user && !user.is_child && !session?.guardian && (
+        <div className="settings__row">
+          <Switch label={webApp.deviceStudy} description={webApp.deviceStudyHint} checked={deviceStudy} onChange={(value) => {
+            setRemember(value);
+            setDeviceStudy(value);
+          }} />
+        </div>
+      )}
+      <div className="settings__row"><Timings /></div>
       <div className="settings__row">
         <Switch label={zh.settings.largeWords} description={zh.settings.largeWordsHint} checked={largeWords} onChange={(value) => {
           setLargeWords(value);
@@ -548,11 +561,12 @@ function LearnSection({ settings }: { settings: Settings }) {
         />
         <span id="settings-dance-hint" className="settings__hint settings__hint--row">{zh.settings.danceHint}</span>
       </div>
-      <div className="settings__row">
+      <div className="settings__row settings__row--wrap">
         <span id="settings-accent">{zh.settings.accent}</span>
         <Segmented
           size="sm"
           aria-labelledby="settings-accent"
+          aria-describedby={showAccentHint ? 'settings-accent-hint' : undefined}
           options={[
             { value: 'en-US', label: zh.settings.accents['en-US'] },
             { value: 'en-GB', label: zh.settings.accents['en-GB'] },
@@ -560,6 +574,7 @@ function LearnSection({ settings }: { settings: Settings }) {
           value={settings.accent}
           onChange={(v) => void save({ accent: v })}
         />
+        {showAccentHint && <span id="settings-accent-hint" className="settings__hint settings__hint--row">{webApp.accentHint}</span>}
       </div>
     </Section>
   );

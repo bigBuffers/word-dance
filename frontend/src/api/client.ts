@@ -8,6 +8,8 @@
 //   the login endpoint is an ordinary error and does NOT dispatch it.
 import { zh } from '@/i18n/zh';
 import { beginTabWrite } from '@/hooks/tabCache';
+import { startTiming } from '@/perf/local';
+import { cacheChanges } from './cacheChanges';
 import type { ApiError as ApiErrorEnvelope } from './types';
 
 export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -137,18 +139,39 @@ export async function toApiError(res: Response, path: string): Promise<ApiError>
  * rejects with `ApiError` (or the original `AbortError` when `options.signal` aborted).
  */
 export async function request<T>(method: Method, path: string, body?: unknown, options?: RequestOptions): Promise<T> {
+  const finished = path === '/api/auth/me' ? startTiming('session')
+    : path === '/api/today' ? startTiming('batch')
+    : path.endsWith('/grade') ? startTiming('grade') : undefined;
   const committed = method === 'GET' ? undefined : beginTabWrite();
   const res = await send(method, path, body, options);
-  if (!res.ok) throw await toApiError(res, path);
-  // Invalidate before the caller can navigate, including writes with a 204 response.
-  committed?.();
-  if (res.status === 204) return undefined as T;
-  const text = await res.text();
-  if (!text) return undefined as T;
+  if (!res.ok) {
+    // A competing session may already have graded or removed the card.
+    // Do not let recovery or another page pick up the obsolete queue.
+    if (res.status === 409 && /^\/api\/(today|bank|words|screen)\//.test(path)) committed?.();
+    throw await toApiError(res, path);
+  }
+  // Update related snapshots before the caller can navigate. Even a 204
+  // or an unreadable success body must invalidate pre-write data.
+  let result: T | undefined;
   try {
-    return JSON.parse(text) as T;
-  } catch {
-    throw new ApiError('invalid_response', res.status, zh.errors.server, undefined, res.headers.get('X-Request-Id'));
+    const text = res.status === 204 ? '' : await res.text();
+    if (!text) return undefined as T;
+    try {
+      result = JSON.parse(text) as T;
+      finished?.();
+      return result;
+    } catch {
+      throw new ApiError('invalid_response', res.status, zh.errors.server, undefined, res.headers.get('X-Request-Id'));
+    }
+  } finally {
+    if (committed) {
+      try {
+        committed(result == null ? undefined : cacheChanges(path, result, body));
+      } catch {
+        // A cache miss is safe. Never turn a successful grade into a retry.
+        committed();
+      }
+    }
   }
 }
 
