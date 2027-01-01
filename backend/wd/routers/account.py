@@ -222,6 +222,8 @@ def delete_account(body: AccountDeleteRequest, request: Request, user: dict[str,
         private_words = family.delete_user_rows(conn, user_id, now_iso)
         if children:
             system_event(conn, "guardian_deleted", {"guardian_id": user_id, "deleted": deleted, "emancipated": emancipated}, now=now_iso)
+        # Drop temporary downloads before this transaction releases the user IDs.
+        request.app.state.listen_exports.forget_users(user_id, *deleted)
     log.info(
         "account deleted",
         extra={"event": "account_delete", "user_id": user_id, "private_words_deleted": private_words, "children_deleted": len(deleted), "children_emancipated": len(emancipated)},

@@ -398,6 +398,8 @@ def test_delete_child_cascades_and_revoke_sessions(client: TestClient, app, sett
     execute(settings, "INSERT INTO user_words(user_id, word_id, state, origin) VALUES (?, ?, 'new', 'browse')", (kid, word_id))
     assert mum.post(f"/api/guardian/children/{kid}/login-code").status_code == 201
     execute(settings, "INSERT INTO login_codes(channel, target, purpose, user_id, code_hash, expires_at) VALUES ('phone', ?, 'bind_phone', ?, 'h', '2026-10-14T00:10:00Z')", (OTHER_E164, kid))
+    exports = app.state.listen_exports.jobs
+    exports.update({kid: object(), other: object()})
     r = mum.delete(f"/api/guardian/children/{other}")
     assert r.status_code == 404 and error_code(r) == "not_found"
     r = mum.delete(f"/api/guardian/children/{kid}")
@@ -405,6 +407,7 @@ def test_delete_child_cascades_and_revoke_sessions(client: TestClient, app, sett
     assert count(settings, "users", "id = ?", (kid,)) == 0
     for table in ("sessions", "user_words", "family_codes", "login_codes", "user_settings"):
         assert count(settings, table, "user_id = ?", (kid,)) == 0, table
+    assert set(exports) == {other}
     assert count(settings, "system_events", "kind = 'child_deleted'") == 1
     assert count(settings, "users", "id = ?", (mum_user["id"],)) == 1 and mum.get("/api/guardian/children").json()["items"] == []
     r = mum.delete(f"/api/guardian/children/{kid}")

@@ -33,6 +33,7 @@ class Job:
     info: schemas.ListenExport
     preview: int | None
     voice: tuple[str, str, bool]
+    owner_created_at: str
     data: bytes = b""
 
 
@@ -42,7 +43,7 @@ def _voice(cfg: Settings) -> tuple[str, str, bool]:
 
 
 def _visible(job: Job | None, cfg: Settings, me: dict) -> bool:
-    if job is None or job.voice != _voice(cfg):
+    if job is None or job.owner_created_at != me["created_at"] or job.voice != _voice(cfg):
         return False
     if job.info.options.source == "library":
         return voice_library.complete(cfg)
@@ -60,6 +61,12 @@ class Exports:
         self.lock = threading.Lock()
         self.jobs: dict[int, Job] = {}
         self.busy = False
+
+    def forget_users(self, *user_ids: int) -> None:
+        """Account deletion also cancels an in-flight encoder at its next progress callback."""
+        with self.lock:
+            for uid in user_ids:
+                self.jobs.pop(uid, None)
 
     def remove(self, uid: int, job_id: str) -> None:
         with self.lock:
@@ -221,9 +228,14 @@ def start(
     info = schemas.ListenExport(
         id=secrets.token_hex(16), options=body, state="running", count=0, seconds=0, size=0, missing_at=None,
     )
-    job = Job(info, preview, _voice(cfg))
+    job = Job(info, preview, _voice(cfg), me["created_at"])
     exports: Exports = app.listen_exports
-    with exports.lock:
+    # Serialize job publication with account deletion. An old request may
+    # have been preparing a playlist while the account was being removed.
+    with db.maybe_tx(conn), exports.lock:
+        if not conn.execute("SELECT 1 FROM sessions WHERE user_id=? AND token_hash=?",
+                            (uid, me["session_token_hash"])).fetchone():
+            raise ApiError("unauthorized")
         if exports.busy:
             raise ApiError("audio_unavailable", details={"reason": "busy"})
         exports.jobs.pop(uid, None)

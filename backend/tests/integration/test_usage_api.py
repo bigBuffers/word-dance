@@ -76,7 +76,7 @@ def test_count_only_successful_downloads_and_survive_measurement_errors(client, 
                                        minutes=30, zh=True, sentence=False, loop=True)
     info = schemas.ListenExport(id="example", options=opts, state="ready", count=1, seconds=10, size=4, missing_at=None)
     exports = app.state.listen_exports
-    exports.jobs[uid] = listen_export.Job(info, None, listen_export._voice(app.state.settings), b"body")
+    exports.jobs[uid] = listen_export.Job(info, None, listen_export._voice(app.state.settings), to_iso(frozen_clock.now_utc()), b"body")
     assert client.get("/api/listen/export/not-a-file").status_code == 404
     resp = client.get("/api/listen/export/example")
     assert resp.status_code == 200 and resp.content == b"body"

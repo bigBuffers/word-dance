@@ -204,6 +204,7 @@ def delete_child(child_id: int, request: Request, user: dict[str, Any] = Depends
         family.child_of(conn, me, child_id)  # still mine inside the lock
         private_words = family.delete_user_rows(conn, int(child_id), now_iso)  # cascade: sessions, identities, login_codes, family_codes, the bank …
         system_event(conn, "child_deleted", {"child_id": int(child_id), "guardian_id": me}, now=now_iso)
+        request.app.state.listen_exports.forget_users(int(child_id))
     log.info("child account deleted", extra={"event": "child_deleted", "user_id": me, "child_id": int(child_id), "private_words_deleted": private_words})
     return Response(status_code=204)
 

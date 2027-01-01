@@ -284,6 +284,8 @@ def test_delete_guardian_with_children(client: TestClient, app, settings, sms, f
     hong = add_child(tablet, "小红")["id"]
     # 小红 holds her own phone (a claimed legacy account would); both children have live login codes, 小明 a signed-in device
     execute(settings, "INSERT INTO identities(user_id, provider, subject, verified_at, last_login_at, created_at) VALUES (?, 'phone', ?, ?, ?, ?)", (hong, OTHER_E164, NOW_ISO, NOW_ISO, NOW_ISO))
+    exports = app.state.listen_exports.jobs
+    exports.update({uid: object() for uid in (mum["id"], ming, hong)})
     hong_code = tablet.post(f"/api/guardian/children/{hong}/login-code").json()["code"]
     assert tablet.post(f"/api/guardian/children/{ming}/login-code").status_code == 201
     child_session(settings, ming)
@@ -294,7 +296,9 @@ def test_delete_guardian_with_children(client: TestClient, app, settings, sms, f
     r = tablet.request("DELETE", "/api/account", json={"password": "wrong-password-1", "delete_children": True})
     assert r.status_code == 401 and error_code(r) == "invalid_credentials"
     assert count(settings, "users") == 4 and tablet.get("/api/auth/me").status_code == 200  # root, mum, 小明, 小红 — nothing happened
+    assert set(exports) == {mum["id"], ming, hong}
     r = tablet.request("DELETE", "/api/account", json={"password": PW, "delete_children": True})
+    assert set(exports) == {hong}
     assert r.status_code == 204 and "wd_session=" in r.headers["set-cookie"].lower()
     assert count(settings, "users", "id IN (?, ?)", (mum["id"], ming)) == 0
     assert count(settings, "sessions", "user_id IN (?, ?)", (mum["id"], ming)) == 0 and count(settings, "family_codes", "user_id = ?", (ming,)) == 0 and count(settings, "user_settings", "user_id = ?", (ming,)) == 0
