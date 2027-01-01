@@ -47,7 +47,7 @@ describe('WordImage', () => {
     expect(img().getAttribute('src')).toBe(photo.url);
   });
 
-  it("a memory card's alt text is its own scene description, before the content's; every other image keeps the content's first", () => {
+  it("illustrations prefer their own scene description and fall back to the content description", () => {
     const card = render(<WordImage image={memoryCard} showImages imageWord alt="CONTENT-ALT" />);
     expect(img().getAttribute('alt')).toBe('ALT-ZH'); // written with this very picture; the content's alt predates the card
     card.rerender(<WordImage image={memoryCard} showImages imageWord={false} alt="CONTENT-ALT" />);
@@ -57,10 +57,20 @@ describe('WordImage', () => {
     expect(img().getAttribute('alt')).toBe('CONTENT-ALT'); // a card imported without a description falls back
     bare.unmount();
     const older = render(<WordImage image={drawing} showImages imageWord alt="CONTENT-ALT" />);
+    expect(img().getAttribute('alt')).toBe('ALT-ZH');
+    older.rerender(<WordImage image={{ ...drawing, alt_zh: null }} showImages imageWord alt="CONTENT-ALT" />);
     expect(img().getAttribute('alt')).toBe('CONTENT-ALT');
-    older.unmount();
-    render(<WordImage image={photo} showImages imageWord alt=" " />);
+  });
+
+  it('uses the photo title when the caption is missing or repeats the search brief', () => {
+    const picture = render(<WordImage image={photo} showImages imageWord alt=" " />);
     expect(img().getAttribute('alt')).toBe('PHOTO-ALT-ZH');
+    picture.rerender(<WordImage image={photo} showImages imageWord alt=" PHOTO-ALT-ZH " />);
+    expect(img().getAttribute('alt')).toBe('Red Apple');
+    picture.rerender(<WordImage image={{ ...photo, alt_zh: null }} showImages imageWord alt="CONTENT-ALT" />);
+    expect(img().getAttribute('alt')).toBe('Red Apple');
+    picture.rerender(<WordImage image={{ ...photo, alt_zh: null, attribution: null }} showImages imageWord alt="CONTENT-ALT" />);
+    expect(picture.container.querySelector('img')?.getAttribute('alt')).toBe('');
   });
 
   it('switching the variant loads a new <img>: the skeleton is back until the other file has arrived', () => {

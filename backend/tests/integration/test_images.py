@@ -130,7 +130,8 @@ def test_wikimedia_first_download_via_thumb_host(ctx, conn, cfg, mock_http, pinn
     assert img is not None and img["provider"] == "wikimedia" and img["status"] == "active"
     assert img["source_url"].startswith("https://thumb.wikimedia.org/wikipedia/commons/thumb/") and "utm_" not in img["source_url"]
     assert img["provider_ref"] in (RED_REF, TREE_REF) and img["license"] in ("CC0", "CC BY 2.0") and img["mime"] == "image/jpeg"
-    assert img["alt_zh"] == "一个红苹果" and img["query"] == "red apple" and img["width"] <= 800 and img["height"] <= 800
+    # The suggested scene is a search brief. It cannot describe a photo the app has not reviewed.
+    assert img["alt_zh"] is None and img["query"] == "red apple" and img["width"] <= 800 and img["height"] <= 800
     assert (img["prompt_version"], img["model"], img["text_free"], img["eval_json"]) == (None, None, 0, None)  # 0012 columns: a photo is never text-free by construction
     assert img["attribution_text"].endswith(img["license"]) and img["landing_url"].startswith("https://commons.wikimedia.org/wiki/File:")
     path = cfg.images_dir / img["file_path"]
@@ -148,6 +149,7 @@ def test_wikimedia_first_download_via_thumb_host(ctx, conn, cfg, mock_http, pinn
     meta = image_meta(conn, wid)
     ImageMeta.model_validate(meta)
     assert meta["kind"] == "photo" and meta["url"] == f"/media/images/{img['file_path']}" and meta["id"] == img["id"]
+    assert meta["alt_zh"] is None
     assert meta["attribution"]["license"] == img["license"] and meta["attribution"]["text"] == img["attribution_text"]
     assert quota.counts(conn, "wikimedia", ctx.now()) == (1, 1) and quota.state(conn, "wikimedia")["last_ok_at"] == ctx.now()
 
@@ -524,7 +526,9 @@ def test_enqueue_fetch_queues_a_follow_up_behind_a_running_job(ctx, conn, mock_h
     follow = job(conn, j2)
     assert j2 != j1 and follow["dedupe_key"] == f"image:{wid}:r1" and follow["status"] == "queued" and follow["priority"] == 10
     assert json.loads(follow["payload_json"]) == {"word_id": wid, "exclude": [first["provider_ref"], first["sha256"]], "provider": "openverse", "query": "green apple", "requested": True}
-    assert json.loads(job(conn, j1)["payload_json"]) == {"word_id": wid, "exclude": [first["provider_ref"], first["sha256"]]}  # the running job is left alone
+    assert json.loads(job(conn, j1)["payload_json"]) == {
+        "word_id": wid, "exclude": [first["provider_ref"], first["sha256"]], "refresh_guard": {"image_id": first["id"]},
+    }  # the running job is left alone
     # a third request while the first still runs folds into the queued follow-up (no r2)
     assert service.admin_refetch(conn, wid, query="apple pie", now=ctx.now()) == j2
     assert json.loads(job(conn, j2)["payload_json"])["query"] == "apple pie" and json.loads(job(conn, j2)["payload_json"])["provider"] == "openverse"

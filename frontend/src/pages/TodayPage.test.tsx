@@ -1,20 +1,15 @@
-// TodayPage: the two entries of the listen page (FRONTEND §5.3 / §5.9, docs/LISTEN_MODE_DESIGN.md §3.1) — under the study CTA while
-// the batch is unfinished, on the done card afterwards, and only while the batch holds a review / new / extra word that is still
-// in the bank: the rule of the playlist itself (endpoint 123), so the entry never opens an empty list (screen items are not
-// listened to, nor are words that have left the bank; no batch, no entry). And the links to the free review of the bank (§5.10):
-// in the actions row, on the done card next to the listen entry, among the links before a batch exists while the bank is not
-// empty — each to the learning deck, carrying the router state that makes the page's exit lead back here.
-// And the load (FRONTEND §5.3; `useBankLoad`, one bank read on every visit): the due line — one link to the same deck while
-// more is due than today's list still holds, or than a day's list can hold before a batch exists —, the note above the
-// actions row with the cost of one more group of new words (none offered once a request added nothing), the first paint
-// that waits for the load (LOAD_SETTLE_MS at most), the reload of the list and the load together when the tab is shown
-// again, and the read after an answered "more" / "build now" that keeps an older reload from putting the old list back.
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+// TodayPage (FRONTEND §5.3 / §5.9 / §5.10). Listen belongs on the progress or done card.
+// Three main actions keep study, discovery and free review available. Discover opens a
+// choice of extra new words, extra screening or manual stage selection.
+// Existing batches render immediately. Without a batch the bank read distinguishes
+// the empty bank from the scheduled push, subject to LOAD_SETTLE_MS.
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/api/client';
 import type { BankCounts, BankResponse, ImageMeta, ItemKind, StudyItem, TodayCounts, TodayResponse, UserState } from '@/api/types';
 import { ToastProvider } from '@/components/ui/Toast';
+import { todayActions } from '@/i18n/todayActions';
 import { zh } from '@/i18n/zh';
 
 vi.mock('@/api/endpoints', () => ({ getToday: vi.fn(), getBank: vi.fn(), buildToday: vi.fn(), requestMore: vi.fn() }));
@@ -116,14 +111,22 @@ async function renderToday(data: TodayResponse, bankTotal = 3, counts: Partial<B
 
 const listenLink = () => screen.queryByRole('link', { name: zh.today.listen });
 
+function discoverChoice(name: string) {
+  fireEvent.click(screen.getByRole('button', { name: todayActions.discover }));
+  const sheet = within(screen.getByRole('dialog', { name: todayActions.discover }));
+  return sheet.getByRole('button', { name });
+}
+
 describe('TodayPage: the listen entry', () => {
-  it('sits right under the study CTA as a secondary block button while the batch is unfinished', async () => {
+  it('sits on the progress card while the batch is unfinished', async () => {
     await renderToday(today([...items(2, 'review', 'learning', 'good'), ...items(3, 'review', 'learning'), ...items(4, 'new', 'new'), ...items(3, 'screen', null)]));
     const cta = screen.getByRole('link', { name: zh.today.resume });
     const entry = listenLink();
     expect(entry?.getAttribute('href')).toBe('/listen');
-    expect(entry?.className).toBe('btn btn--secondary btn--lg btn--block today__listen');
-    expect(cta.nextElementSibling).toBe(entry);
+    expect(entry?.classList.contains('btn--secondary')).toBe(true);
+    expect(entry?.closest('.today__hero-body')).not.toBeNull();
+    expect(cta.closest('.today__actions')).not.toBeNull();
+    expect(cta.getAttribute('href')).toBe('/study');
   });
 
   it('is offered for extra words alone, and not for a batch of screen items only', async () => {
@@ -173,24 +176,34 @@ describe('TodayPage: the free-review links', () => {
   it('one link in the actions row while the batch is unfinished, to the learning deck', async () => {
     await renderToday(today([...items(3, 'review', 'learning'), ...items(2, 'new', 'new')]));
     expect(links().map((a) => a.getAttribute('href'))).toEqual(['/bank/study?state=learning']);
-    expect(links()[0]?.className).toBe('btn btn--ghost btn--md');
-    expect(links()[0]?.closest('.today__actions')).not.toBeNull();
-    expect(links()[0]?.previousElementSibling?.textContent).toBe(zh.today.goVocab);
+    expect(links()[0]?.classList.contains('btn--secondary')).toBe(true);
+    const discover = screen.getByRole('button', { name: todayActions.discover });
+    const study = screen.getByRole('link', { name: zh.today.start });
+    const row = study.closest('.today__actions')!;
+    expect(Array.from(row.children)).toEqual([study, discover, links()[0]]);
+    expect(discover.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(screen.queryByRole('button', { name: zh.today.moreNew })).toBeNull();
+    fireEvent.click(discover);
+    const sheet = within(screen.getByRole('dialog', { name: todayActions.discover }));
+    expect(sheet.getByRole('button', { name: zh.today.moreNew })).toBeTruthy();
+    expect(sheet.getByRole('button', { name: zh.today.moreScreen })).toBeTruthy();
+    expect(sheet.getByRole('link', { name: todayActions.stage }).getAttribute('href')).toBe('/screen');
+    expect(requestMore).not.toHaveBeenCalled();
   });
 
-  it('on the done card next to the listen entry as well, also when nothing is left to listen to', async () => {
+  it('keeps one independent review link on a completed day, even when nothing is left to listen to', async () => {
     const first = await renderToday(today(items(4, 'review', 'learning', 'good'), { goal_met: true }));
     const card = screen.getByText(zh.today.done).closest('.today__done');
-    expect(links()).toHaveLength(2);
-    expect(links()[0]?.closest('.today__done')).toBe(card);
-    expect(links()[0]?.className).toBe('btn btn--secondary btn--md');
-    expect(links()[0]?.previousElementSibling).toBe(screen.getByRole('link', { name: zh.today.listen }));
-    expect(links()[1]?.closest('.today__actions')).not.toBeNull();
+    expect(links()).toHaveLength(1);
+    expect(links()[0]?.closest('.today__actions')).not.toBeNull();
+    expect(listenLink()?.closest('.today__done')).toBe(card);
     first.unmount();
 
-    await renderToday(today(items(2, 'review', 'mastered', 'master'), { goal_met: true })); // every word of the day has left the bank
-    expect(screen.queryByRole('link', { name: zh.today.listen })).toBeNull();
-    expect(links()[0]?.closest('.today__done')).not.toBeNull();
+    await renderToday(today(items(2, 'review', 'mastered', 'master'), { goal_met: true }));
+    expect(listenLink()).toBeNull();
+    expect(links()).toHaveLength(1);
+    expect(links()[0]?.closest('.today__actions')).not.toBeNull();
+    expect(links()[0]?.getAttribute('href')).toBe('/bank/study?state=learning');
   });
 
   it('before a batch exists: among the links while the bank holds a word, absent while it is empty', async () => {
@@ -258,11 +271,14 @@ describe('TodayPage: the due line', () => {
     expect(dueLink(2)).not.toBeNull();
   });
 
-  it('stays in the hero on a finished day, above the done card that keeps its own link', async () => {
+  it('stays in the hero on a finished day, with the separate review action below', async () => {
     await renderToday(today(items(4, 'review', 'learning', 'good'), { goal_met: true }), 3, { due_today: 842 });
     expect(dueLink(842)?.closest('.today__hero')).not.toBeNull();
     expect(dueLink(842)?.textContent).toBe(zh.load.dueLine(842, 70));
-    expect(screen.getByText(zh.today.done).closest('.today__done')?.querySelector('a[href="/bank/study?state=learning"]')).not.toBeNull();
+    expect(screen.getByText(zh.today.done)).toBeTruthy();
+    const review = screen.getByRole('link', { name: zh.today.freeReview });
+    expect(review.closest('.today__actions')).not.toBeNull();
+    expect(review.getAttribute('href')).toBe(dueLink(842)?.getAttribute('href'));
   });
 
   it('is absent when nothing is due, and the build-time snapshot of deferred reviews is no longer shown', async () => {
@@ -375,7 +391,7 @@ describe('TodayPage: the load note above the actions row', () => {
     const data = today(items(3, 'review', 'learning'));
     await renderToday(data, 3, { due_today: 3 });
     vi.mocked(requestMore).mockResolvedValue({ ...data, added: 0 });
-    const button = screen.getByRole('button', { name: zh.today.moreNew });
+    const button = discoverChoice(zh.today.moreNew);
     expect(button.className).toContain('btn--secondary');
     fireEvent.click(button);
     expect(await screen.findByText(zh.today.nothingMore)).toBeTruthy();
@@ -390,19 +406,21 @@ describe('TodayPage: the load note above the actions row', () => {
     expect(note(view.container)?.textContent).toBe(offer);
 
     vi.mocked(requestMore).mockResolvedValue({ ...data, added: 0 });
-    fireEvent.click(screen.getByRole('button', { name: zh.today.moreScreen }));
+    fireEvent.click(discoverChoice(zh.today.moreScreen));
     expect(await screen.findByText(zh.today.nothingMore)).toBeTruthy();
+    expect(vi.mocked(requestMore).mock.lastCall).toEqual([{ source: 'screen' }]);
     expect(note(view.container)?.textContent).toBe(offer); // no screen word left says nothing about the waiting words
 
-    fireEvent.click(screen.getByRole('button', { name: zh.today.moreNew }));
+    fireEvent.click(discoverChoice(zh.today.moreNew));
     await waitFor(() => expect(note(view.container)?.textContent).toBe(`${zh.load.counts(2, 3)} · ${zh.load.nothingToAdd}`));
     expect(screen.getAllByText(zh.today.nothingMore)).toHaveLength(2); // the toast as before
-    expect(screen.getByRole('button', { name: zh.today.moreNew }).hasAttribute('disabled')).toBe(false); // display only
+    const retry = discoverChoice(zh.today.moreNew);
+    expect(retry.hasAttribute('disabled')).toBe(false); // manual retry remains available
 
     const longer = today([...list, ...items(1, 'extra', 'new')]);
     vi.mocked(getToday).mockResolvedValue(longer);
     vi.mocked(requestMore).mockResolvedValue({ ...longer, added: 1 });
-    fireEvent.click(screen.getByRole('button', { name: zh.today.moreNew }));
+    fireEvent.click(retry);
     await waitFor(() => expect(note(view.container)?.textContent).toBe(`${zh.load.counts(2, 3)} · ${zh.load.moreCost(1, 3, 7)}`));
   });
 });
@@ -420,7 +438,7 @@ describe('TodayPage: first paint and return to the tab', () => {
   });
   const extraChip = (container: HTMLElement) => container.querySelector('.today__chip--extra .today__chip-count')?.textContent;
 
-  it('keeps the skeleton until the bank read has answered, then draws the page with its lines at once', async () => {
+  it('renders the summary and study link immediately and reserves only the load note until the bank answers', async () => {
     let answer!: (value: BankResponse) => void;
     vi.mocked(getToday).mockResolvedValue(today(items(3, 'review', 'learning')));
     vi.mocked(getBank).mockReturnValue(new Promise<BankResponse>((resolve) => (answer = resolve)));
@@ -435,16 +453,18 @@ describe('TodayPage: first paint and return to the tab', () => {
     await act(async () => {
       await Promise.resolve();
     });
-    expect(view.container.querySelector('section[aria-busy="true"]')).not.toBeNull(); // the list is here, the load is not
-    expect(screen.queryByRole('link', { name: zh.today.start })).toBeNull();
+    expect(getToday).toHaveBeenCalledWith(expect.any(AbortSignal), 'summary');
+    expect(screen.getByRole('link', { name: zh.today.start }).getAttribute('href')).toBe('/study');
+    expect(view.container.querySelector('.today__load-placeholder')).not.toBeNull();
+    expect(view.container.querySelector('.today__due')).toBeNull();
 
     await act(async () => answer(bank(1008, { new: 25, due_today: 902 })));
-    expect(view.container.querySelector('section[aria-busy="true"]')).toBeNull();
+    expect(view.container.querySelector('.today__load-placeholder')).toBeNull();
     expect(screen.getByRole('link', { name: zh.today.start })).toBeTruthy();
     expect(screen.getByRole('link', { name: zh.load.dueLine(902, 75) })).toBeTruthy();
   });
 
-  it('a bank read that never answers holds the page for LOAD_SETTLE_MS at most: then the list and the start button, without the two lines', async () => {
+  it('the load placeholder expires after LOAD_SETTLE_MS while the existing batch stays usable', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
     const advance = (ms: number) =>
       act(async () => {
@@ -461,20 +481,40 @@ describe('TodayPage: first paint and return to the tab', () => {
       </MemoryRouter>,
     );
     await advance(LOAD_SETTLE_MS - 1);
-    expect(view.container.querySelector('section[aria-busy="true"]')).not.toBeNull();
-    expect(screen.queryByRole('link', { name: zh.today.start })).toBeNull();
+    expect(view.container.querySelector('.today__load-placeholder')).not.toBeNull();
+    expect(screen.getByRole('link', { name: zh.today.start })).toBeTruthy();
 
     await advance(1);
-    expect(view.container.querySelector('section[aria-busy="true"]')).toBeNull();
+    expect(view.container.querySelector('.today__load-placeholder')).toBeNull();
     expect(screen.getByRole('link', { name: zh.today.start })).toBeTruthy();
     expect(view.container.querySelector('.today__chip--review .today__chip-count')?.textContent).toBe('0/3');
-    expect(screen.getByRole('button', { name: zh.today.moreNew })).toBeTruthy();
+    expect(screen.getByRole('button', { name: todayActions.discover })).toBeTruthy();
     expect(view.container.querySelector('.today__due')).toBeNull();
     expect(view.container.querySelector('.today__actions')?.previousElementSibling?.className).not.toBe('today__note muted');
 
     await act(async () => answer(bank(1008, { new: 25, due_today: 902 }))); // late: the lines are added to the drawn page
     expect(screen.getByRole('link', { name: zh.load.dueLine(902, 75) })).toBeTruthy();
     expect(view.container.querySelector('.today__actions')?.previousElementSibling?.textContent).toBe(`${zh.load.counts(25, 902)} · ${zh.load.moreCost(10, 30, 70)}`);
+  });
+
+  it('waits for an empty-bank decision only before a batch exists and bounds the wait', async () => {
+    vi.useFakeTimers();
+    let answer!: (value: BankResponse) => void;
+    vi.mocked(getToday).mockResolvedValue(today(null));
+    vi.mocked(getBank).mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const view = render(
+      <MemoryRouter initialEntries={['/today']}>
+        <ToastProvider><TodayPage /></ToastProvider>
+      </MemoryRouter>,
+    );
+    await act(async () => { await vi.advanceTimersByTimeAsync(LOAD_SETTLE_MS - 1); });
+    expect(view.container.querySelector('section[aria-busy="true"]')).not.toBeNull();
+    expect(screen.queryByText(zh.today.notYet('08:00'))).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+    expect(screen.getByText(zh.today.notYet('08:00'))).toBeTruthy();
+    await act(async () => answer(bank(0)));
+    expect(screen.getByText(zh.today.emptyBank)).toBeTruthy();
+    expect(screen.queryByText(zh.today.notYet('08:00'))).toBeNull();
   });
 
   it('an older reload still in flight cannot put the old list back after "more" has answered', async () => {
@@ -489,7 +529,7 @@ describe('TodayPage: first paint and return to the tab', () => {
     const longer = today([...short.batch!.items, ...items(10, 'extra', 'new')]);
     vi.mocked(getToday).mockResolvedValue(longer); // what the server says from now on
     vi.mocked(requestMore).mockResolvedValue({ ...longer, added: 10 });
-    fireEvent.click(screen.getByRole('button', { name: zh.today.moreNew }));
+    fireEvent.click(discoverChoice(zh.today.moreNew));
     await waitFor(() => expect(extraChip(view.container)).toBe('0/10'));
 
     await act(async () => stale(short)); // the older answer arrives last
@@ -539,13 +579,13 @@ describe('TodayPage: first paint and return to the tab', () => {
     const view = await renderToday(data, 5, { new: 2, due_today: 3 }); // two waiting words that no group takes
     const note = () => view.container.querySelector('.today__actions')?.previousElementSibling?.textContent;
     vi.mocked(requestMore).mockResolvedValue({ ...data, added: 0 });
-    fireEvent.click(screen.getByRole('button', { name: zh.today.moreNew }));
+    fireEvent.click(discoverChoice(zh.today.moreNew));
     await waitFor(() => expect(note()).toBe(`${zh.load.counts(2, 3)} · ${zh.load.nothingToAdd}`));
 
     const longer = today([...data.batch!.items, ...items(2, 'screen', null)]); // a group of screen words says nothing about the waiting ones
     vi.mocked(getToday).mockResolvedValue(longer);
     vi.mocked(requestMore).mockResolvedValue({ ...longer, added: 2 });
-    fireEvent.click(screen.getByRole('button', { name: zh.today.moreScreen }));
+    fireEvent.click(discoverChoice(zh.today.moreScreen));
     await waitFor(() => expect(view.container.querySelector('.today__chip--screen')).not.toBeNull());
     expect(note()).toBe(`${zh.load.counts(2, 3)} · ${zh.load.nothingToAdd}`);
 
@@ -573,7 +613,7 @@ describe('TodayPage: first paint and return to the tab', () => {
     );
     await screen.findByText(zh.today.streak(2));
     vi.mocked(requestMore).mockResolvedValue({ ...data, added: 0 });
-    fireEvent.click(screen.getByRole('button', { name: zh.today.moreNew }));
+    fireEvent.click(discoverChoice(zh.today.moreNew));
     expect(await screen.findByText(zh.today.nothingMore)).toBeTruthy();
 
     vi.mocked(getBank).mockResolvedValue(bank(5, { new: 2, due_today: 3 }));

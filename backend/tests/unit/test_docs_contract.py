@@ -479,10 +479,14 @@ def test_memory_card_docs_match_the_code():
     catalogue = section(api, "## 2. Endpoint catalogue")
     assert "| 52 | GET | `/media/images/{path}` | U | cached photo / sanitised SVG; `?plain=1`: a 记忆图卡 without its word layer |" in catalogue
 
-    # who takes a card down: a learner's 不合适 is only recorded (28), the admin's refetch_image on that report rejects it (71) — and
-    # what the import and its rollback then do with such a word, in the three places an operator reads
-    assert "**A report on a 记忆图卡 is only recorded**" in endpoint(api, 28) and "| 28 | POST | `/api/words/{id}/report` | U | report content/image/dictionary (a 记忆图卡 is only reported) |" in catalogue
-    assert "the one way a report takes a 记忆图卡 down" in endpoint(api, 70)  # 70 and 71 share one paragraph
+    # Reports (28, 70) preserve the displayed image. Only a successful guarded replacement changes it (71).
+    report, listing, resolution = (endpoint(api, n) for n in (28, 70, 71))
+    assert "| 28 | POST | `/api/words/{id}/report` | U | submit content/image/dictionary feedback for review |" in catalogue
+    assert "Photos, drawings, memory cards and template cards stay in place" in report
+    assert "No report changes image state" in report and "unbound feedback" in report
+    assert "`image_id` and `image_current`" in listing
+    assert 'details.reason = "image_changed"' in resolution and "`image_refresh_queued`" in resolution
+    assert "The picture, including a memory card, stays active until a replacement succeeds" in resolution
     assert "is **only recorded** (API.md 28" in bullet and "verdict `retired`" in bullet and "`rejected: could not store`" in bullet
     assert "`retired`" in cli_ref and "`rejected: could not store …`" in cli_ref and "`retired`" in upgrade and "`rejected: could not store …`" in upgrade
     assert f"`model` is 1–{store.MODEL_MAX_CHARS} printable characters" in bullet and f"`model` 1–{store.MODEL_MAX_CHARS} printable characters" in cli_ref

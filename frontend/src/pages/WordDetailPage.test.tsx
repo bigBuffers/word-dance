@@ -2,13 +2,13 @@
 // panel reads "not reviewed yet" for a never-graded row and names an overdue review, and ECDICT's pos ratio is
 // shown as readable shares. Memory cards (docs/MEMORY_CARDS_DESIGN.md §3.6–3.7): `settings.image_word` off asks for the picture
 // without its word layer, the mnemonic lines are the picture's hook + caveat while it is shown (else the content's mnemonic),
-// and such a picture offers flag-image only. A report on the picture (flag-image, or the sheet with a picture reason) takes a
-// photo or an older drawing down, so the page waits for the next one (the 3-s poll); a memory card stays — the server only
-// records the report — so there the page thanks and does nothing else: no poll, no parked button, the same picture.
+// and image feedback always opens a form. The current picture stays in place while feedback
+// is reviewed. Polling starts only after a permitted, explicit replacement request.
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getWordImage, reportWord } from '@/api/endpoints';
+import { ApiError } from '@/api/client';
+import { getWordImage, refreshWordImage, reportWord } from '@/api/endpoints';
 import type { Content, DanceMode, ImageMeta, UserWord, WordDetail } from '@/api/types';
 import { dancePlan } from '@/components/word/dances';
 import { ToastProvider } from '@/components/ui/Toast';
@@ -30,6 +30,8 @@ vi.mock('@/auth/AuthContext', () => {
     get settings() {
       return h.settings;
     },
+    server: { images_enabled: true },
+    user: { role: 'user' },
     counters: { suggestions_open: 0, attention: 0 },
     refreshCounters: vi.fn(() => Promise.resolve()),
   };
@@ -306,7 +308,8 @@ describe('WordDetailPage memory cards (FRONTEND §5.8; docs/MEMORY_CARDS_DESIGN.
     await screen.findByText('MEANING-ZH');
     expect(src()).toBe('/media/images/ab/0123.svg'); // nothing to drop
     expect(lines()).toEqual(['MNEMONIC-ZH']);
-    expect(screen.getByRole('button', { name: zh.word.changeImage })).toBeTruthy(); // and it can still be replaced
+    expect(screen.queryByRole('button', { name: zh.word.changeImage })).toBeNull(); // a public word requires admin permission
+    expect(screen.getByRole('button', { name: zh.word.flagImage })).toBeTruthy();
   });
 
   it("a picture that could not be loaded takes its hook with it; the failure is not held against the next word's picture, nor against a retry that arrives", async () => {
@@ -356,15 +359,15 @@ describe('WordDetailPage picture reports (FRONTEND §5.8, API.md 28; docs/MEMORY
   /** An older drawing (svg-v2): same provider as a memory card, no word layer. */
   const drawing: ImageMeta = { id: 7, url: '/media/images/ab/0123.svg', kind: 'svg', provider: 'claude_svg', mime: 'image/svg+xml', width: 800, height: 500, alt_zh: 'SCENE-ZH', attribution: null, dancing: false, word_layer: false, hook_zh: null, note_zh: null };
   const memoryCard: ImageMeta = { ...drawing, id: 8, word_layer: true, hook_zh: 'HOOK-ZH', note_zh: 'NOTE-ZH' };
-  /** What `GET …/image` answers once the reported picture is down. */
+  /** What `GET …/image` answers once the explicit refresh succeeds. */
   const next: ImageMeta = { ...photo, id: 6, url: '/media/images/ef/89ab.jpg' };
   const src = () => (screen.getByRole('img') as HTMLImageElement).getAttribute('src');
   const flag = () => screen.getByRole('button', { name: zh.word.flagImage }) as HTMLButtonElement;
   const toasts = () => screen.queryAllByRole('status').map((t) => t.querySelector('.toast__msg')?.textContent);
   /** Lets the image poll tick: only the interval is faked, so `findBy…` / `waitFor` keep their real timers. */
   const tick = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
-  const open = async (image: ImageMeta) => {
-    h.detail = { ...detailOf(mineRow()), image };
+  const open = async (image: ImageMeta, canReplace = false) => {
+    h.detail = { ...detailOf(mineRow(), { is_public: !canReplace }), image, can_replace_image: canReplace };
     const view = renderDetail();
     await screen.findByRole('img');
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
@@ -381,61 +384,85 @@ describe('WordDetailPage picture reports (FRONTEND §5.8, API.md 28; docs/MEMORY
     h.settings.show_images = false;
   });
 
-  it.each([['a photo', photo], ['an older drawing', drawing]])('flag-image on %s: the report, the thanks, then the wait for the next picture — as before', async (_kind, image) => {
-    await open(image);
+  const submit = () => screen.getByRole('button', { name: zh.word.submitReport }) as HTMLButtonElement;
+  const sendFeedback = () => {
     fireEvent.click(flag());
-    await waitFor(() => expect(toasts()).toEqual([zh.word.reported]));
-    expect(vi.mocked(reportWord).mock.calls).toEqual([[1, { target: 'image', reason: 'irrelevant_image' }]]);
-    expect(flag().disabled).toBe(true); // parked until the replacement is in
-    expect(screen.getByRole('button', { name: zh.word.changeImage }).getAttribute('aria-busy')).toBe('true');
+    expect(screen.getByRole('tab', { name: zh.word.reportImage }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByText(zh.word.imageReportHint)).toBeTruthy();
+    expect(submit().disabled).toBe(true);
+    expect(reportWord).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('radio', { name: zh.word.reportReasons.irrelevant_image }));
+    fireEvent.click(submit());
+  };
+
+  it.each([['a photo', photo], ['an older drawing', drawing], ['a memory card', memoryCard]] as const)(
+    'flags %s for review using its image id and keeps it visible without polling',
+    async (_kind, image) => {
+      await open(image);
+      sendFeedback();
+      await waitFor(() => expect(toasts()).toEqual([zh.word.imageReported]));
+      expect(vi.mocked(reportWord).mock.calls).toEqual([[1, { target: 'image', reason: 'irrelevant_image', image_id: image.id }]]);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(flag().disabled).toBe(false);
+      await tick(61_000);
+      expect(refreshWordImage).not.toHaveBeenCalled();
+      expect(getWordImage).not.toHaveBeenCalled();
+      expect(vi.getTimerCount()).toBe(0);
+      expect(src()).toBe(image.url);
+      if (image.word_layer) expect(screen.getByText('HOOK-ZH')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: zh.word.changeImage })).toBeNull();
+    },
+  );
+
+  it.each([photo, memoryCard])('the general report form switches to the image tab and sends a trimmed note for image $id', async (image) => {
+    await open(image);
+    fireEvent.click(screen.getByRole('button', { name: zh.word.report }));
+    fireEvent.click(screen.getByRole('radio', { name: zh.word.reportReasons.wrong_meaning }));
+    fireEvent.click(screen.getByRole('tab', { name: zh.word.reportImage }));
+    expect(submit().disabled).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: zh.word.reportReasons.inappropriate_image }));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '  NOTE  ' } });
+    fireEvent.click(submit());
+    await waitFor(() => expect(toasts()).toEqual([zh.word.imageReported]));
+    expect(vi.mocked(reportWord).mock.calls).toEqual([[1, { target: 'image', reason: 'inappropriate_image', image_id: image.id, note: 'NOTE' }]]);
+    await tick(3_000);
+    expect(getWordImage).not.toHaveBeenCalled();
+    expect(src()).toBe(image.url);
+  });
+
+  it('a failed report stays editable and never starts a fetch', async () => {
+    vi.mocked(reportWord).mockRejectedValueOnce(new ApiError('network', 0, ''));
+    await open(photo);
+    sendFeedback();
+    await waitFor(() => expect(toasts()).toEqual([zh.errors.network]));
+    expect(submit().disabled).toBe(false);
+    await tick(3_000);
+    expect(getWordImage).not.toHaveBeenCalled();
+    expect(flag().disabled).toBe(false);
+    fireEvent.click(submit());
+    await waitFor(() => expect(reportWord).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it.each([photo, drawing])('an explicit refresh of a private image ($id) polls until the image changes', async (image) => {
+    vi.mocked(refreshWordImage).mockResolvedValue({ job_id: 1, image_state: 'queued' });
+    vi.mocked(getWordImage).mockResolvedValueOnce(image);
+    await open(image, true);
+    const change = screen.getByRole('button', { name: zh.word.changeImage });
+    fireEvent.click(change);
+    await waitFor(() => expect(toasts()).toEqual([zh.word.changingImage]));
+    expect(vi.mocked(refreshWordImage).mock.calls).toEqual([[1, image.id]]);
+    expect(flag().disabled).toBe(true);
+    expect(change.getAttribute('aria-busy')).toBe('true');
     expect(getWordImage).not.toHaveBeenCalled();
     await tick(3_000);
     expect(vi.mocked(getWordImage).mock.calls).toEqual([[1]]);
-    await waitFor(() => expect(src()).toBe(next.url));
+    expect(src()).toBe(image.url);
+    await tick(3_000);
+    expect(src()).toBe(next.url);
     expect(flag().disabled).toBe(false);
     await tick(9_000);
-    expect(getWordImage).toHaveBeenCalledTimes(1); // the poll ended with the new picture
-  });
-
-  it('flag-image on a memory card: the same report and the same thanks, and nothing else — the picture stays, nothing is polled, the button is not parked', async () => {
-    await open(memoryCard);
-    fireEvent.click(flag());
-    await waitFor(() => expect(toasts()).toEqual([zh.word.reported])); // thanks only: the text promises no other picture
-    expect(vi.mocked(reportWord).mock.calls).toEqual([[1, { target: 'image', reason: 'irrelevant_image' }]]);
-    expect(flag().disabled).toBe(false);
-    await tick(61_000); // longer than the whole poll (20 × 3 s) would run
-    expect(getWordImage).not.toHaveBeenCalled();
-    expect(vi.getTimerCount()).toBe(0);
-    expect(src()).toBe(memoryCard.url);
-    expect(screen.getByText('HOOK-ZH')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: zh.word.changeImage })).toBeNull();
-    expect(flag().disabled).toBe(false);
-  });
-
-  it('the report sheet with a picture reason follows the same rule: a photo is waited for, a memory card is not', async () => {
-    for (const [image, polls] of [[photo, 1], [memoryCard, 0]] as const) {
-      const view = await open(image);
-      fireEvent.click(screen.getByRole('button', { name: zh.word.report }));
-      fireEvent.click(screen.getByRole('radio', { name: zh.word.reportReasons.inappropriate_image }));
-      fireEvent.click(screen.getByRole('button', { name: zh.common.confirm }));
-      await waitFor(() => expect(toasts()).toEqual([zh.word.reported]));
-      expect(vi.mocked(reportWord).mock.lastCall).toEqual([1, { target: 'image', reason: 'inappropriate_image' }]);
-      await tick(3_000);
-      expect(getWordImage).toHaveBeenCalledTimes(polls);
-      view.unmount();
-      vi.useRealTimers();
-      vi.mocked(getWordImage).mockClear();
-    }
-  });
-
-  it('a report that fails shows the error and starts no wait, whatever the picture', async () => {
-    vi.mocked(reportWord).mockRejectedValue(new Error('offline'));
-    await open(photo);
-    fireEvent.click(flag());
-    await waitFor(() => expect(toasts().length).toBe(1));
-    expect(toasts()).not.toContain(zh.word.reported);
-    await tick(3_000);
-    expect(getWordImage).not.toHaveBeenCalled();
-    expect(flag().disabled).toBe(false);
+    expect(getWordImage).toHaveBeenCalledTimes(2);
+    expect(reportWord).not.toHaveBeenCalled();
   });
 });

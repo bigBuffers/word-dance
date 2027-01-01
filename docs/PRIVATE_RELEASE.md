@@ -74,3 +74,9 @@ dest=$(mktemp -d "$HOME/WordDance-Backups/restore-XXXXXXXX")
 Mac 站点配置位于 `~/.config/word-dance/production.json`，权限 0600，字段为 `target`、`domain` 和加密库 config 的 SHA256 `vault_config`。SSH 要求已核验的主机密钥和无交互 sudo 权限。配置、恢复密钥和 Mac 版 restic 准备好后，`python3.12 -IB deploy/private/install_pull.py` 安装或更新独立拉取脚本。
 
 `deploy/private/` 中的 server.py、backup.py、probe.py 是独立运维工具。它们的受信版本由 root 安装在 `/usr/local/lib/word-dance-private/`。密钥、锁和 restic 仓库由 root 保存在 `/var/backups/word-dance-private/`，服务器 restic 可执行文件在该目录下的 bin/usr/bin/。发布入口比对本地和服务器工具摘要。运维工具升级需单独审核，普通应用发布不会替换这些文件。三个 systemd 文件和 export-guard.caddy 与此目录配套，后者插入私有站点的 reverse_proxy 之前。
+
+## 定时恢复验收
+
+每日加密任务允许 SQLite 在数据目录创建 WAL 辅助文件。主数据库、站点配置和媒体目录在任务内保持只读。备份完成后由同一服务运行 `verify_restore.py`，在 root 私有临时目录从最新快照还原数据库与图片，核对 SQLite 完整性、外键、管理员和每张有效配图的 SHA-256。检查结束即删除临时副本。仅当恢复验证也通过才更新 `/var/lib/word-dance-vault-status/verified`。该时间标记不包含账号或学习数据。
+
+更新定时任务时将 `deploy/private/verify_restore.py` 与 `backup.py` 放在同一受信目录下，由 root 管理。核对 `word-dance-vault.service` 后安装到 /etc/systemd/system，执行 `systemctl daemon-reload` 和 `systemctl restart word-dance-vault.service`。用 `journalctl -u word-dance-vault.service` 查看本次恢复结果。定时器开启本身不能说明任务执行成功。此验收覆盖数据库和图片，整机恢复仍需另行演练。

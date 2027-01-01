@@ -1,5 +1,5 @@
 """Admin content reports (API.md 70–71): admin guard, listing/pagination/shape, resolve with refetch_image
-(active image rejected + fetch_image excluding it), regenerate (content:<id>:r<n>), dismiss, 404/400."""
+(guarded fetch excluding the still-active image), regenerate (content:<id>:r<n>), dismiss, 404/400."""
 
 from __future__ import annotations
 
@@ -34,10 +34,10 @@ def insert_word(conn, lemma: str, **cols) -> int:
     return conn.execute(f"INSERT INTO words({','.join(row)}) VALUES ({','.join('?' * len(row))}) RETURNING id", list(row.values())).fetchone()[0]
 
 
-def insert_report(conn, user_id: int, word_id: int, *, target="image", reason="irrelevant_image", status="open", created_at="2026-10-13T10:00:00Z", note=None) -> int:
+def insert_report(conn, user_id: int, word_id: int, *, target="image", reason="irrelevant_image", status="open", created_at="2026-10-13T10:00:00Z", note=None, image_id=None) -> int:
     return conn.execute(
-        "INSERT INTO content_reports(user_id, word_id, target, reason, note, status, created_at) VALUES (?,?,?,?,?,?,?) RETURNING id",
-        (user_id, word_id, target, reason, note, status, created_at),
+        "INSERT INTO content_reports(user_id, word_id, target, reason, note, status, created_at, image_id) VALUES (?,?,?,?,?,?,?,?) RETURNING id",
+        (user_id, word_id, target, reason, note, status, created_at, image_id),
     ).fetchone()[0]
 
 
@@ -96,24 +96,33 @@ def test_list_reports_pagination_and_shape(client: TestClient, dbconn, admin):
     assert client.get("/api/admin/reports", params={"unknown": 1}).status_code == 400
 
 
-def test_resolve_with_refetch_image_rejects_the_active_image_and_enqueues_excluding_it(client: TestClient, dbconn, settings, admin):
+def test_resolve_with_refetch_image_keeps_the_active_image_and_enqueues_excluding_it(client: TestClient, dbconn, settings, admin):
     alice, _ = make_user(dbconn, "alice")
     wid = insert_word(dbconn, "abandon")
     stored = store.write_bytes(settings, b"\xff\xd8\xff" + b"x" * 50, "jpg")
     image_id = store.activate(dbconn, wid, provider="wikimedia", ref="7823406", file_path=stored.file_path, file_bytes=stored.file_bytes, sha256=stored.sha256, mime="image/jpeg", license="CC BY 2.0", now=NOW)
-    rid = insert_report(dbconn, alice, wid)
+    unbound = insert_report(dbconn, alice, wid)
+    r = client.post(f"/api/admin/reports/{unbound}", json={"status": "resolved", "refetch_image": True, "regenerate": True})
+    assert r.status_code == 409 and r.json()["error"]["details"]["reason"] == "image_changed"
+    assert dbconn.execute("SELECT status FROM content_reports WHERE id=?", (unbound,)).fetchone()[0] == "open"
+    assert dbconn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0] == 0
+    assert client.post(f"/api/admin/reports/{unbound}", json={"status": "dismissed"}).status_code == 200
+    rid = insert_report(dbconn, alice, wid, image_id=image_id)
     r = client.post(f"/api/admin/reports/{rid}", json={"status": "resolved", "refetch_image": True})
     assert r.status_code == 200, r.text
     body = r.json()
     Report.model_validate(body)
-    assert body["status"] == "resolved" and body["resolution"] == "image_replaced" and body["resolved_at"] == NOW
+    assert body["status"] == "resolved" and body["resolution"] == "image_refresh_queued" and body["resolved_at"] == NOW
+    assert body["image_current"] is True and body["image_id"] == image_id
     assert body["word"]["image_state"] == "queued"
-    assert dbconn.execute("SELECT status FROM word_images WHERE id=?", (image_id,)).fetchone()[0] == "rejected"
-    assert tuple(dbconn.execute("SELECT active_image_id, image_state FROM words WHERE id=?", (wid,)).fetchone()) == (None, "queued")
+    assert dbconn.execute("SELECT status FROM word_images WHERE id=?", (image_id,)).fetchone()[0] == "active"
+    assert tuple(dbconn.execute("SELECT active_image_id, image_state FROM words WHERE id=?", (wid,)).fetchone()) == (image_id, "queued")
     jobs = [db.row_to_dict(j) for j in dbconn.execute("SELECT * FROM jobs WHERE type='fetch_image'")]
     assert len(jobs) == 1 and jobs[0]["priority"] == 10 and jobs[0]["dedupe_key"] == f"image:{wid}"
-    assert set(json.loads(jobs[0]["payload_json"])["exclude"]) == {"7823406", stored.sha256}
-    assert dbconn.execute("SELECT COUNT(*) FROM system_events WHERE kind='image_rejected'").fetchone()[0] == 1
+    assert json.loads(jobs[0]["payload_json"]) == {
+        "word_id": wid, "requested": True, "exclude": ["7823406", stored.sha256], "refresh_guard": {"image_id": image_id},
+    }
+    assert dbconn.execute("SELECT COUNT(*) FROM system_events WHERE kind='image_rejected'").fetchone()[0] == 0
     assert client.get("/api/admin/reports").json()["total"] == 0
     assert client.get("/api/admin/reports", params={"status": "resolved"}).json()["items"][0]["id"] == rid
 
@@ -129,7 +138,9 @@ def test_resolve_with_regenerate_enqueues_forced_content_with_a_fresh_key(client
     assert len(jobs) == 1 and jobs[0]["dedupe_key"] == f"content:{wid}:r1" and jobs[0]["priority"] == 10
     assert json.loads(jobs[0]["payload_json"]) == {"word_id": wid, "force": True}
     body = client.post(f"/api/admin/reports/{r2}", json={"status": "resolved", "regenerate": True, "refetch_image": True}).json()
-    assert body["resolution"] == "regenerated+image_replaced"  # no active image → still a fetch_image job, so the image part counts
+    assert body["resolution"] == "regenerated+image_refresh_queued"
+    image_job = dbconn.execute("SELECT payload_json FROM jobs WHERE type='fetch_image'").fetchone()
+    assert json.loads(image_job[0]) == {"word_id": wid, "requested": True, "refresh_guard": {"image_id": None}}
     jobs = [db.row_to_dict(j) for j in dbconn.execute("SELECT * FROM jobs WHERE type='generate_content' ORDER BY id")]
     assert [j["dedupe_key"] for j in jobs] == [f"content:{wid}:r1", f"content:{wid}:r2"]
     # an unvalidated word never gets a content job

@@ -917,8 +917,8 @@ def test_generate_svg_fallback_never_draws_over_a_memory_card(ctx, conn, cfg, mo
 def test_a_learners_report_on_a_memory_card_is_only_recorded_and_the_admin_decides(client: TestClient, ctx, conn, cfg, moon_svg, mock_http, pinned_dns):
     """POST /api/words/{id}/report {target: "image"} on a word whose active image is a 记忆图卡 records the report and leaves the
     card alone — nothing rejected, active_image_id / image_state as they were, no fetch_image — so one learner's tap cannot trade a
-    reviewed card for a stock picture. The admin's resolution with refetch_image (endpoint 71) is the decision that takes it down:
-    the card is rejected first, and the fetch queued then is not held back by the guard. Every other picture: as before."""
+    reviewed card for a stock picture. An admin can queue a guarded replacement for that exact card (endpoint 71).
+    The original remains available until the worker activates the replacement."""
     moon = insert_word(conn, "moon")
     drawing_id = activate_svg(conn, cfg, moon, OLD_DRAWING, "夜空里的月亮", now="2026-10-01T00:00:00Z", model="claude-sonnet-4-5", prompt_version="svg-v2")
     card_id = give_card(conn, cfg, moon, moon_svg, now=ctx.now())
@@ -927,11 +927,11 @@ def test_a_learners_report_on_a_memory_card_is_only_recorded_and_the_admin_decid
     learner, root = make_user(conn, "alice"), make_user(conn, "root", role="admin")
     client.cookies.set("wd_session", learner)
 
-    # the learner: 不合适 under the picture, then the 反馈问题 sheet with a picture reason — the endpoint's contract is unchanged
-    r = client.post(f"/api/words/{moon}/report", json={"target": "image", "reason": "irrelevant_image", "note": "看不懂这张图"})
+    # Both feedback controls submit the ID of the displayed card.
+    r = client.post(f"/api/words/{moon}/report", json={"target": "image", "reason": "irrelevant_image", "note": "看不懂这张图", "image_id": card_id})
     assert r.status_code == 201 and set(r.json()) == {"id"}, r.text
     first = r.json()["id"]
-    r = client.post(f"/api/words/{moon}/report", json={"target": "image", "reason": "inappropriate_image"})
+    r = client.post(f"/api/words/{moon}/report", json={"target": "image", "reason": "inappropriate_image", "image_id": card_id})
     assert r.status_code == 201
     rows = [db.row_to_dict(x) for x in conn.execute("SELECT * FROM content_reports WHERE word_id = ? ORDER BY id", (moon,))]
     assert [(x["id"], x["target"], x["reason"], x["note"], x["status"], x["image_id"]) for x in rows] == [
@@ -943,38 +943,38 @@ def test_a_learners_report_on_a_memory_card_is_only_recorded_and_the_admin_decid
     assert client.get(f"/api/words/{moon}/image").json() == before and client.get(f"/api/words/{moon}").json()["word"]["image_state"] == "ready"
     assert mock_http.calls == [] and service.wears_memory_card(conn, moon) is True and before["word_layer"] is True  # one predicate: the server's rule is what the client is told
 
-    # every other picture behaves as before: an online drawing is rejected at once and a fetch excluding it is queued …
+    # Feedback on an online drawing also goes to the review queue, with no immediate fetch.
     noon = insert_word(conn, "noon")
     noon_drawing = activate_svg(conn, cfg, noon, OLD_DRAWING, None, now=ctx.now(), model="claude-sonnet-4-5", prompt_version="svg-v2")
-    assert client.post(f"/api/words/{noon}/report", json={"target": "image", "reason": "irrelevant_image"}).status_code == 201
-    assert conn.execute("SELECT status FROM word_images WHERE id = ?", (noon_drawing,)).fetchone()[0] == "rejected" and word_state(conn, noon) == ("queued", None)
-    noon_job = db.row_to_dict(conn.execute("SELECT * FROM jobs WHERE dedupe_key = ?", (f"image:{noon}",)).fetchone())
-    assert (noon_job["type"], noon_job["priority"]) == ("fetch_image", 10) and json.loads(noon_job["payload_json"]) == {"word_id": noon, "exclude": [images(conn, noon)[0]["sha256"]]}
-    assert conn.execute("SELECT COUNT(*) FROM system_events WHERE kind = 'image_rejected'").fetchone()[0] == 1
-    # … and a report on the template card, or about the content of a word that wears a card, records and touches no picture
+    assert client.post(f"/api/words/{noon}/report", json={"target": "image", "reason": "irrelevant_image", "image_id": noon_drawing}).status_code == 201
+    assert conn.execute("SELECT status FROM word_images WHERE id = ?", (noon_drawing,)).fetchone()[0] == "active" and word_state(conn, noon) == ("ready", noon_drawing)
+    assert conn.execute("SELECT image_id FROM content_reports WHERE word_id = ? AND status = 'open'", (noon,)).fetchone()[0] == noon_drawing
+    assert conn.execute("SELECT COUNT(*) FROM system_events WHERE kind = 'image_rejected'").fetchone()[0] == 0
+    # A template has no image ID. A content report also leaves the current image alone.
     pear = insert_word(conn, "pear")
-    assert client.post(f"/api/words/{pear}/report", json={"target": "image", "reason": "irrelevant_image"}).status_code == 201
+    assert client.post(f"/api/words/{pear}/report", json={"target": "image", "reason": "irrelevant_image", "image_id": None}).status_code == 201
     assert client.post(f"/api/words/{moon}/report", json={"target": "content", "reason": "wrong_meaning"}).status_code == 201
-    assert word_state(conn, pear) == ("none", None) and word_state(conn, moon) == ("ready", card_id) and conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0] == 1
+    assert word_state(conn, pear) == ("none", None) and word_state(conn, moon) == ("ready", card_id) and conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0] == 0
     assert (service.wears_memory_card(conn, noon), service.wears_memory_card(conn, pear), service.wears_memory_card(conn, 999_999)) == (False, False, False)
-    conn.execute("DELETE FROM jobs WHERE id = ?", (noon_job["id"],))  # noon's fetch is not this test's business
 
-    # the admin: the report waits as `open`; dismissing it changes nothing; resolving it with refetch_image takes the card down
+    # Dismissing one report leaves the card in place. Explicit replacement of the other queues a fetch.
     client.cookies.set("wd_session", root)
     listed = client.get("/api/admin/reports").json()["items"]
     assert first in [x["id"] for x in listed] and all(x["status"] == "open" for x in listed)
     dismissed = client.post(f"/api/admin/reports/{rows[1]['id']}", json={"status": "dismissed", "refetch_image": True}).json()
     assert dismissed["resolution"] == "dismissed" and word_state(conn, moon) == ("ready", card_id)
     resolved = client.post(f"/api/admin/reports/{first}", json={"status": "resolved", "refetch_image": True})
-    assert resolved.status_code == 200 and resolved.json()["resolution"] == "image_replaced" and resolved.json()["word"]["image_state"] == "queued", resolved.text
-    assert conn.execute("SELECT status FROM word_images WHERE id = ?", (card_id,)).fetchone()[0] == "rejected" and word_state(conn, moon) == ("queued", None)
-    event = json.loads(conn.execute("SELECT detail_json FROM system_events WHERE kind = 'image_rejected' ORDER BY id DESC LIMIT 1").fetchone()[0])
-    assert event == {"word_id": moon, "image_id": card_id, "provider": "claude_svg", "reason": "report:irrelevant_image"}
+    assert resolved.status_code == 200 and resolved.json()["resolution"] == "image_refresh_queued" and resolved.json()["word"]["image_state"] == "queued", resolved.text
+    assert conn.execute("SELECT status FROM word_images WHERE id = ?", (card_id,)).fetchone()[0] == "active" and word_state(conn, moon) == ("queued", card_id)
+    assert client.get(f"/api/words/{moon}/image").json() == before
+    assert conn.execute("SELECT COUNT(*) FROM system_events WHERE kind = 'image_rejected'").fetchone()[0] == 0
     fetch = db.row_to_dict(conn.execute("SELECT * FROM jobs WHERE dedupe_key = ?", (f"image:{moon}",)).fetchone())
-    assert json.loads(fetch["payload_json"]) == {"word_id": moon, "exclude": [card_sha]}  # an ordinary report fetch: the card is no longer active, nothing to guard
+    assert json.loads(fetch["payload_json"]) == {"word_id": moon, "exclude": [card_sha], "requested": True, "refresh_guard": {"image_id": card_id}}
     assert worker.drain(ctx, ("fetch_image",)) == 1
     result = json.loads(job(conn, fetch["id"])["result_json"])
     assert result["status"] == "ready" and "skipped" not in result and mock_http.calls_to("commons.wikimedia.org")  # the chain ran
     meta = image_meta(conn, moon)
     assert (meta["kind"], meta["word_layer"], meta["hook_zh"]) == ("photo", False, None)
-    assert [x["status"] for x in images(conn, moon)] == ["superseded", "rejected", "active"]
+    assert [x["status"] for x in images(conn, moon)] == ["superseded", "superseded", "active"]
+    handled = client.get("/api/admin/reports", params={"status": "resolved"}).json()["items"]
+    assert [(x["id"], x["image_id"], x["image_current"]) for x in handled] == [(first, card_id, False)]

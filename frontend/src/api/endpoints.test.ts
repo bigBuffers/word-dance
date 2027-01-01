@@ -1,4 +1,8 @@
+/// <reference types="node" />
 // endpoints.ts covers the whole API.md §2 catalogue and uses its methods/paths.
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as endpoints from './endpoints';
 import source from './endpoints.ts?raw';
@@ -8,12 +12,19 @@ describe('endpoints.ts', () => {
     vi.unstubAllGlobals();
   });
 
-  it('declares a numbered wrapper for every catalogue entry 1–141 exactly once (76 GET /media/audio has none; 52 / 53 / 78 are URL builders; 114 is an <img src>, 118–122 are navigation links)', () => {
-    const numbers = [...source.matchAll(/^\/\/ #(\d+) (GET|POST|PUT|PATCH|DELETE) (\/\S+)/gm)].map((m) => Number(m[1]));
+  it('declares a numbered wrapper for every catalogue entry exactly once (76 GET /media/audio has none; 52 / 53 / 78 are URL builders; 114 is an <img src>, 118–122 are navigation links)', () => {
+    const doc = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../../docs/API.md'), 'utf8');
+    const catalogue = doc.split('## 2. Endpoint catalogue')[1]!.split('\n## ')[0]!;
+    const entries = [...catalogue.matchAll(/^\| (\d+) \| (\w+) \| `(\/\S+)` \|/gm)];
+    expect(entries.map((entry) => Number(entry[1]))).toEqual(entries.map((_, i) => i + 1));
     const withoutWrapper = new Set([76, 114, 118, 119, 120, 121, 122]);
-    const expected = Array.from({ length: 141 }, (_, i) => i + 1).filter((n) => !withoutWrapper.has(n));
-    expect([...numbers].sort((a, b) => a - b)).toEqual(expected);
-    expect(new Set(numbers).size).toBe(numbers.length);
+    const wrappers = [...source.matchAll(/^\/\/ #(\d+) (GET|POST|PUT|PATCH|DELETE) (\/\S+)/gm)];
+    // Parameter names can be more specific in the typed wrapper than in the catalogue.
+    const route = (match: RegExpMatchArray) => ({
+      id: Number(match[1]), method: match[2], path: match[3]!.replace(/\{\w+\}/g, '{}'),
+    });
+    const expected = entries.map(route).filter(({ id }) => !withoutWrapper.has(id));
+    expect(wrappers.map(route).sort((a, b) => a.id - b.id)).toEqual(expected);
     // the wrapper-less entries stay visible under `// #N —` comments so the numbering has no gaps
     for (const n of [114, 118, 119, 120, 121, 122]) expect(source).toMatch(new RegExp(`^// #${n} — (GET|POST) /`, 'm'));
   });
@@ -92,6 +103,7 @@ describe('endpoints.ts', () => {
     await endpoints.adminMembers({ page: 2 });
     await endpoints.adminAdjustMembership(5, { days: -30, note: 'refund' });
 
+    await endpoints.getToday(new AbortController().signal, 'summary');
     const probeBodies = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/api/admin/ai/probe')).map(([, init]) => init?.body);
     expect(probeBodies).toEqual([JSON.stringify({ provider: 'claude' }), JSON.stringify({ provider: 'fallback' })]);
     const calls = fetchMock.mock.calls.map(([url, init]) => `${init?.method} ${String(url)}`);
@@ -158,6 +170,7 @@ describe('endpoints.ts', () => {
       'POST /api/admin/member-codes/8/void',
       'GET /api/admin/members?page=2',
       'POST /api/admin/users/5/membership',
+      'GET /api/today/summary',
     ]);
     expect(fetchMock.mock.calls[13]?.[1]?.body).toBe(JSON.stringify({ paused: true }));
     expect(fetchMock.mock.calls[11]?.[1]?.body).toBe(JSON.stringify({ password: 'pw' }));

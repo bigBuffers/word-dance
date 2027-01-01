@@ -256,26 +256,34 @@ def test_report_content_and_image(client: TestClient, settings, alice):
     assert q1(settings, "SELECT COUNT(*) FROM jobs") == 0
     iid = run(settings, "INSERT INTO word_images(word_id, provider, provider_ref, file_path, file_bytes, sha256, mime) VALUES (?, 'openverse', 'ov-1', 'ab/abcd.jpg', 10, 'sha-1', 'image/jpeg')", (w,))
     run(settings, "UPDATE words SET active_image_id = ?, image_state = 'ready' WHERE id = ?", (iid, w))
-    r = client.post(f"/api/words/{w}/report", json={"target": "image", "reason": "irrelevant_image"})
+    r = client.post(f"/api/words/{w}/report", json={"target": "image", "reason": "irrelevant_image", "image_id": iid})
     assert r.status_code == 201
-    assert q1(settings, "SELECT status FROM word_images WHERE id = ?", (iid,)) == "rejected"  # WP6's reject_active_image
-    assert q1(settings, "SELECT COUNT(*) FROM system_events WHERE kind = 'image_rejected'") == 1
-    job = qrow(settings, "SELECT * FROM jobs WHERE type = 'fetch_image'")
-    assert job["priority"] == 10 and job["dedupe_key"] == f"image:{w}" and json.loads(job["payload_json"]) == {"word_id": w, "exclude": ["ov-1", "sha-1"]}
-    assert qrow(settings, "SELECT * FROM words WHERE id = ?", (w,))["image_state"] == "queued"
+    report = qrow(settings, "SELECT * FROM content_reports WHERE id = ?", (r.json()["id"],))
+    assert (report["user_id"], report["word_id"], report["image_id"], report["status"]) == (alice, w, iid, "open")
+    assert q1(settings, "SELECT status FROM word_images WHERE id = ?", (iid,)) == "active"
+    assert q1(settings, "SELECT COUNT(*) FROM system_events WHERE kind = 'image_rejected'") == 0
+    assert q1(settings, "SELECT COUNT(*) FROM jobs") == 0
+    assert qrow(settings, "SELECT image_state, active_image_id FROM words WHERE id = ?", (w,)) == {"image_state": "ready", "active_image_id": iid}
     assert client.post(f"/api/words/{w}/report", json={"target": "image", "reason": "nope"}).status_code == 400
     assert client.post(f"/api/words/{w}/report", json={"target": "content", "reason": "other", "note": "x" * 301}).status_code == 400
 
 
-def test_report_delegates_the_image_change_to_wp6(client: TestClient, settings, alice, monkeypatch):
+def test_report_rejects_stale_ids_and_keeps_legacy_feedback_unbound(client: TestClient, settings, alice, monkeypatch):
     w = word_id(settings, "apple")
     iid = run(settings, "INSERT INTO word_images(word_id, provider, provider_ref, file_path, file_bytes, sha256, mime) VALUES (?, 'openverse', 'ov-1', 'ab/abcd.jpg', 10, 'sha-1', 'image/jpeg')", (w,))
     run(settings, "UPDATE words SET active_image_id = ?, image_state = 'ready' WHERE id = ?", (iid, w))
     seen = []
     monkeypatch.setattr(images, "reject_active_image", lambda conn, word_id, *, reason, priority=10, now=None: seen.append((word_id, reason, priority)) or 7)
-    assert client.post(f"/api/words/{w}/report", json={"target": "image", "reason": "inappropriate_image"}).status_code == 201
-    assert seen == [(w, "inappropriate_image", 10)]
-    assert q1(settings, "SELECT status FROM word_images WHERE id = ?", (iid,)) == "active"  # WP6 owns the change
+    body = {"target": "image", "reason": "inappropriate_image"}
+    for stale in (None, iid + 1):
+        response = client.post(f"/api/words/{w}/report", json={**body, "image_id": stale})
+        assert response.status_code == 409 and response.json()["error"]["details"]["reason"] == "image_changed"
+    assert q1(settings, "SELECT COUNT(*) FROM content_reports") == 0
+    response = client.post(f"/api/words/{w}/report", json=body)
+    assert response.status_code == 201
+    assert qrow(settings, "SELECT image_id, status FROM content_reports WHERE id = ?", (response.json()["id"],)) == {"image_id": None, "status": "open"}
+    assert seen == [] and q1(settings, "SELECT COUNT(*) FROM jobs") == 0
+    assert q1(settings, "SELECT status FROM word_images WHERE id = ?", (iid,)) == "active"
 
 
 def test_report_quota(client: TestClient, settings, alice):
@@ -291,13 +299,23 @@ def test_image_refresh(client: TestClient, settings, alice):
     w = word_id(settings, "apple")
     iid = run(settings, "INSERT INTO word_images(word_id, provider, provider_ref, file_path, file_bytes, sha256, mime) VALUES (?, 'wikimedia', '123', 'ab/abcd.jpg', 10, 'sha-a', 'image/jpeg')", (w,))
     run(settings, "UPDATE words SET active_image_id = ?, image_state = 'ready' WHERE id = ?", (iid, w))
-    r = client.post(f"/api/words/{w}/image/refresh")
+    path = f"/api/words/{w}/image/refresh"
+    assert client.post(path, json={"image_id": iid}).status_code == 403
+    _, token = make_user(settings, "root", role="admin")
+    as_user(client, token)
+    for body in (None, {"image_id": iid + 1}):
+        stale = client.post(path, json=body)
+        assert stale.status_code == 409 and stale.json()["error"]["details"]["reason"] == "image_changed"
+    assert q1(settings, "SELECT COUNT(*) FROM jobs") == 0
+    r = client.post(path, json={"image_id": iid})
     assert r.status_code == 202, r.text
     assert r.json()["image_state"] == "queued"
     job = qrow(settings, "SELECT * FROM jobs WHERE id = ?", (r.json()["job_id"],))
-    assert job["type"] == "fetch_image" and job["priority"] == 10 and json.loads(job["payload_json"]) == {"word_id": w, "exclude": ["123", "sha-a"]}
+    assert job["type"] == "fetch_image" and job["priority"] == 10 and json.loads(job["payload_json"]) == {
+        "word_id": w, "exclude": ["123", "sha-a"], "refresh_guard": {"image_id": iid},
+    }
     assert q1(settings, "SELECT image_state FROM words WHERE id = ?", (w,)) == "queued"
-    assert client.post(f"/api/words/{w}/image/refresh").json()["job_id"] == job["id"]  # UPSERT: one live job
+    assert client.post(path, json={"image_id": iid}).json()["job_id"] == job["id"]  # UPSERT: one live job
     assert client.post("/api/words/999999/image/refresh").status_code == 404
 
 

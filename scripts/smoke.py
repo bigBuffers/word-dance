@@ -3,7 +3,7 @@
 
 Boots a throwaway word-Dance instance and walks the whole product once against the real HTTP API:
 
-    health needs_setup:true → register alice (no invite code → admin) → needs_setup:false → invite → register bob
+    health needs_setup:true → register alice (no invite code → admin) → needs_setup:false → invite → public signup with CAPTCHA
     → onboarding (gate 409 before completion) → stages → vocab → mark → bank/add "abandoned, children\\nubiquitous；bases"
     → worker-once (lookup → content → image) → content + image ready for abandon and ubiquitous (Wikimedia fixture
     photos: image/jpeg + fixture attribution, abandon's the CC0 one) → today/build → tick → 磨耳朵 playlist (the batch's
@@ -350,6 +350,19 @@ class Smoke:
         expect(re.fullmatch(r"\d{6}", code) is not None, f"reauth code helper printed {code!r}")
         return code
 
+    def registration_challenge(self) -> dict[str, Any]:
+        """Use the selected backend's test challenge and the ephemeral key belonging to this isolated run."""
+        script = (
+            "import json, os\n"
+            "from wd import captcha\n"
+            "from wd.clock import SYSTEM_CLOCK\n"
+            "challenge, answer = captcha.new_challenge(os.environ['WD_SECRET_KEY'], SYSTEM_CLOCK.now_utc())\n"
+            "print(json.dumps(dict(id=challenge['id'], exp=challenge['exp'], sig=challenge['sig'], answer=answer)))\n"
+        )
+        cp = subprocess.run([self.python, "-c", script], env=self.env, cwd=self.data_dir, umask=0o077, capture_output=True, text=True, timeout=30)
+        expect(cp.returncode == 0, f"registration challenge helper exited {cp.returncode}")
+        return json.loads(cp.stdout)
+
     def cleanup(self, success: bool) -> None:
         try:
             self.stop_server()
@@ -401,8 +414,13 @@ def run_scenario(s: Smoke) -> None:
         listed = alice.get("/api/admin/invites")["items"]
         expect(any(i["id"] == inv["id"] for i in listed), "invite not listed")
 
-    with s.step("register bob (with the invite code) → ordinary user"):
-        r = bob.post("/api/auth/register", {"username": USERNAME_B, "password": PASSWORD, "invite_code": ids["invite"]}, expect_status=201)
+    with s.step("public registration requires a CAPTCHA → bob signs up without an invite as an ordinary user"):
+        signup = {"username": USERNAME_B, "password": PASSWORD}
+        bob.post("/api/auth/register", signup, expect_status=400)
+        expect(bob.error_code() == "captcha_required", f"code {bob.error_code()}")
+        challenge = bob.get("/api/auth/captcha")
+        expect(challenge["image"].startswith("data:image/png;base64,") and "answer" not in challenge, "invalid public challenge")
+        r = bob.post("/api/auth/register", {**signup, "captcha": s.registration_challenge()}, expect_status=201)
         expect(r["user"]["role"] == "user", f"bob role {r['user']['role']}")
         ids["bob"] = r["user"]["id"]
         bob.post("/api/admin/invites", {"max_uses": 1}, expect_status=403)
@@ -804,17 +822,18 @@ def run_scenario(s: Smoke) -> None:
             expect("0 imported, 1 unchanged, 0 rejected" in cp.stdout, f"second import: {cp.stdout[-300:]}")
             expect(alice.get(f"/api/words/{wid}/image") == img, "an unchanged import replaced the card")
             # 换一张 from a client that still offers it: the job runs in a `wd worker-once` subprocess, searches nothing and the card stays
-            r = alice.post(f"/api/words/{wid}/image/refresh", expect_status=202)
+            r = alice.post(f"/api/words/{wid}/image/refresh", {"image_id": img["id"]}, expect_status=202)
             expect(r["image_state"] == "queued", f"refresh {r}")
             s.drain(alice)
             expect(alice.get(f"/api/words/{wid}/image") == img, "换一张 replaced a memory card")
             expect(alice.get(f"/api/words/{wid}")["word"]["image_state"] == "ready", "image_state did not return to ready after the skipped fetch")
             # 不合适 on the card (API.md 28): the report is recorded for the admin and that is all — nothing rejected, no fetch queued
-            rep = alice.post(f"/api/words/{wid}/report", {"target": "image", "reason": "irrelevant_image"}, expect_status=201)
+            rep = bob.post(f"/api/words/{wid}/report", {"target": "image", "reason": "irrelevant_image", "image_id": img["id"]}, expect_status=201)
             expect(isinstance(rep.get("id"), int), f"report {rep}")
             expect(alice.get(f"/api/words/{wid}/image") == img, "a learner's report took a memory card down")
             expect(alice.get(f"/api/words/{wid}")["word"]["image_state"] == "ready", "a report on a memory card queued a fetch")
-            expect(any(x["id"] == rep["id"] and x["status"] == "open" for x in alice.get("/api/admin/reports")["items"]), "the report on the card is not in the admin's open list")
+            expect(any(x["id"] == rep["id"] and x["status"] == "open" and x["image_id"] == img["id"] and x["image_current"]
+                       for x in alice.get("/api/admin/reports")["items"]), "the report is not open on the current card")
             cp = s.cli("images-import", "--undo", str(memo_manifest))
             expect("1 memory card(s) superseded" in cp.stdout, f"undo: {cp.stdout[-300:]}")
             expect(alice.get(f"/api/words/{wid}/image") == before, "the undo did not bring the previous picture (the template card) back")

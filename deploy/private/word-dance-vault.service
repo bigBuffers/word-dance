@@ -10,10 +10,15 @@ IOSchedulingClass=idle
 NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict
-ReadWritePaths=/var/backups/word-dance-private
+# SQLite mode=ro still needs WAL sidecars while the site is idle.
+ReadWritePaths=/var/backups/word-dance-private /var/lib/word-dance
+ReadOnlyPaths=/var/lib/word-dance/word-dance.db /var/lib/word-dance/.env /var/lib/word-dance/images /var/lib/word-dance/polly /var/lib/word-dance/personal-audio
+StateDirectory=word-dance-vault-status
+StateDirectoryMode=0755
 ProtectHome=tmpfs
 Environment=PYTHONDONTWRITEBYTECODE=1
 ExecStart=/usr/bin/python3 -IB /usr/local/lib/word-dance-private/backup.py daily
+ExecStartPost=/usr/bin/python3 -IB /usr/local/lib/word-dance-private/verify_restore.py
 TimeoutStartSec=90min
 Restart=on-failure
 RestartSec=20min
