@@ -1,30 +1,34 @@
 import type { Grade, ScreenVerdict } from '@/api/types';
 
 type Attempt = { id: string; word: number; grade: Grade; confirmed: boolean };
-export type Milestone = { id: string; count: number };
+export type Milestone = { id: string; count: number; kind: 'streak' | 'support' };
 
 /**
  * A session-local count of distinct words remembered at the first grading.
  * Keep only the unanswered tail ordered by tap, so delayed HTTP replies (including
  * the five-second undo window in the known deck) cannot rearrange a streak.
  */
-export function createStreak(announce: (milestone: Milestone | null) => void) {
+export function createStreak(announce: (milestone: Milestone | null) => void, onCount?: (count: number) => void) {
   const first = new Map<number, Attempt>();
   const pending = new Set<Attempt>();
   const streak = new Set<number>();
+  let misses = 0;
 
   function advance() {
     for (const entry of pending) {
       if (!entry.confirmed) break;
       pending.delete(entry);
+      misses = entry.grade === 'again' ? misses + 1 : 0;
       if (entry.grade === 'good' || entry.grade === 'master') {
         streak.add(entry.word);
         const count = streak.size;
-        if (count === 3 || count === 5 || count % 10 === 0) announce({ id: entry.id, count });
+        if (count === 3 || count === 5 || count % 10 === 0) announce({ id: entry.id, count, kind: 'streak' });
       } else {
         streak.clear();
-        announce(null);
+        // Offer reassurance once per run, without publishing a failure count.
+        announce(misses === 2 ? { id: entry.id, count: 0, kind: 'support' } : null);
       }
+      onCount?.(streak.size);
     }
   }
 
@@ -37,6 +41,8 @@ export function createStreak(announce: (milestone: Milestone | null) => void) {
       first.clear();
       pending.clear();
       streak.clear();
+      misses = 0;
+      onCount?.(0);
       announce(null);
     },
     submit(id: string, word: number, grade: Grade | ScreenVerdict) {
@@ -67,7 +73,10 @@ export function createStreak(announce: (milestone: Milestone | null) => void) {
       if (entry?.grade !== 'master') return;
       pending.delete(entry);
       first.delete(word);
-      if (streak.delete(word)) announce(null);
+      if (streak.delete(word)) {
+        onCount?.(streak.size);
+        announce(null);
+      }
       advance();
     },
   };

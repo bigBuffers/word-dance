@@ -25,10 +25,9 @@ import { getBankStudyCards, getBankStudyDeck, getWordContent, gradeBankStudy, ma
 import type { BankStudyGradeBody, ContentResponse } from '@/api/endpoints';
 import type { BankStudyCard, BankStudyDeck, BankStudyGrade, BankStudyState, Grade, ScreenVerdict, StudyItem } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
-import { Mascot } from '@/components/brand/Mascot';
 import { invalidateTodayBadge } from '@/components/layout/AppLayout';
 import { StudyCard } from '@/components/study/StudyCard';
-import { StudyMeter, useStudyCheers } from '@/components/study/StudyMeter';
+import { FinishMascot, StudyMeter, useStudyCheers } from '@/components/study/StudyMeter';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -42,7 +41,6 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { speak } from '@/hooks/useSpeech';
 import { useTapLock } from '@/hooks/useTapLock';
 import { UNDO_LIST_MS, UNDO_MASTER_MS, useToast } from '@/hooks/useToast';
-import { studyCheers } from '@/i18n/studyCheers';
 import { zh } from '@/i18n/zh';
 import { routePaths } from '@/routes';
 import {
@@ -132,7 +130,7 @@ export default function BankStudyPage() {
   usePageTitle(zh.bank.study.title);
   const { settings } = useAuth();
   const toast = useToast();
-  const { streak, milestone } = useStudyCheers();
+  const { streak, milestone, count: streakCount, dismiss } = useStudyCheers();
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const state: BankStudyState = params.get('state') === 'known' ? 'known' : 'learning';
@@ -434,6 +432,7 @@ export default function BankStudyPage() {
     (card: BankStudyCard, grade: DeckGrade): boolean => {
       const s = sessionRef.current;
       if (!s || s.current !== card.word.id) return false;
+      dismiss();
       const nowIso = new Date().toISOString();
       // a card of the known set graded unfamiliar / hard enters study and the server cannot take that back: held 5 s
       const held = card.mine.state === 'known' && (grade === 'again' || grade === 'hard');
@@ -474,7 +473,7 @@ export default function BankStudyPage() {
       toast.toast(zh.bank.study.toLearning, { id: HELD_TOAST_ID, durationMs: UNDO_LIST_MS, front: true, action: { label: zh.common.undo, onClick: undo } });
       return true;
     },
-    [deliver, dispatch, flushHeld, streak, tapLock, toast],
+    [deliver, dismiss, dispatch, flushHeld, streak, tapLock, toast],
   );
 
   // ---- user actions ----------------------------------------------------------------------------------
@@ -839,12 +838,7 @@ export default function BankStudyPage() {
       {summary ? (
         <div className="study-page__waiting">
           <div className="bank-study__end-stats">
-            {waitingEntries.length === 0 && selectAnswered(session) > 0 && (
-              <>
-                <Mascot pose="cheer" />
-                <p className="bank-study__end-line">{milestone ? studyCheers.streak(milestone.count) : studyCheers.complete}</p>
-              </>
-            )}
+            {waitingEntries.length === 0 && selectAnswered(session) > 0 && <FinishMascot count={streakCount} />}
             <p className="bank-study__end-title" role="status">
               {zh.bank.study.finished(selectAnswered(session))}
             </p>
@@ -887,6 +881,8 @@ export default function BankStudyPage() {
         <StudyCard
           key={current.word.id}
           item={toItem(current)}
+          streakCount={streakCount}
+          cheer={milestone}
           revealed={revealed}
           onReveal={() => dispatch({ type: 'reveal' })}
           onGrade={(g) => tapGrade(current, g)}

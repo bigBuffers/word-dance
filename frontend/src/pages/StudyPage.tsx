@@ -127,7 +127,7 @@ export default function StudyPage() {
   const batchParam = parseBatchParam(params.get('batch'));
   const { settings } = useAuth();
   const toast = useToast();
-  const { streak, milestone } = useStudyCheers();
+  const { streak, milestone, count: streakCount, dismiss } = useStudyCheers();
 
   const [queue, dispatch] = useReducer(queueReducer, undefined, () => initialQueue());
   const queueRef = useRef(queue);
@@ -348,6 +348,7 @@ export default function StudyPage() {
       // a double tap on the same card must not produce two events (the first one already advanced the card)
       if (submittingItems.current.has(item.item_id)) return Promise.resolve(null);
       submittingItems.current.add(item.item_id);
+      dismiss();
       const nowIso = new Date().toISOString();
       const ev: GradeEvent = {
         client_event_id: newClientEventId(),
@@ -363,7 +364,7 @@ export default function StudyPage() {
       tapLock.arm();
       return deliver(ev).finally(() => submittingItems.current.delete(item.item_id));
     },
-    [deliver, streak, tapLock],
+    [deliver, dismiss, streak, tapLock],
   );
 
   // ---- user actions ----------------------------------------------------------------------------------
@@ -515,6 +516,7 @@ export default function StudyPage() {
       setMoreBusy(true);
       try {
         const res = await requestMore({ source });
+        dismiss();
         setData(res);
         if (source === 'new') setExhaustedAt((res.added ?? 0) === 0 && load ? load.pending : null); // nothing to remember while the load is unknown
         if ((res.added ?? 0) === 0) toast.toast(zh.today.nothingMore);
@@ -525,7 +527,7 @@ export default function StudyPage() {
         setMoreBusy(false);
       }
     },
-    [load, setData, toast],
+    [dismiss, load, setData, toast],
   );
 
   const build = useCallback(async () => {
@@ -731,13 +733,15 @@ export default function StudyPage() {
       )}
 
       {summary && (!summary.can_request_more || settled) ? (
-        <SessionSummary summary={summary} unfamiliarWords={unfamiliarWords} onMoreNew={() => void more('new')} onMoreScreen={() => void more('screen')} loadLine={loadLine} busy={moreBusy} />
+        <SessionSummary summary={summary} streakCount={streakCount} unfamiliarWords={unfamiliarWords} onMoreNew={() => void more('new')} onMoreScreen={() => void more('screen')} loadLine={loadLine} busy={moreBusy} />
       ) : summary ? (
         finishing
       ) : current ? (
         <StudyCard
           key={current.item_id}
           item={current}
+          streakCount={streakCount}
+          cheer={milestone}
           revealed={queue.revealed}
           onReveal={() => dispatch({ type: 'reveal' })}
           onGrade={(g) => tapGrade(current, g)}

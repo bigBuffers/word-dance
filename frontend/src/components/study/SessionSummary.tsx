@@ -1,7 +1,7 @@
 // SessionSummary — end-of-session card (FRONTEND §5.1.7): completed ring, counts, unfamiliar words as chips
 // to the detail page, streak, the load line (what one more group of new words costs) above the buttons
 // moreNew / moreScreen (while `can_request_more`) / goScreen / backToToday.
-import { Mascot } from '@/components/brand/Mascot';
+import { FinishMascot } from './StudyMeter';
 import { Link } from 'react-router';
 import type { SessionSummary as SessionSummaryDto, WordBrief } from '@/api/types';
 import { ProgressRing } from '@/components/stats/ProgressRing';
@@ -13,6 +13,7 @@ import './study.css';
 
 export interface SessionSummaryProps {
   summary: SessionSummaryDto;
+  streakCount?: number;
   /** Words graded unfamiliar during the session (chips → detail). */
   unfamiliarWords?: readonly WordBrief[];
   onMoreNew?: () => void;
@@ -23,7 +24,7 @@ export interface SessionSummaryProps {
   className?: string;
 }
 
-export function SessionSummary({ summary, unfamiliarWords = [], onMoreNew, onMoreScreen, loadLine, busy = false, className }: SessionSummaryProps) {
+export function SessionSummary({ summary, streakCount = 0, unfamiliarWords = [], onMoreNew, onMoreScreen, loadLine, busy = false, className }: SessionSummaryProps) {
   const cards = summary.review + summary.new + summary.extra + summary.screen;
   const total = cards > 0 ? cards : 1;
   const hasGrades = summary.again + summary.hard + summary.good + summary.mastered > 0;
@@ -46,7 +47,7 @@ export function SessionSummary({ summary, unfamiliarWords = [], onMoreNew, onMor
         {zh.study.summary.title}
       </h2>
       <div className="summary__result">
-        <Mascot pose="cheer" />
+        <FinishMascot count={streakCount} />
         <ProgressRing done={total} total={total} caption={zh.today.done} className="summary__ring" />
       </div>
       {counts.length > 0 && (

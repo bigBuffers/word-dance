@@ -79,7 +79,7 @@ export function Rabbit({ scene }: { scene: RabbitPose }) {
       <path d="M-8 27.5-5 35 0 29 5 35 8 27.5" fill="none" stroke="#fff8e5" strokeWidth="2.7"
         strokeLinecap="round" strokeLinejoin="round" />
       {full && [-1, 1].map((side) => (
-        <g key={side} transform={`scale(${side} 1)`}>
+        <g key={side} className={side === 1 ? 'bunny__paw' : undefined} transform={`scale(${side} 1)`}>
           {cold ? (
             <ellipse cx="18" cy="43" rx="10" ry="18" transform="rotate(-49 18 43)" fill={fur} />
           ) : scene === 'wave' && side === -1 ? (

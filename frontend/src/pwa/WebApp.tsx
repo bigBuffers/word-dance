@@ -152,6 +152,8 @@ export function WebAppSettings() {
         <details className="pwa-history">
           <summary>{text.changelog}</summary>
           {running && <><strong>v{running.version}</strong><Notes notes={running.notes} /></>}
+          <strong>v0.4.0</strong>
+          <Notes notes={text.companionRelease} />
           <strong>v0.3.3</strong>
           <Notes notes={text.stabilityRelease} />
           <strong>v0.3.2</strong>

@@ -26,11 +26,14 @@ import { cloze, containsForm } from '@/utils/highlight';
 import { formatPos } from '@/utils/pos';
 import { formatMonthDay } from '@/utils/srsPreview';
 import { ExampleList } from './ExampleList';
+import { StreakBadge, StudyCheer, type Cheer } from './StudyMeter';
 import { imageSrc, memoryLines, pictureWordDances, WordImage } from './WordImage';
 import './study.css';
 
 export interface StudyCardProps {
   item: StudyItem;
+  streakCount?: number;
+  cheer?: Cheer | null;
   revealed: boolean;
   onReveal: () => void;
   onGrade: (grade: Grade | ScreenVerdict) => void;
@@ -129,6 +132,8 @@ function splitLines(text: string | null | undefined): string[] {
 
 export function StudyCard({
   item,
+  streakCount = 0,
+  cheer,
   revealed,
   onReveal,
   onGrade,
@@ -192,6 +197,7 @@ export function StudyCard({
       <span className="study-card__counter">
         <KindBadge kind={item.kind} />
         {counter && <span className="study-card__pos">{counter}</span>}
+        <StreakBadge count={streakCount} />
       </span>
       {readOnly ? (
         result && <span className={cx('badge', 'study-card__result', `study-card__result--${item.result ?? 'none'}`)}>{result}</span>
@@ -210,6 +216,7 @@ export function StudyCard({
       <article className={cx('study-card', 'study-card--screen', className)} role="group" aria-label={word.display}>
         {header}
         <div className="study-card__face study-card__front">
+          <StudyCheer cheer={showBack ? null : cheer} />
           {/* a new word's first show: the spelling + stress dance, like a card front — no stage object, pose colour or ghosts, and 🔊 / P replay 'form' only */}
           <WordHeader word={word} size="lg" as="h2" accent={accent} onlyStages={onlyStages} className="study-card__word" dance={dance} playToken={danceToken} autoplay={danceAutoplay ? 'form' : false} semanticEnabled={false} />
           {showBack ? (
@@ -246,6 +253,7 @@ export function StudyCard({
       <article className={cx('study-card', className)} role="group" aria-label={word.display}>
         {header}
         <div key="front" className="study-card__face study-card__front study-card__front--tappable" onClick={onReveal}>
+          <StudyCheer cheer={cheer} />
           {/* semanticEnabled={false}: the front never shows the meaning — no stage object, pose colour or ghost copies before the reveal */}
           <WordHeader word={word} size="lg" as="h2" accent={accent} onlyStages={onlyStages} className="study-card__word" dance={dance} playToken={danceToken} autoplay={danceAutoplay ? 'form' : false} semanticEnabled={false} />
           {hint && hintText && (
