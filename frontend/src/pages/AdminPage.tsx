@@ -36,12 +36,13 @@ import { validationFieldMessages } from '@/utils/auth';
 import { formatDateTime, formatFullDate, formatTime } from '@/utils/date';
 import { formatBytes, formatInt, formatPercent, formatUsd, parseIntInRange, truncate } from '@/utils/format';
 import '@/components/ui/auth.css';
+import { OperationsTab } from './OperationsTab';
 import './AdminPage.css';
 
 type AdminTab = keyof typeof zh.admin.tabs;
 /** Column / field / tile labels (zh-CN) for the raw DTO fields the admin tables show. */
 const L = zh.admin.labels;
-const TABS: readonly AdminTab[] = ['overview', 'users', 'members', 'jobs', 'ai', 'reports', 'events', 'config']; // `members` only while `server.membership`
+const TABS: readonly AdminTab[] = ['overview', 'users', 'members', 'operations', 'jobs', 'ai', 'reports', 'events', 'config']; // `members` only while `server.membership`
 const PAGE_SIZE = 50;
 const JOB_STATUSES = ['queued', 'running', 'done', 'failed', 'dead', 'cancelled'] as const;
 const PREWARM_STAGES: readonly PrewarmStage[] = [...STAGE_ORDER, 'all'];
@@ -1603,6 +1604,7 @@ export default function AdminPage() {
       <Tabs aria-label={zh.admin.title} items={tabs.map((t) => ({ key: t, label: zh.admin.tabs[t] }))} value={tab} onChange={(k) => setTabPref(k)} />
       <div className="admin__panel" role="tabpanel">
         {tab === 'overview' && <OverviewTab />}
+        {tab === 'operations' && <OperationsTab onReports={() => setTabPref('reports')} />}
         {tab === 'users' && <UsersTab />}
         {tab === 'members' && <MembersTab />}
         {tab === 'jobs' && <JobsTab />}

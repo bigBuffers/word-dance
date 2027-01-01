@@ -7,17 +7,20 @@ import logging
 import secrets
 import sqlite3
 import threading
+from contextlib import closing
 from dataclasses import dataclass
 from urllib.parse import quote
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
+from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 
 from .. import db, membership, personal_audio, schemas, security, voice_library
+from ..clock import to_iso
 from ..config import Settings
 from ..deps import current_user, get_db, require_onboarded
 from ..errors import ApiError
-from ..services import listen, listen_audio
+from ..services import listen, listen_audio, usage
 
 router = APIRouter(prefix="/api/listen/export")
 log = logging.getLogger(__name__)
@@ -238,6 +241,15 @@ def cancel(job_id: str, request: Request, me: dict = Depends(require_onboarded))
     return Response(status_code=204)
 
 
+def _count_download(cfg: Settings, uid: int, created_at: str, now: str) -> None:
+    """Count only after the response body is sent, independently of the request connection."""
+    try:
+        with closing(db.connect(cfg.db_path)) as conn:
+            usage.record(conn, {"id": uid, "created_at": created_at}, now, download=True)
+    except Exception:
+        log.warning("Download statistics unavailable")
+
+
 @router.get("/{job_id}", response_class=Response)
 def download(
     job_id: str, request: Request, me: dict = Depends(require_onboarded), conn: sqlite3.Connection = Depends(get_db),
@@ -260,6 +272,7 @@ def download(
     label = {"today": "今日", "learning": "学习中", "known": "已认识", "sample": "试音", "library": "基础词库"}[opts.source]
     minutes, seconds = divmod(job.info.seconds, 60)
     name = f"磨耳朵-{label}-第{opts.start}词起-{minutes}分{seconds:02}秒-{job_id[:6]}.m4a"
-    return Response(job.data, media_type="audio/mp4", headers={
+    counted = BackgroundTask(_count_download, app.settings, me["id"], me["created_at"], to_iso(app.clock.now_utc()))
+    return Response(job.data, media_type="audio/mp4", background=counted, headers={
         "Content-Disposition": f"attachment; filename=\"word-dance-{job_id[:6]}.m4a\"; filename*=UTF-8''{quote(name)}",
     })

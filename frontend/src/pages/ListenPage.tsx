@@ -6,7 +6,7 @@
 // `follow` mode reads word → Chinese gloss → example sentence → its translation (switches `optSentence` /
 // `optZh`) and shows the word with the segment being read highlighted; `dictation` mode reads only the word (`optRepeat` 1–3
 // readings, `optGap` 3 / 5 / 8 / 12 s of writing time after each), shows the position and never the word, and ends on the
-// answer sheet (`zh.listen.answers`). Nothing is graded and nothing is recorded: the page only reads.
+// answer sheet (`zh.listen.answers`). Nothing is graded. Playback seconds can contribute to the aggregate usage report.
 //
 // A bank set is cut into groups of 20 (listen/groups.ts) and the player holds one group at a time, so the progress, the
 // dictation numbers and the answer sheet are per group. In `follow` mode a finished group opens the next one by itself — the
@@ -58,6 +58,7 @@ import { useBottomBarOffset } from '@/hooks/useBottomBarOffset';
 import { useKeyboard } from '@/hooks/useKeyboard';
 import { useLocalPref } from '@/hooks/useLocalPref';
 import { useFitWord } from '@/hooks/useFitWord';
+import { useListeningTime } from '@/hooks/useUsage';
 import { useLargeWords } from '@/hooks/useLargeWords';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { DEFAULT_RATE } from '@/hooks/useSpeech';
@@ -343,6 +344,7 @@ function AccountListenPage() {
   const continuing = finished && !dictation && more;
   const ended = finished && !continuing;
   const playing = state.status === 'playing' || (continuing && flowing);
+  useListeningTime(userId, state.status === 'playing');
   const position = total === 0 ? 0 : finished ? total : state.index + 1;
   const ready = total > 0 && canSpeak;
   useEffect(() => {

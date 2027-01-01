@@ -20,6 +20,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { setTodayUngraded } from '@/components/layout/AppLayout';
 import { SessionSummary } from '@/components/study/SessionSummary';
 import { StudyCard, resultLabel } from '@/components/study/StudyCard';
+import { StudyMeter, useStudyCheers } from '@/components/study/StudyMeter';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -126,6 +127,7 @@ export default function StudyPage() {
   const batchParam = parseBatchParam(params.get('batch'));
   const { settings } = useAuth();
   const toast = useToast();
+  const { streak, milestone } = useStudyCheers();
 
   const [queue, dispatch] = useReducer(queueReducer, undefined, () => initialQueue());
   const queueRef = useRef(queue);
@@ -135,6 +137,8 @@ export default function StudyPage() {
   const [hint, setHint] = useState(false);
   const [confirmMaster, setConfirmMaster] = useState<StudyItem | null>(null);
   const [summary, setSummary] = useState<SessionSummaryDto | null>(null);
+  // A restore can arrive while the last grade's summary is in flight.
+  const completing = useRef<symbol | null>(null);
   // the load line of the session-end card (FRONTEND §5.1.7), asked for again each time the card appears with its "more" buttons;
   // the card's first appearance waits for `settled` (sticky, LOAD_SETTLE_MS at most), so the line comes with the buttons
   // instead of moving them afterwards (only an answer later than that limit still does)
@@ -169,6 +173,8 @@ export default function StudyPage() {
   const timeZone = settings?.timezone ?? batch?.timezone;
   const isToday = batch !== null && batch.local_date === localDateOf(new Date(), timeZone);
 
+  useEffect(() => { streak.reset(); }, [batch?.id, streak]);
+
   // ---- load the queue whenever the server hands us a batch ----------------------------------------
   useEffect(() => {
     if (!batch) return;
@@ -176,6 +182,7 @@ export default function StudyPage() {
     const seeded = [...queueRef.current.pending, ...leftoverRef.current.filter((ev) => !queueRef.current.pending.some((p) => p.client_event_id === ev.client_event_id))];
     leftoverRef.current = [];
     dispatch({ type: 'load', batchId: batch.id, items: batch.items, now: new Date().toISOString(), pending: seeded });
+    completing.current = null;
     setSummary(null);
     setReplayIndex(0);
   }, [batch]);
@@ -278,10 +285,12 @@ export default function StudyPage() {
       const requeueAt = intermediate && REQUEUE_OVERRIDE_MS !== null ? new Date(Date.now() + REQUEUE_OVERRIDE_MS).toISOString() : undefined;
       dispatch({ type: 'grade', itemId: ev.item_id, clientEventId: ev.client_event_id, response: res, now: nowIso, requeueAt });
       patchItem(ev.item_id, { mine: res.mine, result: res.item.result, requeue_at: res.item.requeue_at, skip_count: res.item.skip_count });
+      if (res.duplicate && ev.attempts === 0) streak.cancel(ev.client_event_id);
+      else streak.confirm(ev.client_event_id);
       if (res.duplicate) return;
       if (intermediate) toast.toast(zh.study.requeue, { id: 'requeue' });
     },
-    [patchItem, toast],
+    [patchItem, streak, toast],
   );
 
   const deliver = useCallback(
@@ -296,6 +305,7 @@ export default function StudyPage() {
           applyResponse(ev, res);
           return res;
         } catch (e) {
+          if (!isTransient(e)) streak.cancel(id);
           if (isApiError(e) && e.code === 'item_already_graded') {
             outcomes.current.set(id, 'acked');
             dispatch({ type: 'drop', clientEventId: id });
@@ -324,7 +334,7 @@ export default function StudyPage() {
       deliveries.current.set(id, attempt);
       return attempt;
     },
-    [applyResponse, reload, toast],
+    [applyResponse, reload, streak, toast],
   );
 
   // retry loop: backoff 1 s, 3 s, 10 s…
@@ -348,11 +358,12 @@ export default function StudyPage() {
         attempts: 0,
         next_attempt_at: nowIso,
       };
+      if (item.kind !== 'screen' && item.requeue_at === null) streak.submit(ev.client_event_id, item.word.id, grade);
       dispatch({ type: 'submit', event: ev, now: nowIso });
       tapLock.arm();
       return deliver(ev).finally(() => submittingItems.current.delete(item.item_id));
     },
-    [deliver, tapLock],
+    [deliver, streak, tapLock],
   );
 
   // ---- user actions ----------------------------------------------------------------------------------
@@ -366,6 +377,7 @@ export default function StudyPage() {
           await deliveries.current.get(unacked.client_event_id);
           if ((outcomes.current.get(unacked.client_event_id) ?? 'pending') === 'pending') {
             // never reached the server: nothing to restore there — cancel the event and re-open the card
+            streak.cancel(unacked.client_event_id);
             dispatch({ type: 'drop', clientEventId: unacked.client_event_id });
             dispatch({ type: 'restore', itemId: item.item_id });
             patchItem(item.item_id, { result: null, requeue_at: null });
@@ -375,6 +387,9 @@ export default function StudyPage() {
         }
         // the server puts the prior SRS snapshot back: keep its `mine` so the re-opened card previews from it
         const r = await markWord(item.word.id, { action: 'restore', context: 'today' });
+        completing.current = null;
+        setSummary(null);
+        if (item.kind !== 'screen') streak.undoMaster(item.word.id);
         dispatch({ type: 'restore', itemId: item.item_id });
         if (extraItemId !== null) {
           dispatch({ type: 'remove', itemId: extraItemId });
@@ -390,7 +405,7 @@ export default function StudyPage() {
         toast.error(errorMessage(e));
       }
     },
-    [patchItem, toast],
+    [patchItem, streak, toast],
   );
 
   const onGrade = useCallback(
@@ -522,15 +537,15 @@ export default function StudyPage() {
   }, [setData, toast]);
 
   // ---- completion → summary ----------------------------------------------------------------------
-  const completing = useRef(false);
   useEffect(() => {
     if (!batch || !gradable || !complete || summary || queue.pending.length > 0 || completing.current) return;
-    completing.current = true;
+    const request = Symbol();
+    completing.current = request;
     (async () => {
       try {
         if (isToday) {
           const res = await completeToday();
-          setSummary(res.summary);
+          if (completing.current === request) setSummary(res.summary);
         } else {
           setSummary({
             local_date: batch.local_date,
@@ -552,9 +567,9 @@ export default function StudyPage() {
           });
         }
       } catch (e) {
-        toast.error(errorMessage(e));
+        if (completing.current === request) toast.error(errorMessage(e));
       } finally {
-        completing.current = false;
+        if (completing.current === request) completing.current = null;
       }
     })();
   }, [batch, gradable, complete, summary, queue.pending.length, queue.startedAt, isToday, data, toast]);
@@ -705,9 +720,7 @@ export default function StudyPage() {
         <Link to={routePaths.today} className="study-page__exit">
           {zh.common.backToToday}
         </Link>
-        <div className="study-page__meter" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={zh.study.title}>
-          <span className="study-page__meter-fill" style={{ width: total > 0 ? `${(done / total) * 100}%` : '0%' }} />
-        </div>
+        <StudyMeter done={done} total={total} label={zh.study.title} milestone={milestone} />
         <span className="study-page__progress muted">{zh.history.completed(done, total)}</span>
       </header>
 

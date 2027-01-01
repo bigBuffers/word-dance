@@ -2,7 +2,7 @@ import { Rabbit } from './Rabbit';
 import './Mascot.css';
 
 // The adjacent title already announces the learning result.
-export function Mascot({ pose }: { pose: 'wave' | 'cheer' }) {
+export function Mascot({ pose }: { pose: 'wave' | 'cheer' | 'jump' }) {
   const cheer = pose === 'cheer';
   return (
     <svg className={`mascot mascot--${pose}`} aria-hidden="true" focusable="false" viewBox="-106 -106 212 212">

@@ -16,6 +16,7 @@ import { TODAY_SUMMARY_KEY, loadTodaySummary } from '@/api/todaySummary';
 import { fetchTabData, tabSession } from '@/hooks/tabCache';
 import { warmTabCode } from '@/tabCode';
 import type { SessionInfo, User } from '@/api/types';
+import { useFeatureSample } from '@/hooks/useUsage';
 import { useAuth } from '@/auth/AuthContext';
 import { GateDialog } from '@/components/account/GateDialog';
 import { ProfilePromptDialog } from '@/components/account/ProfilePromptDialog';
@@ -203,6 +204,7 @@ function useTabBarHeight(active: boolean): void {
 
 export function AppLayout() {
   const { user, counters, session } = useAuth();
+  useFeatureSample(user?.onboarding_state === 'done' ? user.id : undefined);
   const location = useLocation();
   const bare = BARE_ROUTES.includes(location.pathname);
   const isPhone = useMediaQuery(PHONE_QUERY);

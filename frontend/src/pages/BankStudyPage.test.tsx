@@ -28,6 +28,7 @@ import type { BankStudyCard, BankStudyDeck, BankStudyGrade, BankStudyState, Grad
 import { ToastProvider } from '@/components/ui/Toast';
 import { TAP_LOCK_MS } from '@/hooks/useTapLock';
 import { useToast, type ToastApi } from '@/hooks/useToast';
+import { studyCheers } from '@/i18n/studyCheers';
 import { zh } from '@/i18n/zh';
 
 vi.mock('@/api/endpoints', () => ({
@@ -437,6 +438,30 @@ describe('BankStudyPage', () => {
   });
 
   // ---- grading ---------------------------------------------------------------------------------------
+  it('waits for confirmed grades to cheer in the meter, then celebrates the finished deck', async () => {
+    const ids = [1, 2, 3, 4];
+    serve({ learning: deckOf('learning', ids) }, ids.map((id) => card(id)));
+    const first = deferred<BankStudyGrade>();
+    vi.mocked(gradeBankStudy).mockImplementationOnce(() => first.promise);
+    const view = await startSession();
+    for (const id of [1, 2, 3]) {
+      await waitForCard(id);
+      gradeByKey('3');
+    }
+    await waitForCard(4);
+    expect(screen.queryByText(studyCheers.streak(3))).toBeNull();
+    await act(async () => first.resolve(answer(1)));
+    expect(screen.getByText(studyCheers.streak(3))).toBeTruthy();
+    expect(view.container.querySelector('.study-meter .mascot--wave')).not.toBeNull();
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('3');
+    await advance(2_200);
+    expect(screen.queryByText(studyCheers.streak(3))).toBeNull();
+    gradeByKey('3');
+    await vi.waitFor(() => screen.getByText(zh.bank.study.finished(4)));
+    expect(view.container.querySelector('.bank-study__end-stats .mascot--cheer')).not.toBeNull();
+    expect(screen.getByText(studyCheers.complete)).toBeTruthy();
+  });
+
   it('a grade posts the event for the word, the next card shows at once, and the head counts the card once the server answered', async () => {
     serve({ learning: deckOf('learning', [1, 2, 3, 4, 5], 3) }, [card(1), card(2), card(3)]); // 2 of the 5 were graded today already
     const first = deferred<BankStudyGrade>();

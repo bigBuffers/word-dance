@@ -25,8 +25,10 @@ import { getBankStudyCards, getBankStudyDeck, getWordContent, gradeBankStudy, ma
 import type { BankStudyGradeBody, ContentResponse } from '@/api/endpoints';
 import type { BankStudyCard, BankStudyDeck, BankStudyGrade, BankStudyState, Grade, ScreenVerdict, StudyItem } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
+import { Mascot } from '@/components/brand/Mascot';
 import { invalidateTodayBadge } from '@/components/layout/AppLayout';
 import { StudyCard } from '@/components/study/StudyCard';
+import { StudyMeter, useStudyCheers } from '@/components/study/StudyMeter';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -40,6 +42,7 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { speak } from '@/hooks/useSpeech';
 import { useTapLock } from '@/hooks/useTapLock';
 import { UNDO_LIST_MS, UNDO_MASTER_MS, useToast } from '@/hooks/useToast';
+import { studyCheers } from '@/i18n/studyCheers';
 import { zh } from '@/i18n/zh';
 import { routePaths } from '@/routes';
 import {
@@ -129,6 +132,7 @@ export default function BankStudyPage() {
   usePageTitle(zh.bank.study.title);
   const { settings } = useAuth();
   const toast = useToast();
+  const { streak, milestone } = useStudyCheers();
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const state: BankStudyState = params.get('state') === 'known' ? 'known' : 'learning';
@@ -353,9 +357,11 @@ export default function BankStudyPage() {
       if (requeueAt !== null) stepUntil.current.set(ev.word_id, requeueAt);
       else stepUntil.current.delete(ev.word_id);
       dispatch({ type: 'confirm', clientEventId: ev.client_event_id, requeueAt, now: new Date().toISOString() });
+      if (res.duplicate && ev.attempts === 0) streak.cancel(ev.client_event_id);
+      else streak.confirm(ev.client_event_id);
       if (!res.duplicate && requeueAt !== null) toast.toast(zh.study.requeue, { id: 'requeue' });
     },
-    [dispatch, patchCard, toast],
+    [dispatch, patchCard, streak, toast],
   );
 
   const deliver = useCallback(
@@ -376,15 +382,18 @@ export default function BankStudyPage() {
             const nowIso = new Date().toISOString();
             if (isApiError(e) && e.code === 'invalid_transition') {
               // the word is no longer in the deck (mastered, removed or merged elsewhere): the card goes, N shrinks
+              streak.cancel(id);
               dispatch({ type: 'drop', wordId: ev.word_id, now: nowIso });
             } else if (isApiError(e) && e.code === 'item_already_graded' && !ev.resent) {
               // another tab just graded today's item of this word: the same grade once more, as a grade outside the batch
               const again: DeckEvent = { ...ev, client_event_id: newClientEventId(), attempts: 0, next_attempt_at: nowIso, resent: true };
+              streak.resend(id, again.client_event_id);
               dispatch({ type: 'resend', clientEventId: id, event: again });
               void send(again);
             } else if (isTransient(e)) {
               dispatch({ type: 'fail', clientEventId: id, now: nowIso });
             } else {
+              streak.cancel(id);
               dispatch({ type: 'cancel', clientEventId: id });
               toast.error(errorMessage(e));
             }
@@ -397,7 +406,7 @@ export default function BankStudyPage() {
       };
       return send(first);
     },
-    [applyResponse, dispatch, toast],
+    [applyResponse, dispatch, streak, toast],
   );
 
   // retry loop: backoff 1 s, 3 s, 10 s…
@@ -440,6 +449,7 @@ export default function BankStudyPage() {
         resent: false,
       };
       if (held) flushHeld();
+      if (card.requeue_at === null) streak.submit(ev.client_event_id, ev.word_id, grade);
       dispatch({ type: 'submit', event: ev, now: nowIso });
       tapLock.arm();
       if (!held) {
@@ -453,6 +463,7 @@ export default function BankStudyPage() {
         holdTimer.current = null;
         lastUndo.current = null;
         toast.dismiss(HELD_TOAST_ID);
+        streak.cancel(ev.client_event_id);
         dispatch({ type: 'cancel', clientEventId: ev.client_event_id });
         toast.success(zh.common.undone);
       };
@@ -463,7 +474,7 @@ export default function BankStudyPage() {
       toast.toast(zh.bank.study.toLearning, { id: HELD_TOAST_ID, durationMs: UNDO_LIST_MS, front: true, action: { label: zh.common.undo, onClick: undo } });
       return true;
     },
-    [deliver, dispatch, flushHeld, tapLock, toast],
+    [deliver, dispatch, flushHeld, streak, tapLock, toast],
   );
 
   // ---- user actions ----------------------------------------------------------------------------------
@@ -482,6 +493,7 @@ export default function BankStudyPage() {
       const unacked = selectEvent(s, id);
       if (unacked && !maybeRecorded(unacked)) {
         // never sent: nothing can be on the server — forget the event and put the card back in front
+        streak.cancel(unacked.client_event_id);
         dispatch({ type: 'cancel', clientEventId: unacked.client_event_id });
         toast.success(zh.study.restored);
         return;
@@ -491,6 +503,7 @@ export default function BankStudyPage() {
         // forgotten (never retried) and the server is asked to take the mark back, best effort (below). Until that has an
         // outcome the card stays off screen: a grade of it would race the restore — taken, and the card then pulled back to
         // the front by the restore's answer, or refused with 409 (the word still mastered) and the card dropped
+        streak.cancel(unacked.client_event_id);
         dispatch({ type: 'withdraw', clientEventId: unacked.client_event_id });
       } else if (!s.finished.includes(id)) return; // the grade was refused: the card is back in front or out of the deck already
       try {
@@ -508,6 +521,7 @@ export default function BankStudyPage() {
         else toast.success(zh.common.undone);
         return;
       }
+      streak.undoMaster(id);
       invalidateTodayBadge(); // a mark that had gone to an item of the daily list re-opened it
       // the restored row needs its own `mine` and previews: a fresh card; not returned → the card stays out of this session
       // (a withdrawn one goes back in front as it was before the mark, which is what the restore gives back)
@@ -524,7 +538,7 @@ export default function BankStudyPage() {
       }
       toast.success(zh.study.restored);
     },
-    [dispatch, toast],
+    [dispatch, streak, toast],
   );
 
   const onGrade = useCallback(
@@ -603,6 +617,7 @@ export default function BankStudyPage() {
   const begin = useCallback(
     (deck: BankStudyDeck, limit: number | null, hold?: ReadonlySet<number>) => {
       stopFetching();
+      streak.reset();
       const started = startSession(deck, new Date().toISOString(), limit, hold);
       sessionRef.current = started;
       setSession(started);
@@ -610,7 +625,7 @@ export default function BankStudyPage() {
       setFetchError(null);
       setNow(Date.now());
     },
-    [stopFetching],
+    [stopFetching, streak],
   );
 
   /** The next group, straight from the summary: the deck it asked for, without the start screen. */
@@ -801,9 +816,7 @@ export default function BankStudyPage() {
         {exit}
         {!summary && (
           <>
-            <div className="study-page__meter" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={zh.bank.study.title}>
-              <span className="study-page__meter-fill" style={{ width: total > 0 ? `${(done / total) * 100}%` : '0%' }} />
-            </div>
+            <StudyMeter done={done} total={total} label={zh.bank.study.title} milestone={milestone} />
             <span className="study-page__progress muted">{zh.study.position(selectPosition(session), total)}</span>
           </>
         )}
@@ -826,6 +839,12 @@ export default function BankStudyPage() {
       {summary ? (
         <div className="study-page__waiting">
           <div className="bank-study__end-stats">
+            {waitingEntries.length === 0 && selectAnswered(session) > 0 && (
+              <>
+                <Mascot pose="cheer" />
+                <p className="bank-study__end-line">{milestone ? studyCheers.streak(milestone.count) : studyCheers.complete}</p>
+              </>
+            )}
             <p className="bank-study__end-title" role="status">
               {zh.bank.study.finished(selectAnswered(session))}
             </p>

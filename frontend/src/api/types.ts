@@ -418,3 +418,109 @@ export interface Report {
 }
 export interface ImageReportRanking { word: WordBrief; image_id: number; image_url: string; report_count: number; reporter_count: number; audience_count: number; reporter_rate: number; latest_at: string }
 export interface SystemEvent { id: number; kind: string; detail: Record<string, unknown>; created_at: string }
+
+export interface LearningDay {
+  date: string;
+  graded: number;
+  new_words: number;
+  reviews: number;
+  study_ms: number;
+}
+
+export interface LearningWeek {
+  graded: number;
+  new_words: number;
+  reviews: number;
+  study_days: number;
+  study_ms: number;
+}
+
+export interface CompanionReport {
+  date: string;
+  streak_days: number;
+  longest_streak: number;
+  mastered: number;
+  current: LearningWeek;
+  previous: LearningWeek;
+  trend: LearningDay[];
+}
+
+export interface StudyRatio {
+  hits: number;
+  total: number;
+}
+
+export interface RetentionRatio {
+  day: number;
+  hits: number;
+  total: number;
+}
+
+export interface OperationsDay {
+  date: string;
+  signups: number;
+  active: number;
+  new_words: number;
+  reviews: number;
+  study_ms: number;
+}
+
+export interface DifficultWord {
+  word_id: number;
+  display: string;
+  attempts: number;
+  misses: number;
+  learners: number;
+}
+
+export interface LearnerActivity {
+  user_id: number;
+  username: string;
+  last_login_at: string | null;
+  study_days: number;
+  streak_days: number;
+}
+
+export interface FeatureUsage {
+  observed: number;
+  large_words: number;
+  standalone: number;
+  listeners: number;
+  listening_seconds: number;
+  downloads: number;
+  dance_enabled: number;
+  dance_total: number;
+}
+
+export interface SitePerformance {
+  cpu_percent: number | null;
+  memory_total: number | null;
+  memory_used: number | null;
+  disk_total: number | null;
+  disk_free: number | null;
+  db_bytes: number | null;
+  images_bytes: number | null;
+  audio_bytes: number | null;
+  restore_verified_at: string | null;
+  api_requests: number;
+  api_errors: number;
+  api_p95_ms: number | null;
+}
+
+export interface OperationsReport {
+  date: string;
+  registrations: number;
+  dau: number;
+  wau: number;
+  mau: number;
+  activation: StudyRatio;
+  retention: RetentionRatio[];
+  trend: OperationsDay[];
+  first_recall: StudyRatio;
+  review_recall: StudyRatio;
+  completion: StudyRatio;
+  difficult: DifficultWord[];
+  learners: LearnerActivity[];
+  features: FeatureUsage;
+  health: SitePerformance;
+}

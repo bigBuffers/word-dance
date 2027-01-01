@@ -2811,3 +2811,116 @@ ENDPOINT_MODELS: dict[int, tuple[type[BaseModel] | None, type[BaseModel]]] = {
     # 磨耳朵 (docs/LISTEN_MODE_DESIGN.md §4.3): today's words as a listening playlist
     123: (None, ListenPlaylist),
 }
+
+
+class LearningDay(Model):
+    date: str
+    graded: int
+    new_words: int
+    reviews: int
+    study_ms: int
+
+
+class LearningWeek(Model):
+    graded: int
+    new_words: int
+    reviews: int
+    study_days: int
+    study_ms: int
+
+
+class CompanionReport(Model):
+    date: str
+    streak_days: int
+    longest_streak: int
+    mastered: int
+    current: LearningWeek
+    previous: LearningWeek
+    trend: list[LearningDay]
+
+
+class StudyRatio(Model):
+    hits: int
+    total: int
+
+
+class RetentionRatio(Model):
+    day: int
+    hits: int
+    total: int
+
+
+class OperationsDay(Model):
+    date: str
+    signups: int
+    active: int
+    new_words: int
+    reviews: int
+    study_ms: int
+
+
+class DifficultWord(Model):
+    word_id: int
+    display: str
+    attempts: int
+    misses: int
+    learners: int
+
+
+class LearnerActivity(Model):
+    user_id: int
+    username: str
+    last_login_at: str | None
+    study_days: int
+    streak_days: int
+
+
+class FeatureUsage(Model):
+    observed: int
+    large_words: int
+    standalone: int
+    listeners: int
+    listening_seconds: int
+    downloads: int
+    dance_enabled: int
+    dance_total: int
+
+
+class SitePerformance(Model):
+    cpu_percent: float | None
+    memory_total: int | None
+    memory_used: int | None
+    disk_total: int | None
+    disk_free: int | None
+    db_bytes: int | None
+    images_bytes: int | None
+    audio_bytes: int | None
+    restore_verified_at: str | None
+    api_requests: int
+    api_errors: int
+    api_p95_ms: int | None
+
+
+class OperationsReport(Model):
+    date: str
+    registrations: int
+    dau: int
+    wau: int
+    mau: int
+    activation: StudyRatio
+    retention: list[RetentionRatio]
+    trend: list[OperationsDay]
+    first_recall: StudyRatio
+    review_recall: StudyRatio
+    completion: StudyRatio
+    difficult: list[DifficultWord]
+    learners: list[LearnerActivity]
+    features: FeatureUsage
+    health: SitePerformance
+
+
+class UsageRequest(Model):
+    user_id: int = Field(strict=True, gt=0)
+    listening_seconds: int = Field(strict=True, ge=0, le=60, default=0)
+    large_words: bool = Field(strict=True)
+    standalone: bool = Field(strict=True)

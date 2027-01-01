@@ -1,0 +1,57 @@
+/* Share only the meter's space. Neither the exit link nor the numeric progress moves. */
+.study-meter {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+  container-type: inline-size;
+}
+
+.study-meter--cheering .study-page__meter {
+  transform: translateY(19px) scaleY(.66);
+}
+
+.study-meter__notice {
+  position: absolute;
+  inset: -8px 0 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+}
+
+.study-meter__cheer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding-inline: var(--space-1) var(--space-2);
+  background: var(--brand-soft);
+  border-radius: var(--radius-pill);
+  color: var(--brand-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.study-meter__cheer .mascot { width: 36px; }
+
+@container (max-width: 150px) {
+  .study-meter__cheer { padding-inline: 0 var(--space-1); gap: 0; font-size: var(--text-xs); }
+  .study-meter__cheer .mascot { width: 32px; }
+}
+
+@container (max-width: 110px) {
+  .study-meter__cheer > span { position: absolute; clip-path: inset(50%); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .study-meter__cheer { animation: study-cheer-in .24s var(--ease); }
+  .study-meter__cheer .mascot--jump .mascot__body { animation: wd-celebrate .75s 2; }
+  .study-meter__cheer .mascot--jump .mascot__sparks { animation: wd-sparks .7s ease-out; }
+}
+
+@keyframes study-cheer-in {
+  from { opacity: 0; transform: translateY(4px); }
+}

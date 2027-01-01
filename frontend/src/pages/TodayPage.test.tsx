@@ -12,7 +12,10 @@ import { ToastProvider } from '@/components/ui/Toast';
 import { todayActions } from '@/i18n/todayActions';
 import { zh } from '@/i18n/zh';
 
-vi.mock('@/api/endpoints', () => ({ getToday: vi.fn(), getBank: vi.fn(), buildToday: vi.fn(), requestMore: vi.fn() }));
+vi.mock('@/api/endpoints', () => ({
+  getToday: vi.fn(), getBank: vi.fn(), buildToday: vi.fn(), requestMore: vi.fn(),
+  companion: vi.fn().mockRejectedValue(new Error('Report unavailable')),
+}));
 const h = vi.hoisted(() => ({ settings: { push_time: '08:00', max_reviews: 60 } as { push_time: string; max_reviews?: number } }));
 vi.mock('@/auth/AuthContext', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/auth/AuthContext')>();

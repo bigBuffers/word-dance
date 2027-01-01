@@ -45,7 +45,7 @@ from . import db, security
 from .clock import local_date, parse_iso, to_iso
 from .config import Settings
 from .errors import ApiError
-from .services import stats
+from .services import stats, usage
 
 log = logging.getLogger("wd.family")
 
@@ -204,6 +204,7 @@ def delete_user_rows(conn: sqlite3.Connection, user_id: int, now_iso: str) -> in
     uid = int(user_id)
     private_words = [int(r[0]) for r in conn.execute("SELECT id FROM words WHERE created_by_user_id = ? AND is_public = 0", (uid,))]
     conn.execute("DELETE FROM users WHERE id = ?", (uid,))
+    usage.forget(conn, uid)
     orphaned = [wid for wid in private_words if int(conn.execute("SELECT COUNT(*) FROM user_words WHERE word_id = ?", (wid,)).fetchone()[0]) == 0]
     if orphaned:
         keys = [f"{prefix}:{wid}" for wid in orphaned for prefix in JOB_KEY_PREFIXES]

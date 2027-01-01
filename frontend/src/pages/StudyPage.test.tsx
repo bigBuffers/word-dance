@@ -19,6 +19,7 @@ import type { GradeResponse, ImageMeta, StudyItem, TodayCounts, TodayResponse, U
 import { ToastProvider } from '@/components/ui/Toast';
 import { LOAD_SETTLE_MS } from '@/hooks/useBankLoad';
 import { TAP_LOCK_MS } from '@/hooks/useTapLock';
+import { studyCheers } from '@/i18n/studyCheers';
 import { zh } from '@/i18n/zh';
 
 vi.mock('@/api/endpoints', () => ({
@@ -210,6 +211,35 @@ describe('StudyPage', () => {
     expect(window.localStorage.getItem(PENDING_GRADES_KEY)).toBeNull();
     expect(screen.queryByText(zh.study.waiting(1, 10))).toBeNull();
     await vi.waitFor(() => expect(completeToday).toHaveBeenCalledTimes(1));
+  });
+
+  it.each(['ready', 'pending'])('undoing the last mastered word removes the streak and reopens the session with a %s summary', async (status) => {
+    let release!: () => void;
+    const barrier = new Promise<void>((resolve) => { release = resolve; });
+    if (status === 'pending') {
+      const complete = vi.mocked(completeToday).getMockImplementation()!;
+      vi.mocked(completeToday).mockImplementationOnce(() => barrier.then(() => complete()));
+    }
+    vi.mocked(getToday).mockResolvedValue(today([item(1), item(2), item(3)]));
+    vi.mocked(gradeItem).mockImplementation(async (id, body) => graded(id, body.grade));
+    vi.mocked(markWord).mockResolvedValue({ word_id: 103, state: 'new', mine: mine(3), status: 'restored' });
+    renderStudy();
+    for (const id of [1, 2, 3]) {
+      await vi.waitFor(() => screen.getByRole('group', { name: 'w' + id }));
+      fireEvent.keyDown(window, { key: ' ' });
+      fireEvent.keyDown(window, { key: id === 3 ? '4' : '3' });
+      await flush();
+    }
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: zh.study.master }));
+    await vi.waitFor(() => expect(completeToday).toHaveBeenCalledTimes(1));
+    if (status === 'ready') await vi.waitFor(() => screen.getByText(zh.study.summary.title));
+    expect(screen.getByText(studyCheers.streak(3))).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: zh.common.undo }));
+    await vi.waitFor(() => screen.getByRole('group', { name: 'w3' }));
+    await act(async () => release());
+    expect(screen.getByRole('group', { name: 'w3' })).toBeTruthy();
+    expect(screen.queryByText(zh.study.summary.title)).toBeNull();
+    expect(screen.queryByText(studyCheers.streak(3))).toBeNull();
   });
 
   it('undo of a mastered grade keeps the restored `mine` so the re-opened card previews like a new card again', async () => {

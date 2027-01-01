@@ -11,14 +11,14 @@ import sqlite3
 from datetime import date
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 
-from .. import schemas
-from ..clock import Clock
+from .. import schemas, security
+from ..clock import Clock, to_iso
 from ..config import Settings
 from ..deps import get_clock, get_db, get_settings, require_onboarded
 from ..errors import ApiError
-from ..services import bank, batches, stats
+from ..services import bank, batches, companion, stats, usage
 
 router = APIRouter()
 
@@ -75,3 +75,28 @@ def get_stats(
     cfg: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     return stats.overview(conn, int(me["id"]), clock.now_utc(), cfg=cfg)
+
+
+@router.get("/api/companion", response_model=schemas.CompanionReport)
+def personal_progress(
+    me: dict[str, Any] = Depends(require_onboarded),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    return companion.build_report(conn, int(me["id"]), to_iso(clock.now_utc()))
+
+
+@router.post("/api/usage", status_code=204)
+def record_usage(
+    body: schemas.UsageRequest,
+    me: dict[str, Any] = Depends(require_onboarded),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+) -> Response:
+    if me["id"] != body.user_id:
+        raise ApiError("forbidden")
+    now = clock.now_utc()
+    security.rate_limit(conn, f"usage:{me['id']}", limit=12, window_s=60, now=now)
+    usage.record(conn, me, to_iso(now), listening_seconds=body.listening_seconds,
+                 large_words=body.large_words, standalone=body.standalone)
+    return Response(status_code=204)

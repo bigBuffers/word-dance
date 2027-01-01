@@ -11,7 +11,6 @@
 // deck, shown while more is due than today's list still holds (before a batch: than a day's list can hold) — and the note
 // above the actions row that says what one more group of new words costs (after a "more new words" request that added
 // nothing it says that nothing can be added). A return to the tab reloads both reads.
-import { Mascot } from '@/components/brand/Mascot';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { errorMessage, isApiError } from '@/api/client';
@@ -37,6 +36,7 @@ import { TodayNotice } from '@/pwa/WebApp';
 import { routePaths } from '@/routes';
 import { MORE_GROUP, REVIEWS_30D, estimateMinutes, moreGroup } from '@/utils/load';
 import { formatMonthDay } from '@/utils/srsPreview';
+import { CompanionCard } from './CompanionCard';
 import './TodayPage.css';
 
 const PENDING_POLL_MS = 30_000;
@@ -57,7 +57,7 @@ export function countChips(counts: TodayCounts): Chip[] {
 
 export default function TodayPage() {
   usePageTitle(zh.today.title);
-  const { settings } = useAuth();
+  const { settings, user } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [building, setBuilding] = useState(false);
@@ -207,6 +207,8 @@ export default function TodayPage() {
     return (
       <section className="page today">
         {header}
+        {user && <CompanionCard userId={user.id} date={data.local_date} finished={false}
+          guide={bankEmpty ? 'discover' : data.can_build_now ? 'build' : 'waiting'} />}
         {continueCard}
         {bankEmpty ? (
           <EmptyState title={zh.today.emptyBank} action={{ label: todayActions.discover, to: routePaths.screen }} />
@@ -271,6 +273,7 @@ export default function TodayPage() {
   return (
     <section className="page today">
       {header}
+      {user && <CompanionCard userId={user.id} date={data.local_date} finished={finished} guide="start" />}
       {continueCard}
 
       <div className="today__hero card">
@@ -312,7 +315,6 @@ export default function TodayPage() {
       {finished && (
         <div className="today__done card">
           <div className="today__reward">
-            <Mascot pose="wave" />
             <div>
               <p className="today__done-title">{zh.today.done}</p>
               <p className="muted">

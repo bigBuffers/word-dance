@@ -19,6 +19,7 @@ export const webApp = {
   update: '立即更新',
   reloadHint: '更新会重新加载页面，请先保存修改。',
   patch: '页面有更新，重新加载即可使用。',
+  stabilityRelease: ['加强注册、学习与图片反馈的发布检查，增加每日备份恢复验证。'],
   largeWordsRelease: [
     '在「我的」开启大字模式，学习卡和磨耳朵里的单词会放大，长词会自动适应屏幕。',
     '开启单词之舞后，重音的跳动更明显了。',

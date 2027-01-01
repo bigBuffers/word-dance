@@ -39,6 +39,7 @@ from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from . import __version__, audio, dance, db, security
+from .services.site_metrics import SiteMetrics
 from .ai import ledger
 from .clock import Clock, SystemClock, now_iso
 from .config import Settings, ensure_dirs
@@ -194,6 +195,8 @@ class WdMiddleware:
         async def send_wrapper(message: Message) -> None:
             if message["type"] == "http.response.start":
                 status_seen["status"] = message["status"]
+                if is_api and path != "/api/health":
+                    self.state.site_metrics.observe(message["status"], int((time.perf_counter() - started) * 1000))
                 h = MutableHeaders(scope=message)
                 h["X-Request-Id"] = request_id
                 for name, value in SECURITY_HEADERS.items():
@@ -241,6 +244,8 @@ class WdMiddleware:
                 else:
                     raise
         finally:
+            if is_api and path != "/api/health" and status_seen["status"] is None:
+                self.state.site_metrics.observe(500, int((time.perf_counter() - started) * 1000))
             duration_ms = int((time.perf_counter() - started) * 1000)
             level = logging.DEBUG if path == "/api/health" else logging.INFO
             http_log.log(
@@ -626,6 +631,7 @@ def create_app(settings: Settings | None = None, *, clock: Clock | None = None, 
         lifespan=lifespan,
     )
     app.state.settings = cfg
+    app.state.site_metrics = SiteMetrics()
     app.state.listen_exports = listen_export.Exports()
     app.state.clock = clock or SystemClock()
     app.state.boot_id = uuid.uuid4().hex

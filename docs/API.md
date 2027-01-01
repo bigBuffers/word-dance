@@ -230,6 +230,9 @@ Base path `/api` (media at `/media`, SPA at `/`). JSON in/out, `Content-Type: ap
 | 140 | GET | `/api/admin/members` | A | the accounts with a membership of their own, latest end first |
 | 141 | POST | `/api/admin/users/{id}/membership` | A | add days to — or take days from — one account's own membership |
 | 142 | GET | `/api/today/summary` | O | today’s progress and available actions for the home page and navigation badge |
+| 143 | GET | `/api/companion` | O | private learning streak, mastery and weekly comparison |
+| 144 | GET | `/api/admin/operations` | A | learning, usage and service health indicators |
+| 145 | POST | `/api/usage` | O | record an aggregate usage sample for the current session |
 
 ## 3. Health, auth, account, onboarding
 
@@ -448,6 +451,13 @@ Reports can be filtered by `target`, `word_id` and `image_id`. `GET /api/admin/r
 **140 `GET /api/admin/members?page&page_size`** → `Page<AdminMember>` — the accounts that have a `memberships` row of their own, latest end first (`member_until DESC`), lapsed ones included (`member: false`). A child covered by its guardian and an admin have no row unless they redeemed before or were adjusted.
 
 **141 `POST /api/admin/users/{id}/membership`** — `{days: -3660..3660 (not 0), note?: string(≤200)}` → `200 AdminMember`: adds days to — or, negative, takes them from — the account's **own** membership (any account: the row of an admin or of a child can be adjusted too; an independent 14+ learner, who cannot redeem, becomes a member this way). `days > 0` grants like a code: calendar days from the end of the local day that holds the later of now and the current end; 400 `validation_error` (`details.fields.days`) past the 3660-day horizon. `days < 0` needs a membership in force (else 409 `invalid_transition`, `details.reason:'not_member'`); the end moves back by exactly that many days, never before now and without rounding — `-3660` ends it at once. 404 `not_found` for an unknown user; `days: 0` is 400 `validation_error`. The `member_events` row has `kind:'admin'`, the admin as `actor_user_id` and the note; a refund is this call with negative days and the note `refund`, after the money was returned outside the app (ops.md §11).
+
+**143 `GET /api/companion`** returns `CompanionReport` for the signed-in learner. Its seven-day window includes today in the learner's time zone. Each day counts the first assessment per word. Mastered counts exclude known words. Badges use the longest streak.
+
+**144 `GET /api/admin/operations`** returns `OperationsReport` for administrators. Activity means a graded card. Trends use Shanghai dates. Retention includes only fully elapsed observation days, and zero denominators indicate no sample. Today's batch completion uses batch date labels. The difficult-word list excludes private vocabulary. Service timings cover the last 15 minutes and at most 4096 requests to this process, excluding health probes.
+
+**145 `POST /api/usage`** accepts `{user_id, listening_seconds, large_words, standalone}` for an onboarded user. The user id must match the active session. Playback time is a client estimate from 0 to 60 whole seconds per report. No words, URLs, device identifiers or audio are accepted. Returns 204. Feature statistics use a rolling seven-day window. The learning history and grading workflows do not depend on these samples.
+
 
 ### Offline listening on Mac and Linux
 
@@ -895,6 +905,112 @@ export interface Report {
 }
 export interface ImageReportRanking { word: WordBrief; image_id: number; image_url: string; report_count: number; reporter_count: number; audience_count: number; reporter_rate: number; latest_at: string }
 export interface SystemEvent { id: number; kind: string; detail: Record<string, unknown>; created_at: string }
+
+export interface LearningDay {
+  date: string;
+  graded: number;
+  new_words: number;
+  reviews: number;
+  study_ms: number;
+}
+
+export interface LearningWeek {
+  graded: number;
+  new_words: number;
+  reviews: number;
+  study_days: number;
+  study_ms: number;
+}
+
+export interface CompanionReport {
+  date: string;
+  streak_days: number;
+  longest_streak: number;
+  mastered: number;
+  current: LearningWeek;
+  previous: LearningWeek;
+  trend: LearningDay[];
+}
+
+export interface StudyRatio {
+  hits: number;
+  total: number;
+}
+
+export interface RetentionRatio {
+  day: number;
+  hits: number;
+  total: number;
+}
+
+export interface OperationsDay {
+  date: string;
+  signups: number;
+  active: number;
+  new_words: number;
+  reviews: number;
+  study_ms: number;
+}
+
+export interface DifficultWord {
+  word_id: number;
+  display: string;
+  attempts: number;
+  misses: number;
+  learners: number;
+}
+
+export interface LearnerActivity {
+  user_id: number;
+  username: string;
+  last_login_at: string | null;
+  study_days: number;
+  streak_days: number;
+}
+
+export interface FeatureUsage {
+  observed: number;
+  large_words: number;
+  standalone: number;
+  listeners: number;
+  listening_seconds: number;
+  downloads: number;
+  dance_enabled: number;
+  dance_total: number;
+}
+
+export interface SitePerformance {
+  cpu_percent: number | null;
+  memory_total: number | null;
+  memory_used: number | null;
+  disk_total: number | null;
+  disk_free: number | null;
+  db_bytes: number | null;
+  images_bytes: number | null;
+  audio_bytes: number | null;
+  restore_verified_at: string | null;
+  api_requests: number;
+  api_errors: number;
+  api_p95_ms: number | null;
+}
+
+export interface OperationsReport {
+  date: string;
+  registrations: number;
+  dau: number;
+  wau: number;
+  mau: number;
+  activation: StudyRatio;
+  retention: RetentionRatio[];
+  trend: OperationsDay[];
+  first_recall: StudyRatio;
+  review_recall: StudyRatio;
+  completion: StudyRatio;
+  difficult: DifficultWord[];
+  learners: LearnerActivity[];
+  features: FeatureUsage;
+  health: SitePerformance;
+}
 ```
 
 ### 9.1 Field notes

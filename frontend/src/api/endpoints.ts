@@ -1,11 +1,11 @@
-// word-Dance typed endpoint wrappers — exactly one function per API.md §2 catalogue entry (1–142; 76 `GET /media/audio`
+// word-Dance typed endpoint wrappers — exactly one function per API.md §2 catalogue entry (1–145; 76 `GET /media/audio`
 // builds its URLs in audio/serverAudio.ts and has no wrapper; 114 is the `<img src>` of `WechatTicket.qr_url`; the redirect
 // endpoints 118–122 are plain `<a href>` navigations — `oauthStartUrl` builds 118 / 120 —, so they have no wrapper either and
 // are listed under `// #N —` comments to keep the numbering visible). FROZEN CONTRACT (TASKS P0 step 8). Each wrapper is preceded
 // by `// #N METHOD /path` so coverage is checked mechanically by endpoints.test.ts (52 / 53 / 78 are URL builders for
 // `<img>`). DTOs come from ./types (API.md §9); request bodies and query shapes that API.md defines only in prose are
 // declared here. GET wrappers accept an optional `AbortSignal` as their last argument so `useApi` can cancel stale requests.
-import { api, buildQuery, isApiError, requestText } from './client';
+import { api, CSRF_HEADER, buildQuery, isApiError, requestText } from './client';
 import type {
   AccountKind,
   AssignCreated,
@@ -17,6 +17,8 @@ import type {
   AddResponse,
   AddResult,
   AdminHealth,
+  CompanionReport,
+  OperationsReport,
   AdminMember,
   AdminMemberCode,
   AdminMemberCodesCreated,
@@ -1030,3 +1032,17 @@ export const adminVoidMemberCode = (codeId: number) => api.post<AdminMemberCode>
 export const adminMembers = (query: AdminMembersQuery = {}, signal?: AbortSignal) => api.get<Page<AdminMember>>('/api/admin/members', query, signal);
 // #141 POST /api/admin/users/{user_id}/membership
 export const adminAdjustMembership = (userId: number, body: AdminMemberAdjustBody) => api.post<AdminMember>(`/api/admin/users/${seg(userId)}/membership`, body);
+
+// #143 GET /api/companion
+export const companion = (signal?: AbortSignal) => api.get<CompanionReport>('/api/companion', undefined, signal);
+// #144 GET /api/admin/operations
+export const adminOperations = (signal?: AbortSignal) => api.get<OperationsReport>('/api/admin/operations', undefined, signal);
+// #145 POST /api/usage
+// No study data changes. Do not evict the tab cache or interrupt a session on a late response.
+export async function reportUsage(sample: { user_id: number; listening_seconds: number; standalone: boolean; large_words: boolean }) {
+  await fetch('/api/usage', {
+    method: 'POST', credentials: 'same-origin', mode: 'same-origin', keepalive: true,
+    headers: { 'Content-Type': 'application/json', [CSRF_HEADER]: '1' },
+    body: JSON.stringify(sample),
+  });
+}

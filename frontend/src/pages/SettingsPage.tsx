@@ -41,6 +41,8 @@ import { thirdPartyEntries } from '@/components/ui/ThirdPartyRow';
 import { WechatSignIn } from '@/components/ui/WechatSignIn';
 import { STAGE_ORDER } from '@/components/word/StageChips';
 import { useApi } from '@/hooks/useApi';
+import { useLocalPref } from '@/hooks/useLocalPref';
+import { USAGE_KEY, sampleFeatures } from '@/hooks/useUsage';
 import { useLargeWords } from '@/hooks/useLargeWords';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useToast } from '@/hooks/useToast';
@@ -487,6 +489,8 @@ function PushSection({ settings, user }: { settings: Settings; user: User }) {
 function LearnSection({ settings }: { settings: Settings }) {
   const { save, saved } = useSectionSaver();
   const [largeWords, setLargeWords] = useLargeWords();
+  const { user } = useAuth();
+  const [sharing, setSharing] = useLocalPref(USAGE_KEY, true);
   return (
     <Section title={zh.settings.learn} saved={saved}>
       <div className="settings__row">
@@ -513,7 +517,16 @@ function LearnSection({ settings }: { settings: Settings }) {
         <Switch label={zh.settings.autoPronounce} checked={settings.auto_pronounce} onChange={(v) => void save({ auto_pronounce: v })} />
       </div>
       <div className="settings__row">
-        <Switch label={zh.settings.largeWords} description={zh.settings.largeWordsHint} checked={largeWords} onChange={setLargeWords} />
+        <Switch label={zh.settings.largeWords} description={zh.settings.largeWordsHint} checked={largeWords} onChange={(value) => {
+          setLargeWords(value);
+          if (user) sampleFeatures(user.id, 0, value);
+        }} />
+      </div>
+      <div className="settings__row">
+        <Switch label={zh.settings.usage} description={zh.settings.usageHint} checked={sharing} onChange={(value) => {
+          setSharing(value);
+          if (value && user) sampleFeatures(user.id);
+        }} />
       </div>
       <div className="settings__row settings__row--wrap">
         <span id="settings-dance">{zh.settings.dance}</span>

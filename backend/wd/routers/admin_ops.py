@@ -24,7 +24,7 @@ from ..errors import ApiError
 from ..images import quota as image_quota
 from ..jobs import lease, queue
 from ..jobs.registry import JobContext
-from ..services import bank, batches
+from ..services import bank, batches, operations, usage
 
 router = APIRouter()
 
@@ -468,3 +468,19 @@ def push_run(
     # the user enabled (dedupe email:<id> / webhook:<id>, statuses → 'queued').
     batch_id, status = batches.push_now(conn, int(body.user_id), now_dt, trigger="admin")
     return {"batch_id": int(batch_id), "status": str(status)}
+
+
+@router.get("/api/admin/operations", response_model=schemas.OperationsReport)
+def operations_report(
+    request: Request,
+    admin: dict[str, Any] = Depends(require_admin),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+    cfg: Settings = Depends(get_settings),
+):
+    now = _now(clock)
+    with db.maybe_tx(conn, immediate=False):
+        data = operations.build_report(conn, now)
+        data["features"] = usage.report(conn, now)
+    data["health"] = request.app.state.site_metrics.report(cfg)
+    return data

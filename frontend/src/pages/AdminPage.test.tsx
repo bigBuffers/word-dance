@@ -208,7 +208,7 @@ describe('AdminPage · the membership tab', () => {
     renderAdmin();
     await screen.findByText('150 / 200'); // the overview, not an empty panel
     expect(screen.queryByRole('tab', { name: zh.admin.tabs.members })).toBeNull();
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([zh.admin.tabs.overview, zh.admin.tabs.users, zh.admin.tabs.jobs, zh.admin.tabs.ai, zh.admin.tabs.reports, zh.admin.tabs.events, zh.admin.tabs.config]);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([zh.admin.tabs.overview, zh.admin.tabs.users, zh.admin.tabs.operations, zh.admin.tabs.jobs, zh.admin.tabs.ai, zh.admin.tabs.reports, zh.admin.tabs.events, zh.admin.tabs.config]);
     for (const path of ['/api/membership', '/api/admin/member-codes', '/api/admin/members']) expect(requests(fetchMock, path)).toEqual([]);
   });
 
