@@ -1,11 +1,12 @@
 // App — providers + router. Order: Router (so guards can use location) → Auth → Toast → routes.
-import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Component, useSyncExternalStore, type ErrorInfo, type ReactNode } from 'react';
 import { BrowserRouter } from 'react-router';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { ToastProvider } from '@/components/ui/Toast';
 import { zh } from '@/i18n/zh';
 import { NativeBridge } from '@/native/NativeBridge';
 import { StartupScreen } from '@/startup/StartupScreen';
+import { LocalStudy } from '@/study/LocalStudy';
 import { AppRoutes } from '@/routes';
 
 interface BoundaryState {
@@ -39,12 +40,24 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, BoundaryState>
   }
 }
 
+function monitorNetwork(notify: () => void) {
+  window.addEventListener('online', notify);
+  window.addEventListener('offline', notify);
+  return () => {
+    window.removeEventListener('online', notify);
+    window.removeEventListener('offline', notify);
+  };
+}
 function SessionRoutes() {
-  const { user, retryStartup } = useAuth();
+  const online = useSyncExternalStore(monitorNetwork, () => navigator.onLine);
+  const { user, loading, retryStartup } = useAuth();
   // Keep the native reminder bridge mounted during a connection failure.
-  if (retryStartup) return <StartupScreen onRetry={retryStartup} />;
+  if (!user && (retryStartup || loading)) return (
+    <LocalStudy retry={retryStartup}><StartupScreen onRetry={retryStartup} /></LocalStudy>
+  );
   // A queued undo belongs to the account which made the change.
-  return <ToastProvider key={user?.id ?? 'guest'}><AppRoutes /></ToastProvider>;
+  const routes = <ToastProvider key={user?.id ?? 'guest'}><AppRoutes /></ToastProvider>;
+  return <LocalStudy active={!!user && !online} user={user}>{routes}</LocalStudy>;
 }
 
 export default function App() {

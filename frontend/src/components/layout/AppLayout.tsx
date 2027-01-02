@@ -18,6 +18,7 @@ import { beginVisible, FIRST_CARD } from '@/perf/local';
 import { warmLinkCode, warmTabCode } from '@/tabCode';
 import { StartupScreen } from '@/startup/StartupScreen';
 import type { SessionInfo, TodaySummaryResponse, User } from '@/api/types';
+import { StudySync } from '@/study/StudySync';
 import { useFeatureSample } from '@/hooks/useUsage';
 import { useAuth } from '@/auth/AuthContext';
 import { GateDialog } from '@/components/account/GateDialog';
@@ -260,6 +261,7 @@ export function AppLayout() {
       {!bare && <SwitchBar session={session} user={user} />}
       {!bare && <PasswordBanner user={user} />}
       {!bare && <ProfilePromptDialog />}
+      {user?.onboarding_state === 'done' && location.pathname !== routePaths.study && <StudySync key={user.id} uid={user.id} />}
       <main className="app-main" id="main">
         <Suspense fallback={<StartupScreen />}>
           <Outlet key={isTab ? sessionKey : undefined} />

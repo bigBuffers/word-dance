@@ -843,6 +843,7 @@ def grade_item(
     elapsed_ms: int | None,
     now: datetime | str | None,
     cfg: Any = None,
+    expected: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """API.md 45 ``GradeResponse`` for a card grade or an in-batch 推荐词 verdict.
 
@@ -857,10 +858,12 @@ def grade_item(
     """
     now_dt, now_s = bank.coerce_now(now)
     uid = int(user_id)
-    stored = _stored_grade(conn, uid, client_event_id)
-    if stored is not None:
-        return stored
     with db.maybe_tx(conn):
+        # Two tabs can replay the same event concurrently. Check the receipt
+        # under the write lock before inspecting the now-possibly-graded item.
+        stored = _stored_grade(conn, uid, client_event_id)
+        if stored is not None:
+            return stored
         s, tz, today, yesterday = _user_dates(conn, uid, now_dt)
         item = _row(
             conn,
@@ -887,6 +890,15 @@ def grade_item(
             )
         if item.get("result") is not None and grade != "skip":
             raise ApiError("item_already_graded", details={"item_id": int(item_id), "result": item["result"]})
+        # Intermediate grades leave the item open. A second device must see
+        # that new progress before its independent event can count as a review.
+        if expected is not None and kind in STUDY_KINDS and grade != "skip":
+            assert uw is not None
+            if (expected["step"], expected["last_graded_at"]) != (uw["step"], uw["last_graded_at"]):
+                raise ApiError(
+                    "invalid_transition",
+                    details={"reason": "progress_changed", "item_id": int(item_id), "from": uw["state"], "action": grade},
+                )
         context = "extra" if kind == "extra" else "today"
         batch = batch_row(conn, int(item["batch_id"]))
         assert batch is not None

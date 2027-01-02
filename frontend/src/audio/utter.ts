@@ -16,8 +16,8 @@
 // `offline` (the server could not be reached — `network`, or the session is gone: `auth` — and the device could not read the text
 // either: the next segment would fail the same way, so the caller parks instead of skipping its way through the playlist).
 // Synchronous up to `play()` / the plugin call / `speak()`, so a tap handler's gesture covers the first clip.
-import { isServerAudioError, playServerAudio, serverAudioSpeaks, stopServerAudio, type SpeechLang } from '@/audio/serverAudio';
-import { BETTER_VOICE, pickVoice, speechSupported } from '@/hooks/useSpeech';
+import { hasPreparedAudio, isServerAudioError, playServerAudio, serverAudioSpeaks, stopServerAudio, type SpeechLang } from '@/audio/serverAudio';
+import { BETTER_VOICE, pickVoice, speechSupported } from './deviceSpeech';
 import { isNative, speakNative, stopNativeSpeech } from '@/native/capacitor';
 
 export type UtterOutcome = 'ended' | 'unspoken' | 'blocked' | 'offline';
@@ -79,10 +79,12 @@ function pause(ms: number): Promise<void> {
   return new Promise<void>((resolve) => {
     const done = () => {
       clearTimeout(timer);
+      window.removeEventListener('offline', done);
       if (cut === done) cut = null;
       resolve();
     };
     const timer = setTimeout(done, ms);
+    window.addEventListener('offline', done, { once: true });
     cut = done;
   });
 }
@@ -102,6 +104,7 @@ async function serverUtter(text: string, lang: SpeechLang, rate: number, mine: n
       const reason = isServerAudioError(e) ? e.reason : 'failed';
       if (reason === 'blocked' || reason === 'paused') return 'blocked'; // `paused`: the browser stopped the clip by itself — a tap plays it again, as after an autoplay refusal
       if (reason === 'interrupted' || mine !== generation) return 'ended';
+      if (navigator.onLine === false) return 'offline';
       const again = reason === 'busy' ? attempt === 0 : reason === 'network' && !unreachable && Date.now() - asked < NETWORK_RETRY_WINDOW_MS;
       if (!again) {
         if (reason === 'network') unreachable = true;
@@ -115,8 +118,10 @@ async function serverUtter(text: string, lang: SpeechLang, rate: number, mine: n
 
 function synthUtter(text: string, lang: SpeechLang, rate: number): Promise<UtterOutcome> {
   const synth = window.speechSynthesis;
-  const voices = synth.getVoices();
+  const offline = navigator.onLine === false;
+  const voices = synth.getVoices().filter((voice) => !offline || voice.localService === true);
   const voice = lang === 'zh-CN' ? pickZhVoice(voices) : pickVoice(voices, lang);
+  if (offline && !voice) return Promise.resolve('offline');
   if (lang === 'zh-CN' && voices.length > 0 && !voice) return Promise.resolve('unspoken'); // the list is known and has no Chinese voice
   const u = new window.SpeechSynthesisUtterance(text);
   u.lang = lang;
@@ -170,8 +175,11 @@ function synthUtter(text: string, lang: SpeechLang, rate: number): Promise<Utter
 export async function utter(text: string, lang: SpeechLang, rate: number): Promise<UtterOutcome> {
   silence();
   const mine = generation;
-  let unread: UtterOutcome = 'unspoken'; // what the call answers when no route below reads the text
-  if (serverAudioSpeaks(lang)) {
+  const offline = navigator.onLine === false;
+  let unread: UtterOutcome = offline ? 'offline' : 'unspoken';
+  // Start the local voice inside the gesture on an offline miss. The sound
+  // check in utterSample still requires the actual recording.
+  if (offline ? hasPreparedAudio(text, lang) : serverAudioSpeaks(lang)) {
     const outcome = await serverUtter(text, lang, rate, mine);
     if (outcome === 'offline') unread = 'offline';
     else if (outcome !== null) return outcome;

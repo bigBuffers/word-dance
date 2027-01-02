@@ -1,4 +1,5 @@
 import '@/pwa/install';
+import { installShell } from '@/pwa/shell';
 import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from '@/App';
@@ -24,3 +25,5 @@ createRoot(container).render(
     <Entry />
   </StrictMode>,
 );
+
+if (import.meta.env.PROD) installShell();

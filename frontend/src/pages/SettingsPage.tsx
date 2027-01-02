@@ -44,6 +44,7 @@ import { useApi } from '@/hooks/useApi';
 import { useLocalPref } from '@/hooks/useLocalPref';
 import { USAGE_KEY, sampleFeatures } from '@/hooks/useUsage';
 import { PRELOAD_KEY } from '@/media/network';
+import { LocalStudySettings } from '@/study/LocalStudySettings';
 import { Timings } from '@/perf/Timings';
 import { DEVICE_STUDY, setDeviceStudy } from '@/study/deviceStudy';
 import { useLargeWords } from '@/hooks/useLargeWords';
@@ -535,6 +536,7 @@ function LearnSection({ settings }: { settings: Settings }) {
           }} />
         </div>
       )}
+      {deviceStudy && user && !user.is_child && !session?.guardian && <LocalStudySettings />}
       <div className="settings__row"><Timings /></div>
       <div className="settings__row">
         <Switch label={zh.settings.largeWords} description={zh.settings.largeWordsHint} checked={largeWords} onChange={(value) => {

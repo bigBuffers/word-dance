@@ -12,12 +12,12 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from .. import membership, schemas
 from ..clock import Clock, local_date
 from ..config import Settings
-from ..deps import get_clock, get_db, get_settings, require_onboarded
+from ..deps import current_user, get_clock, get_db, get_settings, require_onboarded
 from ..errors import ApiError
 from ..services import bank, batches, listen
 
@@ -72,13 +72,21 @@ def build(
 
 @router.post("/api/today/items/{item_id}/grade", response_model=schemas.GradeResponse)
 def grade(
+    request: Request,
     item_id: int,
     body: schemas.GradeRequest,
-    me: dict[str, Any] = Depends(require_onboarded),
+    me: dict[str, Any] = Depends(current_user),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
     cfg: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
+    # A different tab may have switched the shared cookie while a grade was queued.
+    # Always derive the acting user from the session, including for duplicate events.
+    owners = request.headers.getlist("X-WD-Grade-Owner")
+    created = request.headers.getlist("X-WD-Grade-Created-At")
+    if (owners and owners != [str(me["id"])]) or (created and created != [me["created_at"]]):
+        raise ApiError("forbidden", details={"reason": "grade_owner_changed"})
+    require_onboarded(me)
     return batches.grade_item(
         conn,
         int(me["id"]),
@@ -86,6 +94,7 @@ def grade(
         body.grade,
         client_event_id=body.client_event_id,
         elapsed_ms=body.elapsed_ms,
+        expected=body.expected.model_dump() if body.expected is not None else None,
         now=clock.now_utc(),
         cfg=cfg,
     )

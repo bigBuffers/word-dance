@@ -5,6 +5,7 @@ import type { MeResponse } from '@/api/endpoints';
 import type { TodayResponse } from '@/api/types';
 import { readPref } from '@/hooks/useLocalPref';
 import { mirrorTabData, onTabReset, readTabData, tabSession, writeTabData } from '@/hooks/tabCache';
+import { connectLocalStudy, disableLocalStudy, disconnectLocalStudy, saveLocalDeck, studyDatabase } from './localDeck';
 import { startTiming } from '@/perf/local';
 
 export const DEVICE_STUDY = 'wd.deviceStudy';
@@ -15,27 +16,11 @@ let identity = '';
 let revision = 0;
 let restoring: Promise<void> | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
-let connection: Promise<IDBDatabase> | undefined;
-
-function database(): Promise<IDBDatabase> {
-  return connection ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open('wd.study.v1', 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE);
-    request.onsuccess = () => {
-      const db = request.result;
-      db.onversionchange = () => { db.close(); connection = undefined; };
-      db.onclose = () => { connection = undefined; };
-      resolve(db);
-    };
-    request.onerror = () => reject(request.error);
-  });
-}
-
 async function change(entry?: Entry) {
   const ticket = ++revision;
   clearTimeout(timer);
   try {
-    const db = await database();
+    const db = await studyDatabase();
     if (ticket !== revision) return;
     const store = db.transaction(STORE, 'readwrite').objectStore(STORE);
     if (entry) {
@@ -46,19 +31,21 @@ async function change(entry?: Entry) {
 }
 
 export function clearDeviceStudy() {
+  disconnectLocalStudy();
   identity = '';
   restoring = undefined;
   void change();
 }
 
 export function setDeviceStudy(enabled: boolean) {
-  if (!enabled) void change();
+  if (!enabled) { disableLocalStudy(); void change(); }
   else save(readTabData(STUDY_KEY));
 }
 
 function save(value: unknown) {
   if (!identity || !readPref(DEVICE_STUDY, true)) return;
   const data = value as TodayResponse | undefined;
+  if (data) void saveLocalDeck(data);
   const batch = data?.batch;
   if (!data || !batch?.gradable || !Array.isArray(batch.items) || batch.items.length > 100 || batch.counts.done >= batch.counts.total ||
       batch.items.some((item) => !item.word.is_public || item.word.confusables?.length || item.content_state === 'queued')) {
@@ -111,7 +98,7 @@ async function restore(landing: Landing) {
   const ticket = revision;
   const finish = startTiming('resume');
   try {
-    const db = await database();
+    const db = await studyDatabase();
     const entry = await new Promise<Entry | undefined>((resolve, reject) => {
       const req = db.transaction(STORE).objectStore(STORE).get('today');
       req.onsuccess = () => resolve(req.result as Entry | undefined);
@@ -142,6 +129,7 @@ export function connectDeviceStudy(me: MeResponse, landing: boolean) {
     return;
   }
   identity = JSON.stringify([me.user.id, me.user.created_at, me.settings.timezone]);
+  connectLocalStudy(me, identity);
   if (!landing) return;
   if (me.landing?.progress && readPref(DEVICE_STUDY, true)) {
     const pending = restore(me.landing);

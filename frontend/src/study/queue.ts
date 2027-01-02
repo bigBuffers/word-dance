@@ -34,6 +34,8 @@ export interface RequeueEntry {
 }
 
 export interface GradeEvent {
+  /** The learning step displayed on this device, before this action. */
+  expected?: { step: number; last_graded_at: string | null };
   client_event_id: string;
   item_id: number;
   grade: Grade | ScreenVerdict;
@@ -187,8 +189,15 @@ export function queueReducer(state: QueueState, action: QueueAction): QueueState
       // cards whose grade is still in flight stay parked until the server answers (reload / /more)
       const provisionalAt = new Date(ms(action.now) + DEFAULT_REQUEUE_MS).toISOString();
       for (const ev of pending) {
-        if (ev.grade === 'skip' || !order.includes(ev.item_id) || ev.item_id in graded) continue;
-        if (!requeue.some((r) => r.itemId === ev.item_id)) requeue.push({ itemId: ev.item_id, at: provisionalAt, provisional: true });
+        if (!order.includes(ev.item_id) || ev.item_id in graded) continue;
+        if (ev.grade === 'skip') {
+          order.splice(order.indexOf(ev.item_id), 1);
+          order.push(ev.item_id);
+          continue;
+        }
+        const parked = requeue.find((r) => r.itemId === ev.item_id);
+        if (parked) parked.provisional = true;
+        else requeue.push({ itemId: ev.item_id, at: provisionalAt, provisional: true });
       }
       return settle({
         batchId: action.batchId,
@@ -284,7 +293,7 @@ export function queueReducer(state: QueueState, action: QueueAction): QueueState
     case 'reviewNow': {
       // make the first parked card (from the cursor on) gradable now
       const nowMs = ms(state.clock);
-      const target = state.order.slice(state.cursor).find((id) => !(id in state.graded) && state.requeue.some((r) => r.itemId === id && (r.provisional || ms(r.at) > nowMs)));
+      const target = state.order.slice(state.cursor).find((id) => !(id in state.graded) && state.requeue.some((r) => r.itemId === id && !r.provisional && ms(r.at) > nowMs));
       if (target === undefined) return state;
       const order = moveTo(state.order, target, state.cursor);
       return settle({ ...state, order, requeue: withoutRequeue(state.requeue, target), revealed: false });

@@ -50,6 +50,12 @@ export function clipExpiresAt(path: string): number | undefined {
   return clips.get(path)?.expires;
 }
 
+/** Check the same account, day and TTL as playback without touching an
+ * in-flight download or treating a cached 503 as a recording. */
+export function hasClip(path: string): boolean {
+  return !!lookup(path);
+}
+
 /** Take a prepared recording or yield the request to the media element
  * synchronously. Waiting for fetch here would lose the tap on iOS. */
 export function bufferedClip(path: string): Blob | null | 'pending' | undefined {
@@ -62,6 +68,7 @@ export function bufferedClip(path: string): Blob | null | 'pending' | undefined 
 }
 
 export async function warmClip(path: string, personal: boolean, signal: AbortSignal): Promise<void> {
+  if (navigator.onLine === false) return;
   if (typeof URL.createObjectURL !== 'function' || typeof URL.revokeObjectURL !== 'function') return;
   if (Date.now() < backoffUntil) return;
   if (lookup(path) !== undefined || signal.aborted) return;

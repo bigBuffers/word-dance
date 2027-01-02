@@ -2201,10 +2201,16 @@ class AssignCreated(Model):
     results: list[AssignPreviewItem]
 
 
+class GradeProgress(Model):
+    step: int = Field(strict=True, ge=0, le=1)
+    last_graded_at: str | None = Field(min_length=1, max_length=64)
+
+
 class GradeRequest(Model):
     client_event_id: str
     grade: Literal["again", "hard", "good", "master", "skip", "known", "unfamiliar"]
     elapsed_ms: int | None = Field(default=None, ge=0, le=86_400_000)
+    expected: GradeProgress | None = None
 
     @field_validator("client_event_id")
     @classmethod

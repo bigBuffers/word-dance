@@ -5,6 +5,7 @@
 // by `// #N METHOD /path` so coverage is checked mechanically by endpoints.test.ts (52 / 53 / 78 are URL builders for
 // `<img>`). DTOs come from ./types (API.md §9); request bodies and query shapes that API.md defines only in prose are
 // declared here. GET wrappers accept an optional `AbortSignal` as their last argument so `useApi` can cancel stale requests.
+import { tabAccountId } from '@/hooks/tabCache';
 import { api, CSRF_HEADER, buildQuery, isApiError, request, requestText } from './client';
 import type {
   AccountKind,
@@ -492,6 +493,7 @@ export interface GradeBody {
   client_event_id: string;
   grade: Grade | ScreenVerdict;
   elapsed_ms?: number;
+  expected?: { step: number; last_graded_at: string | null };
 }
 /** Body of endpoint 132: `skip` is the client's alone and a screen verdict has no meaning there. */
 export interface BankStudyGradeBody {
@@ -872,17 +874,22 @@ export const buildToday = () => api.post<TodayResponse>('/api/today/build');
 // #45 POST /api/today/items/{item_id}/grade
 // Only these idempotent writes have a delivery deadline. The queues retry
 // with the original client_event_id even if the reply was lost after commit.
-async function postGrade<T>(path: string, body: GradeBody | BankStudyGradeBody): Promise<T> {
+async function postGrade<T>(path: string, body: GradeBody | BankStudyGradeBody, owner?: number | null, createdAt?: string): Promise<T> {
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 12_000);
   try {
-    return await api.post<T>(path, body, { signal: controller.signal });
+    const headers = owner == null ? undefined : {
+      'X-WD-Grade-Owner': String(owner),
+      ...(createdAt && { 'X-WD-Grade-Created-At': createdAt }),
+    };
+    return await api.post<T>(path, body, { signal: controller.signal, headers });
   } finally {
     window.clearTimeout(timeout);
   }
 }
 
-export const gradeItem = (itemId: number, body: GradeBody) => postGrade<GradeResponse>(`/api/today/items/${seg(itemId)}/grade`, body);
+export const gradeItem = (itemId: number, body: GradeBody, createdAt?: string) =>
+  postGrade<GradeResponse>(`/api/today/items/${seg(itemId)}/grade`, body, tabAccountId(), createdAt);
 // #46 POST /api/today/more
 export const requestMore = (body: MoreBody) => api.post<TodayResponse>('/api/today/more', body);
 // #47 POST /api/today/complete

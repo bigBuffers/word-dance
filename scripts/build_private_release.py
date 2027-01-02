@@ -58,9 +58,9 @@ def stage(root: Path) -> None:
         if path.is_dir():
             continue
         asset = relative.parent == Path("assets") and path.suffix in {".js", ".css", ".svg", ".png", ".woff", ".woff2"}
-        if not asset and relative.as_posix() not in public | {"index.html"}:
+        if not asset and relative.as_posix() not in public | {"index.html", "sw.js"}:
             raise SystemExit(f"Unreviewed public file: {relative}")
-    if not (dist / "index.html").is_file() or not any((dist / "assets").glob("*.js")):
+    if not (dist / "index.html").is_file() or not (dist / "sw.js").is_file() or not any((dist / "assets").glob("*.js")):
         raise SystemExit("No frontend build found")
     listing = "".join(f"{digest(p)}  {p.relative_to(root).as_posix()}\n" for p in sorted(root.rglob("*")) if p.is_file())
     (root / "SHA256SUMS").write_text(listing, encoding="utf-8")

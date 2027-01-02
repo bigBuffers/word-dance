@@ -2,21 +2,11 @@ import { getToday } from '@/api/endpoints';
 import { STUDY_KEY } from '@/api/cacheChanges';
 import { summarizeToday, TODAY_SUMMARY_KEY } from '@/api/batchSummary';
 import type { TodayBatchSummary, TodayResponse, TodaySummaryResponse } from '@/api/types';
-import { discardTabData, fetchTabData, FRESH_MS, readTabData, tabAccountId, tabSession, writeTabData } from '@/hooks/tabCache';
-import { readPref } from '@/hooks/useLocalPref';
+import { discardTabData, fetchTabData, FRESH_MS, readTabData, tabSession, writeTabData } from '@/hooks/tabCache';
 import { waitForDeviceStudy } from './deviceStudy';
+import { hasPendingGrades } from './outbox';
 
-export const PENDING_GRADES_KEY = 'wd.pendingGrades';
-
-export function pendingGradesKey(): string {
-  const id = tabAccountId();
-  return id === null ? PENDING_GRADES_KEY : PENDING_GRADES_KEY + ':' + id;
-}
-
-export function hasPendingGrades(): boolean {
-  const stored = readPref<{ events?: unknown[] } | null>(pendingGradesKey(), null);
-  return !!stored?.events?.length;
-}
+export { hasPendingGrades, pendingGradesKey, PENDING_GRADES_KEY } from './outbox';
 
 export function rememberBatch(data: TodayResponse, owner: number): void {
   if (!data.batch?.gradable || hasPendingGrades()) return;

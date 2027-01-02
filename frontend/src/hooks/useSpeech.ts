@@ -12,37 +12,18 @@
 // call superseded the failing one); the module-level speak() (auto-pronounce, key P) stays silent.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useOptionalAuth } from '@/auth/AuthContext';
-import { isServerAudioError, playServerAudio, serverAudioEnabled, stopServerAudio } from '@/audio/serverAudio';
+import { DEFAULT_RATE, deviceVoice, pickVoice, speakOnDevice, speechSupported, type Accent } from '@/audio/deviceSpeech';
+import { hasPreparedAudio, isServerAudioError, playServerAudio, serverAudioEnabled, stopServerAudio } from '@/audio/serverAudio';
 import { useToast } from '@/hooks/useToast';
 import { zh } from '@/i18n/zh';
 import { isNative, speakNative, stopNativeSpeech } from '@/native/capacitor';
 
-export type Accent = 'en-US' | 'en-GB';
+export { BETTER_VOICE, DEFAULT_RATE, pickVoice, speechSupported, type Accent } from '@/audio/deviceSpeech';
 export type SpeechRoute = 'native' | 'synth' | 'server';
-
-export const DEFAULT_RATE = 0.92;
-export const BETTER_VOICE = /Premium|Enhanced|高级|增强/i; // a downloaded system voice beats the compact one (macOS lists `Ava (Premium)`, `Samantha (Enhanced)`); audio/utter.ts ranks Chinese voices with it too
-const PREFERRED_VOICE = /Google|Microsoft|Samantha|Daniel/i;
-
-export function speechSupported(): boolean {
-  return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
-}
 
 /** Something can pronounce: the Web Speech API, the native shell's TTS plugin, or the server's clips (`ServerFlags.audio`). */
 export function speechAvailable(): boolean {
   return isNative() || speechSupported() || serverAudioEnabled();
-}
-
-const normLang = (lang: string) => lang.replace('_', '-').toLowerCase();
-
-/**
- * Exact lang match first — a Premium / Enhanced voice, then one whose name contains Google/Microsoft/Samantha/Daniel, then the
- * first listed —, else any English voice, else undefined (the browser default is used).
- */
-export function pickVoice(voices: readonly SpeechSynthesisVoice[], accent: Accent): SpeechSynthesisVoice | undefined {
-  const wanted = accent.toLowerCase();
-  const exact = voices.filter((v) => normLang(v.lang) === wanted);
-  return exact.find((v) => BETTER_VOICE.test(v.name)) ?? exact.find((v) => PREFERRED_VOICE.test(v.name)) ?? exact[0] ?? voices.find((v) => normLang(v.lang).startsWith('en'));
 }
 
 /**
@@ -62,7 +43,12 @@ export function iosBrowser(): boolean {
  * server's clips when the list has no English voice and the server has a provider; else the Web Speech API with the browser
  * default; null when nothing can speak (the SpeakButton is disabled).
  */
-export function speechRoute(accent: Accent): SpeechRoute | null {
+export function speechRoute(accent: Accent, text?: string): SpeechRoute | null {
+  if (navigator.onLine === false) {
+    if (text && hasPreparedAudio(text, accent)) return 'server';
+    if (isNative()) return 'native';
+    return deviceVoice(accent) ? 'synth' : null;
+  }
   if (isNative()) return 'native';
   if (iosBrowser() && serverAudioEnabled()) return 'server';
   const synth = speechSupported();
@@ -74,10 +60,12 @@ export function speechRoute(accent: Accent): SpeechRoute | null {
   return synth ? 'synth' : null;
 }
 
-function buildUtterance(text: string, accent: Accent, rate: number): SpeechSynthesisUtterance {
-  const voice = pickVoice(window.speechSynthesis.getVoices(), accent);
+function buildUtterance(text: string, accent: Accent, rate: number): SpeechSynthesisUtterance | undefined {
+  const offline = navigator.onLine === false;
+  const voice = offline ? deviceVoice(accent) : pickVoice(window.speechSynthesis.getVoices(), accent);
+  if (offline && !voice) return;
   const u = new window.SpeechSynthesisUtterance(text);
-  u.lang = accent;
+  u.lang = offline && voice ? voice.lang : accent;
   if (voice) u.voice = voice;
   u.rate = rate;
   return u;
@@ -89,10 +77,10 @@ function hush(): void {
   if (speechSupported()) window.speechSynthesis.cancel();
 }
 
-function synthSpeak(text: string, accent: Accent, rate: number): SpeechSynthesisUtterance {
+function synthSpeak(text: string, accent: Accent, rate: number): SpeechSynthesisUtterance | undefined {
   hush();
   const u = buildUtterance(text, accent, rate);
-  window.speechSynthesis.speak(u);
+  if (u) window.speechSynthesis.speak(u);
   return u;
 }
 
@@ -119,6 +107,7 @@ async function pronounce(text: string, accent: Accent, rate: number, route: Spee
     try {
       await playServerAudio(text, accent, rate);
     } catch (e) {
+      if (isServerAudioError(e) && e.reason === 'network' && speakOnDevice(text, accent, rate)) return;
       if (isServerAudioError(e) && (e.reason === 'off' || e.reason === 'missing') && speechSupported()) {
         synthSpeak(text, accent, rate); // the browser default voice, as before clips existed (`missing`: for this one text)
         return;
@@ -157,8 +146,11 @@ export function speechFailureCopy(e: unknown): string | null {
 
 /** Speaks `text`; returns false when nothing can pronounce here. Cancels anything still speaking. Failures stay silent. */
 export function speak(text: string, accent: Accent, rate = DEFAULT_RATE): boolean {
-  const route = speechRoute(accent);
-  if (route === null) return false;
+  const route = speechRoute(accent, text);
+  if (route === null) {
+    if (navigator.onLine === false) hush();
+    return false;
+  }
   void pronounce(text, accent, rate, route).catch(() => undefined); // no UI here (auto-pronounce / key P); the hook reports
   return true;
 }
@@ -196,11 +188,18 @@ export function useSpeech(defaultAccent: Accent = 'en-US'): Speech {
 
   const doSpeak = useCallback(
     (text: string, accent: Accent = defaultAccent, rate = DEFAULT_RATE): boolean => {
-      const route = speechRoute(accent);
-      if (route === null) return false;
+      const route = speechRoute(accent, text);
+      if (route === null) {
+        if (navigator.onLine === false) {
+          hush();
+          toast.error(zh.word.voiceMissing);
+        }
+        return false;
+      }
       const call = (callRef.current += 1);
       if (route === 'synth') {
         const u = synthSpeak(text, accent, rate);
+        if (!u) return false;
         const done = () => {
           if (currentRef.current === u) {
             currentRef.current = null;

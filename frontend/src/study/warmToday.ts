@@ -2,7 +2,8 @@ import type { Settings, TodayBatchSummary } from '@/api/types';
 import { tabSession } from '@/hooks/tabCache';
 import { mediaBudget } from '@/media/network';
 import { scheduleMedia } from '@/media/preload';
-import { hasPendingGrades, prepareBatch } from './prepare';
+import { hasPendingGrades, prepareBatch, refreshBatch } from './prepare';
+import { localStudyEnabled } from './localDeck';
 
 /** Only after the summary has rendered. No building batches, advancing a
  * bookmark, or running the player's effects from this page. */
@@ -11,6 +12,13 @@ export function warmToday(batch: TodayBatchSummary, settings: Settings, membersh
   const cancel: Array<() => void> = [];
   let live = true;
   const valid = () => live && owner === tabSession() && !hasPendingGrades();
+  // An explicit offline-copy request also applies when media preloading
+  // is disabled. The shared GET coalesces with the regular warmer.
+  if (localStudyEnabled() && valid() && batch.gradable && batch.counts.done < batch.counts.total && batch.counts.total <= 100) {
+    const controller = new AbortController();
+    cancel.push(() => controller.abort());
+    void refreshBatch(controller.signal).catch(() => {});
+  }
   const study = setTimeout(() => {
     if (!valid() || !mediaBudget() || batch.counts.done >= batch.counts.total || batch.counts.total > 100) return;
     cancel.push(scheduleMedia([{

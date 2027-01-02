@@ -33,6 +33,8 @@ import { beginVisible, FIRST_CARD, markVisible } from '@/perf/local';
 import { rememberBatch } from '@/study/prepare';
 import { warmToday } from '@/study/warmToday';
 import { warmStudyCode } from '@/tabCode';
+import { LocalStudy } from '@/study/LocalStudy';
+import { STUDY_SYNCED } from '@/study/StudySync';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useToast } from '@/hooks/useToast';
 import { todayActions } from '@/i18n/todayActions';
@@ -83,6 +85,11 @@ export default function TodayPage() {
   const bank = useBankLoad({ cacheKey: 'today:load' });
   const { load } = bank;
   const reloadBank = bank.reload;
+  useEffect(() => {
+    const synced = () => { void reload(); void reloadBank(); };
+    window.addEventListener(STUDY_SYNCED, synced);
+    return () => window.removeEventListener(STUDY_SYNCED, synced);
+  }, [reload, reloadBank]);
   const bankEmpty = data?.status === 'none' && load !== null && load.total === 0;
   const bankHasWords = data?.status === 'none' && load !== null && load.total > 0;
 
@@ -208,10 +215,12 @@ export default function TodayPage() {
 
   if (today.error && !data) {
     return (
-      <section className="page today">
-        <h1 className="page__title">{zh.today.title}</h1>
-        <EmptyState title={errorMessage(today.error)} action={{ label: zh.common.retry, onClick: () => void reload() }} />
-      </section>
+      <LocalStudy user={user} active={today.error.status === 0 || today.error.status >= 500} retry={reload}>
+        <section className="page today">
+          <h1 className="page__title">{zh.today.title}</h1>
+          <EmptyState title={errorMessage(today.error)} action={{ label: zh.common.retry, onClick: () => void reload() }} />
+        </section>
+      </LocalStudy>
     );
   }
   if (!data) return null;

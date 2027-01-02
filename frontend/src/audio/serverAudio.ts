@@ -15,7 +15,7 @@
 import { toApiError } from '@/api/client';
 import type { Accent } from '@/hooks/useSpeech';
 import { startTiming } from '@/perf/local';
-import { bufferedClip, clearClips, forgetClip, warmClip } from './clipBuffer';
+import { bufferedClip, clearClips, forgetClip, hasClip, warmClip } from './clipBuffer';
 
 /** What endpoint 76 can be asked to read: the learner's English accent, or Chinese. */
 export type SpeechLang = Accent | 'zh-CN';
@@ -84,6 +84,10 @@ export function clipUrl(text: string, accent: SpeechLang): string {
   return `/media/audio?${params.toString()}`;
 }
 
+export function hasPreparedAudio(text: string, accent: SpeechLang): boolean {
+  return serverAudioSpeaks(accent) && hasClip(clipUrl(text, accent));
+}
+
 /** Only complete, read-only libraries. A trial grant or a provider capable of
  * paid synthesis must never be queried speculatively. */
 export function canWarmServerAudio(accent: SpeechLang): boolean {
@@ -118,6 +122,7 @@ export async function diagnose(text: string, accent: SpeechLang): Promise<Server
 }
 
 async function explainClip(text: string, accent: SpeechLang): Promise<ServerAudioReason> {
+  if (navigator.onLine === false) return 'network';
   const path = clipUrl(text, accent);
   let res: Response;
   try {
@@ -168,6 +173,7 @@ export function playServerAudio(text: string, accent: SpeechLang, rate = 1): Pro
       forgetClip(path);
     }
   }
+  if (!objectUrl && navigator.onLine === false) return Promise.reject(new ServerAudioError('network'));
   const finishTiming = startTiming(objectUrl ? 'audioHit' : data === 'pending' ? 'audioPending' : 'audioDirect');
   const audio = element ?? (element = new Audio());
   playingPath = path;
@@ -183,6 +189,7 @@ export function playServerAudio(text: string, accent: SpeechLang, rate = 1): Pro
       audio.removeEventListener('error', onError);
       audio.removeEventListener('pause', onPause);
       audio.removeEventListener('playing', onPlaying);
+      window.removeEventListener('offline', onOffline);
       if (current === settle) {
         current = null;
         playingPath = null;
@@ -230,16 +237,26 @@ export function playServerAudio(text: string, accent: SpeechLang, rate = 1): Pro
       if (done || mine !== generation || audio.ended || !audio.paused) return;
       fail('paused');
     };
+    // Do not wait out STALL_MS when connectivity disappears during startup.
+    // A clip already playing or entirely in memory can finish normally.
+    const onOffline = () => {
+      if (done || mine !== generation) return;
+      fail('network');
+      audio.pause();
+      audio.removeAttribute('src');
+    };
     const onPlaying = () => {
       clearTimeout(stall);
+      window.removeEventListener('offline', onOffline);
       if (!done && mine === generation) finishTiming();
     };
-    const stall = setTimeout(() => fail('network'), STALL_MS); // neither sound nor an error: the request hangs — a diagnosis would hang with it
+    const stall = setTimeout(onOffline, STALL_MS); // cancel the hung source before a device fallback can start
     current = settle;
     audio.addEventListener('ended', onEnd);
     audio.addEventListener('error', onError);
     audio.addEventListener('pause', onPause);
     audio.addEventListener('playing', onPlaying, { once: true });
+    if (!objectUrl) window.addEventListener('offline', onOffline, { once: true });
     const refused = (e: unknown) => {
       const name = (e as { name?: unknown } | null)?.name;
       if (name === 'NotAllowedError') fail('blocked');

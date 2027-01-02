@@ -1,11 +1,12 @@
 // Local API traffic goes only to the Unix socket created for this launch. Port 8000
 // may be an unrelated personal site, even when the developer backend is stopped.
+import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { ProxyOptions } from 'vite';
+import type { Plugin, ProxyOptions } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { StartupScreen } from './src/startup/StartupScreen.tsx';
 
@@ -29,6 +30,50 @@ function listen(defaultPort: number) {
   return { host: '127.0.0.1', port: Number(process.env.DEV_WEB_PORT ?? defaultPort), strictPort: true };
 }
 
+// Follow static imports, including CSS and fonts, but never the router's full
+// dynamic import table. The offline view may itself be a lazy component.
+function offlineShell(): Plugin {
+  return {
+    name: 'word-dance-offline-shell',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle: {
+      order: 'post',
+      handler(_, bundle) {
+        const paths = new Set<string>();
+        function include(file: string) {
+          if (paths.has(file)) return;
+          const item = bundle[file];
+          if (!item || !/^assets\/[\w.-]+-[\w-]{6,64}\.(?:js|css|woff2?|png|svg)$/.test(file)) {
+            throw new Error('Invalid shell dependency: ' + file);
+          }
+          paths.add(file);
+          if (item.type === 'chunk') item.imports.forEach(include);
+          item.viteMetadata?.importedCss.forEach(include);
+          item.viteMetadata?.importedAssets.forEach(include);
+        }
+        const index = bundle['index.html'];
+        if (!index || index.type !== 'asset') this.error('Missing shell HTML');
+        const html = Buffer.from(index.source).toString('utf8');
+        for (const match of html.matchAll(/(?:src|href)="\/(assets\/[^"]+)"/g)) include(match[1]);
+        for (const item of Object.values(bundle)) {
+          if (item.type === 'chunk' && item.moduleIds.some((id) => id.endsWith('/src/study/LocalStudy.tsx'))) include(item.fileName);
+        }
+        if (![...paths].some((file) => /^assets\/index-.*\.js$/.test(file))) this.error('Missing shell script');
+        const files = ['index.html', ...[...paths].sort()].map((file) => {
+          const item = bundle[file];
+          const digest = createHash('sha256').update(item.type === 'chunk' ? item.code : item.source).digest('base64');
+          return [file === 'index.html' ? '/' : '/' + file, 'sha256-' + digest];
+        });
+        const worker = readFileSync(new URL('./src/pwa/shell-worker.js', import.meta.url), 'utf8');
+        const version = createHash('sha256').update(JSON.stringify(files)).update(worker).digest('hex').slice(0, 24);
+        this.emitFile({ type: 'asset', fileName: 'sw.js',
+          source: `const VERSION = '${version}';\nconst FILES = new Map(${JSON.stringify(files)});\n` + worker });
+      },
+    },
+  };
+}
+
 export default defineConfig(({ command }) => {
   const local = command === 'serve' && !process.env.VITEST;
   if (local && !process.env.DEV_API_SOCKET) {
@@ -39,6 +84,7 @@ export default defineConfig(({ command }) => {
     base: '/',
     plugins: [
       react(),
+      offlineShell(),
       {
         // First paint is self-contained, even before the entry bundle has downloaded.
         name: 'word-dance-startup',
@@ -89,7 +135,9 @@ export default defineConfig(({ command }) => {
             includeDependenciesRecursively: false,
             groups: [
               { name: 'study-card', test: /\/src\/components\/(study|word)\// },
-              { name: 'study-tools', test: /\/src\/(study\/(queue|media|streak)|media\/pictures|hooks\/use(Speech|FitWord|LargeWords|TapLock|Keyboard|BottomBarOffset)|utils\/(pos|highlight)|components\/ui\/ConfirmDialog)\./ },
+              // queue is also used by the offline entry and auth outbox. Grouping
+              // it with lazy UI modules creates a cycle during initialisation.
+              { name: 'study-tools', test: /\/src\/(study\/(media|streak)|media\/pictures|hooks\/use(Speech|FitWord|LargeWords|TapLock|Keyboard|BottomBarOffset)|utils\/(pos|highlight)|components\/ui\/ConfirmDialog)\./ },
             ],
           },
         },

@@ -2,9 +2,8 @@
 // `/study?batch=<id>` loads `GET /api/batches/{id}`: with the grade bar when `batch.gradable` (today's,
 // or yesterday's open batch), otherwise a read-only replay.
 //
-// Grades are optimistic: the card advances at once and the event is POSTed immediately with a fixed
-// `client_event_id`; failed deliveries stay in the reducer's `pending` (mirrored to
-// account-scoped localStorage) and retry with backoff. A
+// Persist the event before advancing the card. The delivery and any retries share
+// its original client_event_id. The reducer parks unacknowledged cards. A
 // final grade (`result !== null`) moves the item to `graded`; an intermediate one (`result:null` +
 // `requeue_at`) parks it for the 10-minute step and the same item is graded again later with a new
 // event. The only undo is the server `restore` (mastered's 8-s toast, screen card verdicts' 5-s toast) —
@@ -13,8 +12,8 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { errorMessage, isApiError } from '@/api/client';
-import { buildToday, completeToday, getBatch, getWordContent, gradeItem, markWord, requestMore, requestWordContent } from '@/api/endpoints';
-import type { ContentResponse, GradeBody, MoreSource } from '@/api/endpoints';
+import { buildToday, completeToday, getBatch, getWordContent, markWord, requestMore, requestWordContent } from '@/api/endpoints';
+import type { ContentResponse, MoreSource } from '@/api/endpoints';
 import type { Grade, GradeResponse, ScreenVerdict, SessionSummary as SessionSummaryDto, StudyItem, TodayResponse, WordBrief } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { setTodayUngraded } from '@/components/layout/AppLayout';
@@ -29,9 +28,12 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { useApi } from '@/hooks/useApi';
 import { useBankLoad } from '@/hooks/useBankLoad';
 import { useKeyboard } from '@/hooks/useKeyboard';
-import { readPref, removePref, useLocalPref, writePref } from '@/hooks/useLocalPref';
-import { tabSession } from '@/hooks/tabCache';
+import { useLocalPref } from '@/hooks/useLocalPref';
+import { tabAccountId, tabSession } from '@/hooks/tabCache';
 import { enterToday, forgetBatch, hasPendingGrades, needsRecheck, pendingGradesKey, PENDING_GRADES_KEY, progressChanged, refreshBatch, rememberBatch, resumable } from '@/study/prepare';
+import { claimLegacyGrades, enqueueGrade, flushStoredPending, isTransient, readGrades, removeGrade, sendGrade, subscribeGrades, type PendingGrade } from '@/study/outbox';
+import { LocalStudy, takeLocalReveal } from '@/study/LocalStudy';
+import { localText } from '@/i18n/localStudy';
 import { waitForDeviceStudy } from '@/study/deviceStudy';
 import { nextCards, warmCards } from '@/study/media';
 import { usePageTitle } from '@/hooks/usePageTitle';
@@ -41,7 +43,6 @@ import { UNDO_LIST_MS, UNDO_MASTER_MS, useToast } from '@/hooks/useToast';
 import { zh } from '@/i18n/zh';
 import { routePaths } from '@/routes';
 import {
-  backoffMs,
   initialQueue,
   isComplete,
   isWaiting,
@@ -63,7 +64,7 @@ export { PENDING_GRADES_KEY } from '@/study/prepare';
 const ZH_TOGGLE_KEY = 'wd.zhToggle';
 const CONTENT_POLL_MS = 5_000;
 const CONTENT_POLL_MAX = 24;
-/** "zh.study.pendingSync(n)" appears when more than one event waits for longer than this. */
+/** Also surface an unusually slow first attempt, before its delivery deadline. */
 const SYNC_BANNER_AFTER_MS = 10_000;
 /** Dev override of the 10-minute requeue (`VITE_REQUEUE_SECONDS=30` in docs/qa-study.md). */
 const REQUEUE_OVERRIDE_MS: number | null = (() => {
@@ -71,67 +72,6 @@ const REQUEUE_OVERRIDE_MS: number | null = (() => {
   const n = raw ? Number(raw) : Number.NaN;
   return Number.isFinite(n) && n > 0 ? n * 1000 : null;
 })();
-
-interface StoredPending {
-  batchId: number | null;
-  events: GradeEvent[];
-}
-
-function gradeBody(ev: GradeEvent): GradeBody {
-  const body: GradeBody = { client_event_id: ev.client_event_id, grade: ev.grade };
-  if (ev.elapsed_ms !== null) body.elapsed_ms = ev.elapsed_ms;
-  return body;
-}
-
-/** Transient failure → keep the event and retry later; anything else is final. */
-function isTransient(e: unknown): boolean {
-  if (!isApiError(e)) return true;
-  return e.status === 0 || e.status === 429 || e.status >= 500;
-}
-
-// Before 0.5.1 the queue had no account identifier. Claim it only after the
-// signed-in user's history confirms the batch and every referenced card.
-async function claimLegacyGrades(key: string, signal: AbortSignal): Promise<void> {
-  const legacy = readPref<StoredPending | null>(PENDING_GRADES_KEY, null);
-  if (!legacy?.batchId || !Array.isArray(legacy.events) || !legacy.events.length) return;
-  try {
-    const { batch } = await getBatch(legacy.batchId, signal);
-    if (signal.aborted || key !== pendingGradesKey() || !batch || batch.id !== legacy.batchId ||
-        !legacy.events.every((ev) => batch.items.some((it) => it.item_id === ev.item_id))) return;
-    if (hasPendingGrades() || JSON.stringify(readPref(PENDING_GRADES_KEY, null)) !== JSON.stringify(legacy)) return;
-    writePref(key, legacy);
-    if (hasPendingGrades()) removePref(PENDING_GRADES_KEY);
-  } catch (e) {
-    // A different learner's batch is invisible. Leave it for that learner.
-    if (!isApiError(e) || ![403, 404].includes(e.status)) throw e;
-  }
-}
-
-/**
- * Sends the events left over from a previous page load (before the batch is fetched). A transient failure
- * counts as a failed attempt (attempts + backoff, like the reducer's `fail`), so the leftover seeded into the
- * queue is picked up by `selectDuePending` and retried in-session instead of staying parked until a reload.
- */
-async function flushStoredPending(key: string, signal: AbortSignal): Promise<GradeEvent[]> {
-  const stored = readPref<StoredPending | null>(key, null);
-  if (!stored || !Array.isArray(stored.events) || stored.events.length === 0) return [];
-  const leftovers: GradeEvent[] = [];
-  for (const ev of stored.events) {
-    if (signal.aborted || key !== pendingGradesKey()) return [];
-    try {
-      await gradeItem(ev.item_id, gradeBody(ev));
-    } catch (e) {
-      if (isTransient(e)) {
-        const attempts = (ev.attempts ?? 0) + 1;
-        leftovers.push({ ...ev, attempts, next_attempt_at: new Date(Date.now() + backoffMs(attempts)).toISOString() });
-      }
-    }
-  }
-  if (signal.aborted || key !== pendingGradesKey()) return [];
-  if (leftovers.length > 0) writePref(key, { batchId: stored.batchId, events: leftovers });
-  else removePref(key);
-  return leftovers;
-}
 
 /** API.md 24: `queued` with neither eta nor deferral means the AI is switched off → treat as deferred. */
 function deferredFrom(res: ContentResponse, nowIso: string): string | null {
@@ -151,7 +91,7 @@ export default function StudyPage() {
   const [params] = useSearchParams();
   const batchParam = parseBatchParam(params.get('batch'));
   const [pendingKey] = useState(pendingGradesKey);
-  const { settings } = useAuth();
+  const { settings, user } = useAuth();
   const toast = useToast();
   const { streak, milestone, count: streakCount, dismiss } = useStudyCheers();
 
@@ -177,7 +117,7 @@ export default function StudyPage() {
   const [requestingContent, setRequestingContent] = useState(false);
   const [replayIndex, setReplayIndex] = useState(0);
   const [now, setNow] = useState(() => Date.now());
-  const leftoverRef = useRef<GradeEvent[]>([]);
+  const leftoverRef = useRef<PendingGrade[]>([]);
   /** In-flight delivery per `client_event_id` (first attempt or a retry). */
   const deliveries = useRef(new Map<string, Promise<GradeResponse | null>>());
   /** How the last attempt of an event ended — read by undo right after awaiting its in-flight delivery. */
@@ -198,21 +138,30 @@ export default function StudyPage() {
       if (recovering && batchParam === null && pendingKey !== PENDING_GRADES_KEY && !queueRef.current.pending.length) {
         await waitForDeviceStudy(signal);
         if (signal.aborted || pendingKey !== pendingGradesKey()) throw new DOMException('Session changed', 'AbortError');
-        const stored = readPref<StoredPending | null>(pendingKey, null);
+        const events = readGrades(pendingKey);
         const snapshot = resumable();
         const batch = snapshot?.batch;
-        if (snapshot && batch && stored?.batchId === batch.id && Array.isArray(stored.events) && stored.events.length &&
-            stored.events.every((ev) => ev.grade !== 'skip' && batch.items.some((it) =>
+        if (snapshot && batch && events.length &&
+            events.every((ev) => ev.batchId === batch.id && ev.grade !== 'skip' && batch.items.some((it) =>
               it.item_id === ev.item_id && it.result === null && !it.requeue_at))) {
-          leftoverRef.current = stored.events.map((ev) => ({
+          leftoverRef.current = events.map((ev) => ({
             ...ev, attempts: Math.max(1, ev.attempts), next_attempt_at: new Date(0).toISOString(),
           }));
           return snapshot;
         }
       }
-      const leftover = await flushStoredPending(pendingKey, signal);
+      // An offline batch can contain many grades. Load the confirmed order once
+      // and let the ordinary bounded retry loop deliver them behind the card.
+      if (recovering && batchParam === null && pendingKey !== PENDING_GRADES_KEY) {
+        const confirmed = await enterToday(signal, true);
+        if (signal.aborted || pendingKey !== pendingGradesKey()) throw new DOMException('Session changed', 'AbortError');
+        leftoverRef.current = readGrades(pendingKey).map((ev) => ({
+          ...ev, attempts: Math.max(1, ev.attempts), next_attempt_at: new Date(0).toISOString(),
+        }));
+        return confirmed;
+      }
+      leftoverRef.current = await flushStoredPending(pendingKey, signal);
       if (signal.aborted || pendingKey !== pendingGradesKey()) throw new DOMException('Session changed', 'AbortError');
-      leftoverRef.current = leftover;
       return batchParam !== null ? getBatch(batchParam, signal) : enterToday(signal, recovering);
     },
     [batchParam],
@@ -228,13 +177,21 @@ export default function StudyPage() {
   useEffect(() => {
     if (!batch) return;
     setItems(Object.fromEntries(batch.items.map((it) => [it.item_id, it])));
-    const seeded = [...queueRef.current.pending, ...leftoverRef.current.filter((ev) => !queueRef.current.pending.some((p) => p.client_event_id === ev.client_event_id))];
+    const previous = queueRef.current.batchId === batch.id ? queueRef.current.pending : [];
+    // A local card may have been answered while the full read was in flight.
+    const pending = new Map(leftoverRef.current.map((ev) => [ev.client_event_id, ev]));
+    for (const ev of readGrades(pendingKey, batch.id)) {
+      if (!pending.has(ev.client_event_id)) pending.set(ev.client_event_id, { ...ev, attempts: Math.max(1, ev.attempts) });
+    }
+    const seeded = [...previous, ...Array.from(pending.values()).filter((ev) =>
+      (ev.batchId === batch.id || ev.batchId === null) && batch.items.some((it) => it.item_id === ev.item_id) &&
+      !previous.some((p) => p.client_event_id === ev.client_event_id))];
     leftoverRef.current = [];
     dispatch({ type: 'load', batchId: batch.id, items: batch.items, now: new Date().toISOString(), pending: seeded });
     completing.current = null;
     setSummary(null);
     setReplayIndex(0);
-  }, [batch]);
+  }, [batch, pendingKey]);
 
   // ---- clock: 1-s tick drives requeue due-ness, the waiting countdown and the retry loop -----------
   useEffect(() => {
@@ -247,17 +204,20 @@ export default function StudyPage() {
     return () => clearInterval(timer);
   }, []);
 
-  // ---- pending events ↔ localStorage ---------------------------------------------------------------
+  // The outbox owns durable events. A React render must never replace another tab’s queue.
   useEffect(() => {
     if (queue.batchId === null || pendingKey !== pendingGradesKey()) return;
-    if (queue.pending.length === 0) removePref(pendingKey);
-    else writePref<StoredPending>(pendingKey, { batchId: queue.batchId, events: queue.pending });
     for (const id of outcomes.current.keys()) if (!queue.pending.some((p) => p.client_event_id === id)) outcomes.current.delete(id);
   }, [pendingKey, queue.pending, queue.batchId]);
 
   const currentId = selectCurrent(queue);
   const current = currentId !== null ? (items[currentId] ?? null) : null;
   const timeAdvance = useCardTiming(gradable ? currentId : null, current !== null);
+  useEffect(() => {
+    if (currentId !== null && queue.batchId !== null && takeLocalReveal(tabAccountId(), queue.batchId, currentId)) {
+      dispatch({ type: 'reveal' });
+    }
+  }, [currentId, queue.batchId]);
   const complete = batch !== null && isComplete(queue);
   const waiting = isWaiting(queue);
 
@@ -284,11 +244,15 @@ export default function StudyPage() {
     };
     if (needsRecheck(data)) check();
     document.addEventListener('visibilitychange', check);
+    window.addEventListener('online', check);
+    const unsubscribe = subscribeGrades(pendingKey, (remote) => { if (remote) check(); });
     return () => {
       document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('online', check);
+      unsubscribe();
       recheck.current?.abort();
     };
-  }, [batchParam, data, loading, complete, summary, setData, reload]);
+  }, [batchParam, data, loading, complete, summary, setData, reload, pendingKey]);
 
   // ---- shell today-badge (WP7 AppLayout): "ungraded items exist" for today's batch, once the queue holds it
   useEffect(() => {
@@ -386,14 +350,16 @@ export default function StudyPage() {
         recheck.current?.abort();
         const owner = tabSession();
         try {
-          const res = await gradeItem(ev.item_id, gradeBody(ev));
+          const res = await sendGrade(pendingKey, ev);
           outcomes.current.set(id, 'acked');
           applyResponse(ev, res);
           return res;
         } catch (e) {
           if (owner === tabSession() && !isTransient(e)) forgetBatch();
           if (!isTransient(e)) streak.cancel(id);
-          if (isApiError(e) && e.code === 'item_already_graded') {
+          if (isApiError(e) && (e.code === 'item_already_graded' ||
+              (e.code === 'invalid_transition' && e.details?.['reason'] === 'progress_changed'))) {
+            if (e.code === 'invalid_transition') toast.error(localText.stale);
             outcomes.current.set(id, 'acked');
             dispatch({ type: 'drop', clientEventId: id });
             void reload();
@@ -421,7 +387,7 @@ export default function StudyPage() {
       deliveries.current.set(id, attempt);
       return attempt;
     },
-    [applyResponse, reload, streak, toast],
+    [applyResponse, reload, streak, toast, pendingKey],
   );
 
   // retry loop: backoff 1 s, 3 s, 10 s…
@@ -432,7 +398,7 @@ export default function StudyPage() {
         void deliver(ev);
       }
     };
-    retry(selectDuePending(queue, new Date(now).toISOString()));
+    if (navigator.onLine) retry(selectDuePending(queue, new Date(now).toISOString()));
     if (!queue.pending.length) return;
     const online = () => retry(queueRef.current.pending.filter((ev) => ev.attempts > 0));
     window.addEventListener('online', online);
@@ -449,6 +415,9 @@ export default function StudyPage() {
       dismiss();
       const nowIso = new Date().toISOString();
       const ev: GradeEvent = {
+        ...(item.kind !== 'screen' && grade !== 'skip' && item.mine && {
+          expected: { step: item.mine.srs.step, last_graded_at: item.mine.srs.last_graded_at },
+        }),
         client_event_id: newClientEventId(),
         item_id: item.item_id,
         grade,
@@ -457,12 +426,18 @@ export default function StudyPage() {
         attempts: 0,
         next_attempt_at: nowIso,
       };
+      if (pendingKey !== pendingGradesKey() || queueRef.current.batchId === null) {
+        submittingItems.current.delete(item.item_id);
+        return Promise.resolve(null);
+      }
+      const durable = enqueueGrade(pendingKey, queueRef.current.batchId, ev);
+      if (!durable) toast.error(localText.ram);
       if (item.kind !== 'screen' && item.requeue_at === null) streak.submit(ev.client_event_id, item.word.id, grade);
       dispatch({ type: 'submit', event: ev, now: nowIso });
       tapLock.arm();
       return deliver(ev).finally(() => submittingItems.current.delete(item.item_id));
     },
-    [deliver, dismiss, streak, tapLock, timeAdvance],
+    [deliver, dismiss, streak, tapLock, timeAdvance, pendingKey, toast],
   );
 
   // ---- user actions ----------------------------------------------------------------------------------
@@ -477,6 +452,7 @@ export default function StudyPage() {
           await deliveries.current.get(unacked.client_event_id);
           if ((outcomes.current.get(unacked.client_event_id) ?? 'pending') === 'pending') {
             // never reached the server: nothing to restore there — cancel the event and re-open the card
+            removeGrade(pendingKey, unacked.client_event_id);
             streak.cancel(unacked.client_event_id);
             dispatch({ type: 'drop', clientEventId: unacked.client_event_id });
             dispatch({ type: 'restore', itemId: item.item_id });
@@ -712,19 +688,23 @@ export default function StudyPage() {
   // ---- render ----------------------------------------------------------------------------------------
   if (loading && !data) {
     return (
-      <section className="page study-page" aria-busy="true">
-        <Skeleton height={28} width="40%" />
-        <Skeleton height={160} className="study-page__skeleton" />
-        <Skeleton lines={4} />
-      </section>
+      <LocalStudy active={batchParam === null} user={user}>
+        <section className="page study-page" aria-busy="true">
+          <Skeleton height={28} width="40%" />
+          <Skeleton height={160} className="study-page__skeleton" />
+          <Skeleton lines={4} />
+        </section>
+      </LocalStudy>
     );
   }
 
   if (error && !data) {
     return (
-      <section className="page study-page">
-        <EmptyState title={errorMessage(error)} action={{ label: zh.common.retry, onClick: () => void reload() }} />
-      </section>
+      <LocalStudy user={user} active={batchParam === null && (error.status === 0 || error.status >= 500)} retry={reload}>
+        <section className="page study-page">
+          <EmptyState title={errorMessage(error)} action={{ label: zh.common.retry, onClick: () => void reload() }} />
+        </section>
+      </LocalStudy>
     );
   }
 
@@ -747,7 +727,8 @@ export default function StudyPage() {
     const t = Date.parse(p.created_at);
     return Number.isNaN(t) ? acc : acc === null ? t : Math.min(acc, t);
   }, null);
-  const showSyncBanner = pendingCount > 1 && oldestPending !== null && now - oldestPending > SYNC_BANNER_AFTER_MS;
+  const showSyncBanner = pendingCount > 0 && (!navigator.onLine || queue.pending.some((ev) => ev.attempts > 0) ||
+    (oldestPending !== null && now - oldestPending > SYNC_BANNER_AFTER_MS));
 
   // read-only replay of an older batch
   if (!gradable) {
@@ -811,6 +792,7 @@ export default function StudyPage() {
       ? `${zh.load.counts(load.pending, load.due)} · ${group > 0 ? zh.load.moreCost(group, group * REVIEWS_30D.good, group * REVIEWS_30D.hard) : zh.load.nothingToAdd}`
       : undefined;
   const waitingEntries = selectWaiting(queue);
+  const readyToReview = waitingEntries.some((entry) => !entry.provisional);
   const nextAt = waitingEntries[0] ? Date.parse(waitingEntries[0].at) : null;
   const waitMinutes = nextAt !== null ? Math.max(1, Math.ceil((nextAt - now) / 60_000)) : 1;
   // shown while the day is being completed and while the finished card waits for its load line
@@ -869,12 +851,14 @@ export default function StudyPage() {
           onRequestContent={() => void requestContent(current)}
           requestingContent={requestingContent}
         />
+      ) : waiting && !navigator.onLine && !readyToReview ? (
+        <div className="study-page__waiting" role="status">{localText.sync(pendingCount)}</div>
       ) : waiting ? (
         <div className="study-page__waiting" role="status">
           <p className="study-page__waiting-text">{zh.study.waiting(waitingEntries.length, waitMinutes)}</p>
-          <Button variant="primary" onClick={() => dispatch({ type: 'reviewNow' })}>
+          {readyToReview && <Button variant="primary" onClick={() => dispatch({ type: 'reviewNow' })}>
             {zh.study.reviewNow}
-          </Button>
+          </Button>}
         </div>
       ) : complete ? (
         finishing

@@ -20,6 +20,7 @@ import { useToast } from '@/hooks/useToast';
 import { setTabAccount, tabSession, writeTabData } from '@/hooks/tabCache';
 import { TODAY_SUMMARY_KEY } from '@/api/batchSummary';
 import { beginVisible, clearTimings, FIRST_CARD } from '@/perf/local';
+import { configureGradeOwner } from '@/study/outbox';
 import { clearDeviceStudy, connectDeviceStudy } from '@/study/deviceStudy';
 import { zh } from '@/i18n/zh';
 import { StartupScreen } from '@/startup/StartupScreen';
@@ -103,6 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const me = await endpoints.getMe(signal, landing);
       if (signal?.aborted) throw new DOMException('Session check aborted', 'AbortError');
       if (version !== sessionVersion.current) return hasSession.current;
+      configureGradeOwner(me.user.id, me.user.created_at);
       setTabAccount(me.user.id, me.settings.timezone, !!signal);
       if (landing && me.user.onboarding_state === 'done') {
         beginVisible(path === '/study' ? FIRST_CARD : 'today', version === 0 ? 0 : performance.now());
@@ -119,7 +121,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return true;
     } catch (e) {
       if (version !== sessionVersion.current) return hasSession.current;
+      if (isApiError(e) && e.status === 403) clearDeviceStudy();
       if (isApiError(e) && e.status === 401) {
+        configureGradeOwner(null);
         setTabAccount(null);
         clearDeviceStudy();
         resetServerAudio();
@@ -167,8 +171,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!unreachable) return;
+    const resume = () => { if (!document.hidden && navigator.onLine) retry(); };
+    const timer = window.setInterval(resume, 30_000);
     window.addEventListener('online', retry);
-    return () => window.removeEventListener('online', retry);
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('online', retry);
+      document.removeEventListener('visibilitychange', resume);
+    };
   }, [unreachable, retry]);
 
   // A different window can replace the shared cookie. Drop rendered personal
@@ -178,6 +189,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearTimings();
       sessionVersion.current += 1;
       hasSession.current = false;
+      configureGradeOwner(null);
       setTabAccount(null);
       resetServerAudio();
       setState((s) => ({ ...s, ...signedOut, loading: true }));
@@ -197,6 +209,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearTimings();
       hasSession.current = false;
       sessionVersion.current += 1;
+      configureGradeOwner(null);
       setTabAccount(null);
       resetServerAudio();
       setState((s) => ({ ...s, ...signedOut }));
@@ -210,6 +223,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (res: AuthResponse) => {
       clearTimings();
       sessionVersion.current += 1;
+      configureGradeOwner(res.user.id, res.user.created_at);
       setTabAccount(res.user.id, res.settings.timezone, true);
       sessionChannel.current?.notify();
       resetServerAudio();
@@ -229,6 +243,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       clearTimings();
       sessionVersion.current += 1;
+      configureGradeOwner(null);
       setTabAccount(null);
       sessionChannel.current?.notify();
       resetServerAudio();

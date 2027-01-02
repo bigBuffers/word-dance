@@ -23,10 +23,15 @@ type Picture = {
   cancel: () => void;
 };
 const pictures = new Map<string, Picture>();
+const IMMUTABLE_DRAWING = /^\/media\/images\/[0-9a-f]{2}\/[0-9a-f]{64}\.svg(?:\?plain=1)?$/;
 
 onTabReset(() => {
   for (const picture of pictures.values()) picture.cancel();
   pictures.clear();
+});
+
+window.addEventListener('offline', () => {
+  for (const picture of pictures.values()) if (!picture.ready) picture.cancel();
 });
 
 function find(src: string): Picture | undefined {
@@ -60,7 +65,16 @@ export function pictureReady(src: string): boolean {
 }
 
 async function fetchDrawing(src: string, signal?: AbortSignal, picture?: Picture): Promise<SVGSVGElement | null> {
-  const response = await fetch(src, { credentials: 'same-origin', ...(signal && { signal }) });
+  // Use the browser's existing cache for immutable art only. A generated
+  // card URL can identify different content after an account change.
+  const offline = navigator.onLine === false;
+  if (offline && !IMMUTABLE_DRAWING.test(src)) return null;
+  const options: RequestInit = { credentials: 'same-origin', ...(signal && { signal }) };
+  if (offline) {
+    options.mode = 'same-origin';
+    options.cache = 'only-if-cached';
+  }
+  const response = await fetch(src, options);
   if (!response.ok) throw new Error(String(response.status));
   const text = await response.text();
   if (signal?.aborted) return null;
@@ -78,7 +92,7 @@ export async function loadDrawing(src: string): Promise<SVGSVGElement | null> {
   if (picture?.drawing) picture.adopted = true;
   // When a tap outruns the preloader, retain the demand load as well. Only
   // content-addressed drawings are immutable (API 52), never generated cards.
-  const immutable = /^\/media\/images\/[0-9a-f]{2}\/[0-9a-f]{64}\.svg(?:\?plain=1)?$/.test(src);
+  const immutable = IMMUTABLE_DRAWING.test(src);
   const template = await (picture?.drawing ?? (immutable ? warmPicture(src, true) : fetchDrawing(src)));
   return template && document.importNode(template, true);
 }
